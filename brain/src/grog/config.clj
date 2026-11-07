@@ -29,7 +29,8 @@
    :provider "openai"
    ;; Messages (user + assistant) kept per conversation.
    :max-history-messages 20
-   ;; A conversation is forgotten after this much inactivity.
+   ;; A conversation is forgotten after this much inactivity, and grog's
+   ;; last turns leave its screens then (grog.assistant/forget-quiet!).
    :conversation-ttl-minutes 10
    ;; What grog remembers (grog.memory). learn: whether it also learns by
    ;; itself, from conversations once they go quiet, what's worth

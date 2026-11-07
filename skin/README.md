@@ -16,7 +16,9 @@ grog's skin: a page showing what grog is up to, for a screen next to it.
   its answer as it comes, and the tools it uses in between, with what (a
   search, a command); without, only which tools it used, and how long each
   turn took. It keeps to the latest, but you can scroll back, and a button
-  (or leaving it alone a while) brings it back.
+  (or leaving it alone a while) brings it back. Once grog forgets the
+  conversation, 10 minutes after its last turn (`conversationTtlMinutes`)
+  if nobody talks to it, the chat is empty again.
 - While grog's player plays, or is paused, a bar under the rest, in place
   of the steps of the last turn: the song's picture (YouTube Music's, from
   Google: the page lets in pictures from https), the song and its artist,

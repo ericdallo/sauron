@@ -51,7 +51,8 @@
                it failed (its message, and a word whoever watches may see
                without captions: grog.assistant/failure-reason),
                :spoken-at when grog-voice was done saying its answer, if it
-               said it; nil once the conversations were forgotten
+               said it; nil once the conversations were forgotten: asked
+               to, or quiet for a conversation's time (`quiet?`)
     :history   the turns before it, up to 20, oldest first, as :turn; only
                sent with the events changing it (and the snapshot)
     :integrations  what grog can connect to, and what's connected, as
@@ -342,6 +343,21 @@
             (not (:done-at turn))
             (< (- now (or (:at (first (:steps turn))) 0)) turn-max-ms)))))
 
+(defn ^:private last-heard-of
+  "When `turn` was last heard of: when grog-voice was done saying it, it
+  ended, or its last step, whichever came last."
+  [{:keys [done-at spoken-at steps]}]
+  (reduce max 0 (keep identity [done-at spoken-at (:at (last steps))])))
+
+(defn quiet?
+  "Whether the turns `state` shows were over `ttl-ms` ago or more at `now`
+  (the `conversationTtlMinutes` setting), nobody talking to grog: their
+  conversations are forgotten by then (grog.conversation)."
+  [{:keys [turn] :as state} now ttl-ms]
+  (boolean (and turn
+                (not (busy? state now))
+                (>= (- now (last-heard-of turn)) ttl-ms))))
+
 (defn snapshot
   "The state, as watchers get it."
   [{:keys [state] :as hub}]
@@ -372,6 +388,16 @@
                                        :state (cond-> (snapshot hub)
                                                 (identical? (:history before) (:history after))
                                                 (dissoc :history))})))))))
+
+(defn forget-quiet!
+  "The turns the state shows go once they're quiet at `now` (see `quiet?`),
+  as when the conversations are forgotten (:forgot): seen and done as one
+  event, so that a turn starting meanwhile stays. Whether they went."
+  [{:keys [state lock] :as hub} now ttl-ms]
+  (locking lock
+    (boolean (when (quiet? @state now ttl-ms)
+               (publish! hub {:type :forgot})
+               true))))
 
 (defn watch!
   "Sends the state to `send!` (a function of an SSE text returning false

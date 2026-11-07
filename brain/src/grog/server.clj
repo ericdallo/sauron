@@ -6,7 +6,8 @@
   grog has nothing to pay with, for its skin to show (grog.signin), its
   music going down while someone talks to it, and grog-voice told whether
   it plays (grog.music), what it learns from conversations once they go
-  quiet (grog.learning), and the timers going off (grog.timers)."
+  quiet (grog.learning), forgetting them later, its screens cleared
+  (grog.assistant/forget-quiet!), and the timers going off (grog.timers)."
   (:require [babashka.nrepl.server :as nrepl]
             [grog.api :as api]
             [grog.assistant :as assistant]
@@ -60,6 +61,10 @@
 
 ;; How often grog sees whether a timer is due (grog.timers): reading an atom.
 (def ^:private timers-check-ms 1000)
+
+;; How often grog sees whether its last turns ended a conversation's time
+;; ago, to forget them (grog.assistant/forget-quiet!): reading atoms.
+(def ^:private forget-check-ms (* 30 1000))
 
 (defn ^:private every!
   "Runs `f` every `ms`, in the background, starting now or after `ms`
@@ -118,7 +123,8 @@
                     (every! music-check-ms true #(music/keep-up! ctx last-checked (System/currentTimeMillis))))
                   (let [learned (atom {})]
                     (every! learn-check-ms false #(learning/learn! ctx learned (System/currentTimeMillis))))
-                  (every! timers-check-ms true #(timers/tick! ctx (System/currentTimeMillis)))]
+                  (every! timers-check-ms true #(timers/tick! ctx (System/currentTimeMillis)))
+                  (every! forget-check-ms false #(assistant/forget-quiet! ctx (System/currentTimeMillis)))]
      :nrepl (when (get-in config [:nrepl :enable])
               (nrepl/start-server! (select-keys (:nrepl config) [:host :port])))}))
 

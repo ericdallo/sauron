@@ -34,6 +34,21 @@
     (testing "whose number doesn't grow with them"
       (is (= 4 @(:turns ctx))))))
 
+(deftest quiet-conversations-are-forgotten
+  (let [ctx (assistant/new-context (assoc config/defaults :state-dir (h/temp-dir)))
+        ttl-ms (* 60 1000 (:conversation-ttl-minutes config/defaults))
+        shown #(:turn (events/snapshot (:events ctx)))]
+    (turn-events ctx ["voice"])
+    (let [ended (:done-at (shown))]
+      (testing "not before a conversation's time after the last turn"
+        (assistant/forget-quiet! ctx (+ ended ttl-ms -1))
+        (is (some? (shown)))
+        (is (contains? @(:store ctx) "voice")))
+      (testing "then gone from grog's screens, and from its memory"
+        (assistant/forget-quiet! ctx (+ ended ttl-ms 1))
+        (is (nil? (shown)))
+        (is (= {} @(:store ctx)))))))
+
 (deftest marks-answers-that-read-what-others-wrote
   (let [ctx (assistant/new-context (assoc config/defaults :state-dir (h/temp-dir)))
         answer (fn [id usage tool]

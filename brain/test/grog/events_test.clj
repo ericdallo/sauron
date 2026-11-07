@@ -331,6 +331,49 @@
         (is (false? (events/busy? (events/step state {:type :done :conversation "default" :n 1 :at 3000})
                                   4000)))))))
 
+(deftest whether-the-turns-shown-are-quiet
+  (let [ttl 600000
+        said (run [1000 {:type :turn :conversation "voice" :n 1}]
+                  [2000 {:type :done :conversation "voice" :n 1}]
+                  [3000 {:type :voice :state "speaking" :conversation "voice"}]
+                  [5000 {:type :voice :state "listening" :conversation "voice"}])]
+    (testing "a conversation's time after the last turn was last heard of: grog-voice done saying it"
+      (is (false? (events/quiet? said (+ 5000 ttl -1) ttl)))
+      (is (true? (events/quiet? said (+ 5000 ttl) ttl))))
+    (testing "or its end, or its last step, when it never ended"
+      (let [unsaid (run [1000 {:type :turn :conversation "cli" :n 1}]
+                        [2000 {:type :done :conversation "cli" :n 1}])
+            cut (run [1000 {:type :turn :conversation "cli" :n 1}]
+                     [1500 {:type :tool :conversation "cli" :n 1 :name "shell"}])]
+        (is (true? (events/quiet? unsaid (+ 2000 ttl) ttl)))
+        (is (true? (events/quiet? cut (+ 1500 ttl) ttl)))
+        (is (false? (events/quiet? cut (+ 1500 ttl -1) ttl)))))
+    (testing "not while someone talks to grog"
+      (let [talking (events/step said {:type :voice :state "awake" :conversation "voice" :at (+ 5000 ttl)})]
+        (is (false? (events/quiet? talking (+ 5000 ttl 1000) ttl)))))
+    (testing "nor without turns"
+      (is (false? (events/quiet? events/initial-state (* 2 ttl) ttl))))))
+
+(deftest quiet-turns-go
+  (let [now (atom 1000)]
+    (with-redefs [events/now-ms #(deref now)]
+      (let [hub (events/new-hub (constantly false))
+            [send! got] (watcher)]
+        (events/publish! hub {:type :turn :conversation "voice" :n 1})
+        (events/publish! hub {:type :done :conversation "voice" :n 1})
+        (events/publish! hub {:type :turn :conversation "voice" :n 2})
+        (events/publish! hub {:type :done :conversation "voice" :n 2})
+        (events/watch! hub :w send!)
+        (is (false? (events/forget-quiet! hub 5000 10000)) "not yet")
+        (is (some? (:turn (events/snapshot hub))))
+        (is (true? (events/forget-quiet! hub 11000 10000)))
+        (testing "as when the conversations are forgotten, and whoever watches sees them go"
+          (is (= [nil []] ((juxt :turn :history) (events/snapshot hub))))
+          (let [[type {:keys [state]}] (last @got)]
+            (is (= "forgot" type))
+            (is (= [nil []] ((juxt :turn :history) state)))))
+        (is (false? (events/forget-quiet! hub 50000 10000)) "once")))))
+
 (deftest whether-grog-voice-is-saying-an-answer
   (let [now (atom 1000)]
     (with-redefs [events/now-ms #(deref now)]

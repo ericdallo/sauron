@@ -72,6 +72,16 @@
                                           (select-keys (provider/describe-quietly config) [:provider :model :auth])))
     (usage/publish! ctx)))
 
+(defn forget-quiet!
+  "Once the turns whoever watches sees ended a conversation's time ago (the
+  `conversationTtlMinutes` setting) at `now`, nobody talking to grog, they
+  leave its screens (grog.events/forget-quiet!), and the conversations,
+  expired by then, its memory: grog's server checks every so often."
+  [{:keys [config events store]} now]
+  (let [ttl-ms (* 60 1000 (:conversation-ttl-minutes @config))]
+    (when (events/forget-quiet! events now ttl-ms)
+      (conversation/forget-expired! store now ttl-ms))))
+
 ;; Turns of the same conversation take turns, so that each one sees the
 ;; previous one. Striped: a fixed set of locks, whatever the conversations.
 (def ^:private turn-locks

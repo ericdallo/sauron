@@ -579,7 +579,7 @@ says which one.
 | `instructions` | `null` | Added to the prompt |
 | `provider` | `"openai"` | The only one for now |
 | `maxHistoryMessages` | `20` | Messages kept per conversation |
-| `conversationTtlMinutes` | `10` | Idle time before a conversation is forgotten |
+| `conversationTtlMinutes` | `10` | Idle time before a conversation is forgotten: grog's last turns leave its [skin](../skin/README.md) then, once nobody talks to it |
 | `memory.learn` | `true` | Whether it also [remembers by itself](#changing-it-by-asking) what's worth it, from conversations once they go quiet: a request to the model each |
 | `server.host`, `server.port` | `"127.0.0.1"`, `8484` | |
 | `server.allowedHosts` | `["localhost", "127.0.0.1", "[::1]"]` | Names clients may reach it by (the `Host` header) |

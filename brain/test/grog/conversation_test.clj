@@ -37,3 +37,13 @@
     (conversation/save! store "old" [(msg "user" "x")] 0 opts)
     (conversation/save! store "new" [(msg "user" "y")] 5000 opts)
     (is (= #{"new"} (set (keys @store))))))
+
+(deftest forget-expired
+  (let [store (conversation/new-store)
+        opts {:ttl-ms 1000 :max-messages 10}]
+    (conversation/save! store "old" [(msg "user" "x")] 0 opts)
+    (conversation/save! store "new" [(msg "user" "y")] 900 opts)
+    (conversation/forget-expired! store 1500 1000)
+    (is (= #{"new"} (set (keys @store))))
+    (conversation/forget-expired! store 1901 1000)
+    (is (= {} @store))))
