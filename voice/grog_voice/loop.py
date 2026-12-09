@@ -119,6 +119,8 @@ class Voice:
         # How much of the last answer was said before it was cut off, for
         # grog, with what's asked next: None when it wasn't.
         self.cut_off = None
+        self._turn_lock = threading.Lock()
+        self._stops = 0
         self._telling = threading.Lock()
         self._back_at = None  # when its sound last said grog is back
         self._saying = threading.Lock()
@@ -176,6 +178,8 @@ class Voice:
                 then = None
             else:
                 heard, then = result.heard, result.then
+                if result.kind == "cancelled":
+                    continue
                 if result.kind == "ignored":
                     self._ignored(heard)
                     continue
@@ -199,24 +203,35 @@ class Voice:
         answered."""
         if heard is None:
             heard = self.ears.listen()
-        if heard.said:
-            self.awake_until = 0.0
-        command = self.ears.address(heard)
-        if command is None and self._follows_up(heard):
-            command = self.ears.address(heard, follows=True)
+        with self._turn_lock:
+            if self.ears.forgetting:
+                return Result("cancelled", heard)
+            if heard.said:
+                self.awake_until = 0.0
+            command = self.ears.address(heard)
+            if command is None and self._follows_up(heard):
+                command = self.ears.address(heard, follows=True)
+            if command == "":
+                self.wake_up("awake")
+            stops = self._stops
         if command is None:
             self.mouth.quiet()
             return Result("ignored", heard)
         if not command:
-            self.wake_up("awake")
             self.mouth.quiet()
-            if not heard.chimed:
-                self.mouth.play("listening")
+            with self._turn_lock:
+                if stops != self._stops:
+                    return Result("cancelled", heard)
+                if not heard.chimed:
+                    self.mouth.chime("listening")
+            self.mouth.quiet()
             return Result("woken", heard, command)
-        turn, then = self.answer(heard, command)
+        turn, then = self.answer(heard, command, stops)
+        if turn is None:
+            return Result("cancelled", heard)
         return Result("answered", heard, command, turn, then)
 
-    def answer(self, heard, command):
+    def answer(self, heard, command, stops):
         """Asks grog `command` and speaks its answer, listening meanwhile:
         what isn't for grog is let be, while someone calling grog cuts the
         answer off (see _called), what they say to be answered next. grog
@@ -227,9 +242,12 @@ class Voice:
         without it for a while (see follow). Returns the turn, and what was
         heard while it answered to take next, if anything: what was for
         grog, or what was still being said once the answer was over."""
-        self.follow_until = 0.0
-        answering = self.mouth.start(heard, command, self.cut_off)
-        self.cut_off = None
+        with self._turn_lock:
+            if stops != self._stops:
+                return None, None
+            self.follow_until = 0.0
+            answering = self.mouth.start(heard, command, self.cut_off)
+            self.cut_off = None
         then = None
         try:
             while (later := self.ears.listen(until=answering.done.is_set)) is not None:
@@ -247,14 +265,17 @@ class Voice:
         finally:
             answering.done.wait()
         turn = answering.turn()
-        if turn.stopped:
-            self.cut_off = turn.said
-        elif turn.answer.rstrip().endswith("?"):
-            self.wake_up("asked")
-            if then is not None:
-                then.needs_name = False
-        elif heard.angle is not None:
-            self.follow(heard.angle)
+        with self._turn_lock:
+            if stops != self._stops:
+                return turn, None
+            if turn.stopped:
+                self.cut_off = turn.said
+            elif turn.answer.rstrip().endswith("?"):
+                self.wake_up("asked")
+                if then is not None:
+                    then.needs_name = False
+            elif heard.angle is not None:
+                self.follow(heard.angle)
         return turn, then
 
     def follow(self, angle):
@@ -402,10 +423,15 @@ class Voice:
         self.mouth.chime("back")
 
     def stop(self):
-        """Stops answering or announcing, if it is: what it says is cut off,
-        and what it was to announce goes."""
-        self._hush()
-        self.mouth.stop()
+        """Cancels the current interaction without switching off the mic."""
+        with self._turn_lock:
+            self._stops += 1
+            self.awake_until = self.follow_until = 0.0
+            self.cut_off = None
+            self.ears.forget(discard=True)
+            self._hush()
+            self.mouth.stop()
+            self.tell("listening")
 
     def set_mic(self, on):
         """Switches the mic on or off: off, it records nothing, and grog is

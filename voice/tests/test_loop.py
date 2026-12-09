@@ -575,6 +575,17 @@ class AskedByGrogTest(unittest.TestCase):
         v.mouth.quiet()
         self.assertEqual([[LISTENING]], written(v), "its sound says it listens")
 
+    def test_stop_closes_wake_and_follow_windows_without_muting(self):
+        v = voice()
+        v.follow(30)
+        v.wake_up("awake")
+        v.tell("hearing")
+        v.stop()
+        self.assertEqual("listening", v.idle())
+        self.assertEqual("listening", v.reported[-1])
+        self.assertFalse(v.muted)
+        self.assertTrue(v.ears.forgetting)
+
     def test_its_sound_says_grog_is_back(self):
         v = voice()
         with self.assertLogs("grog_voice", "INFO") as logs:

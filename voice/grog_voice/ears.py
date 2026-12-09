@@ -195,6 +195,7 @@ class Ears:
         self.step_bytes = self.window_bytes - round(MUSIC_OVERLAP_S / frame_s) * frame_bytes
         self.head_bytes = round(HEAD_S / frame_s) * frame_bytes
         self.held = False  # partials, since the last utterance ended
+        self.discarding = False
         self.forgetting = False  # what was being said is to be forgotten (see forget)
         self.heard_at = time.monotonic()  # when it last took a frame from the mic, or found none
         self.endpointer = Endpointer(
@@ -241,6 +242,7 @@ class Ears:
             self.held = False
             self._release()
         partial = main = pause = utterance = window = None
+        discard = False
         self.tell(self._idle())
         while True:
             if until is not None and utterance is None and until():
@@ -254,13 +256,21 @@ class Ears:
             t, frame = read
             if self.forgetting:
                 self.forgetting = False
-                self.endpointer.reset()
-                self.vad.reset()
+                discard = self.discarding and self.endpointer.started
+                if not discard:
+                    self.endpointer.reset()
+                    self.vad.reset()
                 partial = main = pause = utterance = window = None
             prob = self.vad(frame)
             if self.echo is not None and not self.endpointer.started:
                 prob = self.echo.gate(t, frame, prob)
             event = self.endpointer.push(frame, prob)
+            if discard:
+                discard = self.endpointer.started and not isinstance(event, End)
+                if not discard:
+                    self.endpointer.reset()
+                    self.vad.reset()
+                continue
             if isinstance(event, End):
                 return self._ended(t, event, utterance, main, partial, window)
             if not self.endpointer.started:
@@ -319,9 +329,10 @@ class Ears:
         what was said."""
         return f"{heard.seconds:.1f} s, {heard.speech_s:.1f} s of it speech, {sounded(heard.peak_db)}"
 
-    def forget(self):
+    def forget(self, *, discard=False):
         """Forgets what was being said, if anything, with the next frame:
         after the mic was switched off, what's heard starts afresh."""
+        self.discarding = discard
         self.forgetting = True
 
     def close(self):
@@ -578,7 +589,7 @@ class Ears:
         """Once a guess showed what the utterance that just ended asks grog
         (more than its name), the sound saying it got it, now, while its end
         is transcribed: grog is answering."""
-        if utterance.addressed and utterance.asks and utterance.acked is None:
+        if not self.forgetting and utterance.addressed and utterance.asks and utterance.acked is None:
             utterance.acked = time.monotonic()
             self.chime("ack")
             self.tell("answering")

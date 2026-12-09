@@ -183,6 +183,20 @@ class ListenTest(unittest.TestCase):
         self.assertEqual(SPEECH * 42 + SILENCE * 6, heard.pcm, "only what came after")
         self.assertFalse(e.forgetting)
 
+    def test_discards_cancelled_utterance_through_its_end(self):
+        class Cancelled(FakeMic):
+            def read(self, timeout=None):
+                if self.read_count == 20:
+                    e.forget(discard=True)
+                return super().read(timeout)
+
+        mic = Cancelled(frames(("S", 2.0), (".", 1.0), ("S", 1.0), (".", 1.0)))
+        e = ears(mic=mic, settings={**SETTINGS, "speculateMs": 0})
+        settings = {**SETTINGS, "speculateMs": 0}
+        reference = ears(frames((".", 1.0), ("S", 1.0), (".", 1.0)), settings=settings)
+        self.assertEqual(reference.listen().pcm, e.listen().pcm)
+        self.assertEqual(reference.mic.read_count + len(frames(("S", 2.0))), mic.read_count)
+
 
 class WhileGrogAnswersTest(unittest.TestCase):
     """It listens while grog answers: grog's own sound isn't someone talking,

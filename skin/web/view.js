@@ -658,7 +658,7 @@ export function tap(state, now, offline = false) {
   const can = (action) => (state.actions ?? []).includes(action);
   if (ringing(state).length) return can("stop") ? { action: "stop", label: "Stop" } : null;
   if (!voice || voice === "loading" || voice === "no-mic") return null;
-  if (["answering", "speaking", "announcing"].includes(voice)) return can("stop") ? { action: "stop", label: "Stop" } : null;
+  if (["awake", "asked", "following", "hearing", "answering", "speaking", "announcing"].includes(voice)) return can("stop") ? { action: "stop", label: "Stop" } : null;
   if (!can("listen")) return null;
   if (voice === "muted" || state.mic === "off") return { action: "listen", label: "Turn the mic on and listen" };
   return { action: "listen", label: state.name ? `Talk to ${state.name}` : "Talk" };

@@ -1248,7 +1248,12 @@ describe("touching its face", () => {
 
   it("talks to it, without its name", () => {
     assert.deepEqual(tap(state({ actions }), NOW), { action: "listen", label: "Talk to Grog" });
-    assert.equal(tap(state({ actions, voice: voiceIn("asked") }), NOW).action, "listen");
+  });
+
+  it("cancels active listening without starting a new turn", () => {
+    for (const phase of ["awake", "asked", "following", "hearing"]) {
+      assert.deepEqual(tap(state({ actions, voice: voiceIn(phase) }), NOW), { action: "stop", label: "Stop" });
+    }
   });
 
   it("stops it while it answers", () => {
