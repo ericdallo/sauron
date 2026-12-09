@@ -65,6 +65,13 @@ class WakeWordsTest(unittest.TestCase):
         self.assertEqual("", wake.match("Grog."))
         self.assertEqual("", wake.match("Ei, Groga?"))
 
+    def test_exact_phrase_is_literal_and_whole(self):
+        wake = WakeWords(["Grog", "OK computador"])
+        self.assertTrue(wake.exact("GROG!"))
+        self.assertTrue(wake.exact("ok, computador..."))
+        for text in ("Drog", "Grogue", "Ei, Grog", "Grog, sim", "computador", ""):
+            self.assertFalse(wake.exact(text), text)
+
     def test_not_addressed(self):
         wake = WakeWords(["Grog"])
         for text in [

@@ -50,6 +50,24 @@ that. No cloud audio was sent. A first comparison should use synthetic
 pt-BR prompts, keep the wake word local, and route tools through grog's
 existing approval and cancellation paths.
 
+## Earlier wake chime
+
+While idle with no music, an ongoing partial that is exactly the configured
+wake phrase can play the listening chime, before the next word or a pause.
+It is only a cue: commands, captions and interruptions still require the
+usual confirmation. Phonetic matches like `Drog` wait; a tentative cue is
+not repeated when the name is confirmed. If a later transcription revises
+an exact match into another word, no command is sent.
+
+In a fixture with 32 ms frames and 300 ms between partials, the transcriber
+returns only the name at first, then the command. The call to play the chime
+moved from 1152 to 832 ms of input, with the same command and confirmation
+frame. This is not acoustic latency. In a separate synthetic replay on the
+station with its actual partial model, testing first snapshots at 608, 672
+and 736 ms instead of 800 ms did not yield any extra name-plus-command
+matches: the partial cadence was left unchanged. The live microphone and
+speaker were not used for either test.
+
 ## Where it stands
 
 - It runs on an asus oled now, a Core Ultra 7 155H, rather than grognix's

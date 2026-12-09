@@ -547,6 +547,70 @@ class PartialsTest(unittest.TestCase):
             e.listen()
         self.assertEqual(0, e.partial_stt.holds)
 
+    def test_exact_name_chimes_before_the_command_is_recognized(self):
+        said = "Grog, que horas são?"
+        for busy, music in ((False, False), (True, False), (False, True)):
+            with self.subTest(busy=busy, music=music):
+                mic = slow_mic(("S", 1.5), (".", 1.0))
+                partials = FakeStt("GROG.", said)
+                e = ears(
+                    mic=mic,
+                    stt=FakeStt(said),
+                    partials=partials,
+                    wake=GROG,
+                    captions=True,
+                    busy=lambda busy=busy: "speaking" if busy else None,
+                    music=lambda music=music: music,
+                )
+                chimes = []
+
+                def capture(name, chimes=chimes, mic=mic, e=e):
+                    chimes.append((name, mic.read_count, e.called_count))
+
+                e.chime = capture
+                heard = e.listen()
+                self.assertEqual(["listening", "ack"], [name for name, _, _ in chimes])
+                _, when, called = chimes[0]
+                first, second = map(seconds, partials.calls[:2])
+                if busy or music:
+                    self.assertEqual(1, called, "feedback waits for a confirmed wake")
+                    self.assertGreaterEqual(when * FRAME_S, second)
+                else:
+                    self.assertEqual(0, called, "the early sound is only feedback")
+                    self.assertLess(when * FRAME_S, second)
+                    self.assertAlmostEqual(first + FRAME_S, when * FRAME_S, delta=3 * FRAME_S)
+                self.assertEqual(1, e.called_count)
+                self.assertTrue(heard.chimed)
+                self.assertEqual([(said, False)], e.heard_reports, "do not show the unconfirmed text")
+                self.assertEqual("que horas são?", e.address(heard))
+
+    def test_exact_name_cue_does_not_commit_a_false_wake(self):
+        said = "Grogonzola não é o nome."
+        e = ears(
+            mic=slow_mic(("S", 1.5), (".", 1.0)),
+            stt=FakeStt(said),
+            partials=FakeStt("Grog", said),
+            wake=GROG,
+            captions=True,
+        )
+        heard = e.listen()
+        self.assertEqual(["listening"], e.chimes, "a tentative cue, never an acknowledgment")
+        self.assertIsNone(e.address(heard))
+        self.assertEqual((0, [], ["listening"]), (e.called_count, e.heard_reports, e.told))
+
+    def test_name_chimed_early_and_then_alone_does_not_chime_again(self):
+        e = ears(
+            mic=slow_mic(("S", 0.9), (".", 1.5)),
+            stt=FakeStt("Grog."),
+            partials=FakeStt("Grog"),
+            wake=GROG,
+        )
+        heard = e.listen()
+        self.assertEqual("", e.address(heard))
+        self.assertEqual(["listening"], e.chimes)
+        self.assertEqual(1, e.called_count)
+        self.assertTrue(heard.chimed)
+
     def test_someone_else_talking_is_transcribed_as_it_goes_on_only_at_first(self):
         said = "Droga, esqueci a chave do carro em cima da mesa da cozinha de novo hoje"
         partials = Saying(said)

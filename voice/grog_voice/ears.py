@@ -485,26 +485,39 @@ class Ears:
         been cut short and sound like another word ("Drog..." of "Droga"),
         but in a window over music, where people say its name and wait (the
         next window starts before it ends: a name cut short there is whole
-        in it)."""
+        in it). While idle, an exact name alone in a running partial can
+        chime sooner, without addressing the utterance or showing words."""
         if not (text := guess.text()):
             return
         if utterance.cut:
             text = self._from_name(text)
         command = self.command(text, utterance.needs_name, utterance.addressed, utterance.cut)
         if not utterance.addressed:
+            if command is None:
+                return
             last = utterance.needs_name and not command and not (guess.at_pause or guess.window)
-            if command is None or last:
+            if last:
+                # No word after the name yet: give feedback only, without
+                # cutting an answer off or treating a guess as a command.
+                if self.endpointer.talking and not self.busy() and not self.music():
+                    wake = self.wake()
+                    if wake is not None and wake.exact(text):
+                        self._listening_chime(utterance)
                 return
             utterance.addressed = True
             self.called()
             self.tell("hearing")
             if utterance.needs_name and (self.endpointer.talking or not command):
-                self.chime("listening")
-                utterance.chimed = True
+                self._listening_chime(utterance)
         utterance.asks = bool(command)
         if text != utterance.guess:
             utterance.guess = text
             self._report(text, False)
+
+    def _listening_chime(self, utterance):
+        if not utterance.chimed:
+            self.chime("listening")
+            utterance.chimed = True
 
     def _ended(self, t, event, utterance, main, partial, window):
         """The utterance ended: its text, the guess at its last pause when

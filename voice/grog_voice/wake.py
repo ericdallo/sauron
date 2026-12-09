@@ -9,6 +9,7 @@ import unicodedata
 
 # Words that may come before the wake word: "Ei, Grog, ...", "Ok Grog ...".
 MAX_LEADING_WORDS = 2
+_WORDS = re.compile(r"[^\W_]+")
 
 # Spellings of one sound (Portuguese first), to class symbols (upper case).
 _SPELLINGS = [
@@ -94,8 +95,15 @@ class WakeWords:
     """Wake phrases (one word or more each, like "Grog" or "Ok computer")."""
 
     def __init__(self, phrases):
-        self.phrases = [[(sound(w), _voiced_end(w)) for w in re.findall(r"[^\W_]+", p)] for p in phrases]
+        words = [_WORDS.findall(phrase) for phrase in phrases]
+        self.spellings = {tuple(word.casefold() for word in phrase) for phrase in words if phrase}
+        self.phrases = [[(sound(w), _voiced_end(w)) for w in p] for p in words]
         self.phrases = [p for p in self.phrases if p and all(key for key, _ in p)]
+
+    def exact(self, text):
+        """Whether all of `text` is a configured phrase, ignoring case and
+        punctuation, without phonetic matches or leading words."""
+        return tuple(word.casefold() for word in _WORDS.findall(text)) in self.spellings
 
     def match(self, text, anywhere=False):
         """The command in `text` after a wake phrase near its start ("" when
@@ -108,7 +116,7 @@ class WakeWords:
     def find(self, text, anywhere=False):
         """Where the wake phrase is in `text`, as for match: (where it
         starts, where it ends), or None."""
-        words = list(re.finditer(r"[^\W_]+", text))
+        words = list(_WORDS.finditer(text))
         keys = [sound(w.group()) for w in words]
         for phrase in self.phrases:
             n = len(phrase)
