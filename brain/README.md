@@ -341,7 +341,10 @@ model answers, as usual: when it doesn't understand, or answers a
 question, as it only knows what Home Assistant knows, not what grog
 remembers. Its sentences know the names, areas and aliases Home Assistant
 has, and lights as lights: a switch with a lamp on it is one once shown
-as a light there. `assist.enable` turns it off.
+as a light there. `assist.enable` turns it off. If the OAuth token needs
+refreshing, only the turn starting a refresh waits for it (up to 150 ms).
+If it isn't ready, grog goes to the model without waiting further. Only the
+refresh continues in the background; it never sends the original command.
 
 ### Lights
 

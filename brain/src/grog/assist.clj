@@ -23,9 +23,46 @@
 (def ^:private agent-id "conversation.home_assistant")
 
 (def timeout-ms
-  "How long it has to answer: milliseconds, when it's well. Tests redefine
-  it."
+  "How long Assist has to answer, once sent the request, in milliseconds."
   1000)
+
+(def auth-wait-ms
+  "How long the turn that starts a refresh can wait for it. The refresh
+  can keep going, but it never sends the turn's request to Assist."
+  150)
+
+(def ^:private auth-retry-ns (* 30 1000 1000 1000))
+
+(defn ^:private refresh-auth!
+  "Starts one refresh at a time, with a cooldown after failures. Returns a
+  promise for the turn that starts it; other turns fall back immediately."
+  [{:keys [assist-auth] :as ctx} id]
+  (let [ready (promise)
+        now (System/nanoTime)
+        [_ current] (swap-vals! assist-auth
+                                (fn [{:keys [pending retry-at] :as state}]
+                                  (if (or pending (and retry-at (< now retry-at)))
+                                    state
+                                    {:pending ready})))]
+    (when (identical? ready (:pending current))
+      (future
+        (let [ok? (try
+                    (servers/headers! ctx id)
+                    true
+                    (catch Exception e
+                      (log/info (format "assist: could not refresh sign-in (%s)" (.getSimpleName (class e))))
+                      false))]
+          (reset! assist-auth (when-not ok? {:retry-at (+ (System/nanoTime) auth-retry-ns)}))
+          (deliver ready ok?)))
+      ready)))
+
+(defn ^:private request-headers [ctx dir id secrets]
+  (or (servers/cached-headers secrets)
+      (when-let [ready (refresh-auth! ctx id)]
+        (when (deref ready auth-wait-ms false)
+          (when-let [fresh (connections/secrets dir id)]
+            (when (= (:url secrets) (:url fresh))
+              (servers/cached-headers fresh)))))))
 
 (defn base-url
   "Home Assistant's address, from its MCP server's (`<it>/api/mcp`, or
@@ -62,26 +99,29 @@
   "What the connected Home Assistant said once it acted on `message` by
   itself (see the ns), or nil when it didn't, or couldn't be asked (logged,
   its kind only)."
-  [ctx message]
-  (let [config @(:config ctx)
-        dir (config/state-dir config)
-        id (when (get-in config [:assist :enable]) (connected dir))
-        url (some->> id (connections/secrets dir) :url base-url)]
-    (when url
-      (let [started (System/nanoTime)
-            ms #(quot (- (System/nanoTime) started) 1000000)]
-        (try
-          (let [resp (http/post (str url "/api/conversation/process")
-                                {:headers (assoc (servers/headers! ctx id) "Content-Type" "application/json")
-                                 :body (json/generate-string {:text message :agent_id agent-id})
-                                 :throw false
-                                 :timeout timeout-ms})]
-            (if (= 200 (:status resp))
-              (let [body (json/parse-string (:body resp) true)]
-                (log/info (format "assist: %s in %d ms" (outcome body) (ms)))
-                (acted body))
-              (do (log/info (format "assist: Home Assistant answered %s in %d ms" (:status resp) (ms)))
-                  nil)))
-          (catch Exception e
-            (log/info (format "assist: couldn't ask Home Assistant (%s) in %d ms" (.getSimpleName (class e)) (ms)))
-            nil))))))
+  ([ctx message] (act! ctx message nil))
+  ([ctx message cancel]
+   (let [config @(:config ctx)
+         dir (config/state-dir config)
+         id (when (get-in config [:assist :enable]) (connected dir))
+         secrets (when id (connections/secrets dir id))]
+     (when-let [url (:url secrets)]
+       (let [started (System/nanoTime)
+             ms #(quot (- (System/nanoTime) started) 1000000)]
+         (try
+           (when-let [headers (request-headers ctx dir id secrets)]
+             (when-not (and cancel (realized? cancel))
+               (let [resp (http/post (str (base-url url) "/api/conversation/process")
+                                     {:headers (assoc headers "Content-Type" "application/json")
+                                      :body (json/generate-string {:text message :agent_id agent-id})
+                                      :throw false
+                                      :timeout timeout-ms})]
+                 (if (= 200 (:status resp))
+                   (let [body (json/parse-string (:body resp) true)]
+                     (log/info (format "assist: %s in %d ms" (outcome body) (ms)))
+                     (acted body))
+                   (do (log/info (format "assist: Home Assistant answered %s in %d ms" (:status resp) (ms)))
+                       nil)))))
+           (catch Exception e
+             (log/info (format "assist: couldn't ask Home Assistant (%s) in %d ms" (.getSimpleName (class e)) (ms)))
+             nil)))))))

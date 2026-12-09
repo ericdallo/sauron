@@ -49,6 +49,7 @@
      :quota-failing? (atom false)
      :connect (atom nil)
      :servers (atom {})
+     :assist-auth (atom nil)
      :asks (atom {})
      :timers (atom (timers/load-timers config))}))
 
@@ -171,8 +172,11 @@
             answered (StringBuilder.)
             ;; What the turn keeps once cut off: [messages now-ms opts offered].
             asked (volatile! nil)
+            first-text-ms (volatile! nil)
             started (System/nanoTime)
-            elapsed-ms #(quot (- (System/nanoTime) started) 1000000)]
+            elapsed-ms #(quot (- (System/nanoTime) started) 1000000)
+            check-cancel! #(when (and cancel (realized? cancel))
+                             (throw (ex-info "The client went away." {:type ::cancelled})))]
         (publish! (cond-> {:type :turn :question message} said (assoc :said said)))
         (try
           (let [config @(:config ctx)
@@ -183,7 +187,6 @@
                 history (conversation/history store id now-ms (:ttl-ms opts))
                 heard (cond-> history (some? cut-off) (cut cut-off))
                 messages (conj heard {:role "user" :content message})
-                offered (tools/available config)
                 on-tool (fn [{:keys [name detail] :as tool}]
                           (if (contains? tool :detail)
                             (when-let [detail (tools/short-detail detail)]
@@ -192,36 +195,38 @@
                                 (publish! {:type :tool :name name})
                                 (on-tool tool))))
                 on-text (fn [text]
+                          (when (nil? @first-text-ms)
+                            (vreset! first-text-ms (elapsed-ms)))
                           (.append answered ^String text)
                           (publish! {:type :text :text text})
                           (on-text text))
                 turn {:id id :n n :later later :detail! #(on-tool {:name %1 :detail %2})}]
             (when (not= history heard)
               (conversation/save! store id heard now-ms opts))
-            (vreset! asked [messages now-ms opts offered])
-            (if-let [done (assist/act! ctx message)]
+            (vreset! asked [messages now-ms opts []])
+            (check-cancel!)
+            (if-let [done (assist/act! ctx message cancel)]
               ;; Home Assistant did it by itself (grog.assist): its answer.
               (do (on-text done)
                   (log/info (format "chat conversation=%s assist ms=%d" id (elapsed-ms)))
                   (conversation/save! store id (conj messages {:role "assistant" :content done}) now-ms opts)
                   (publish! {:type :done :ms (elapsed-ms) :tools []})
                   done)
-              (let [{:keys [text stop-reason usage quota]} (provider/stream-reply!
-                                                            config
-                                                            {:system (prompt/system-prompt
-                                                                      config clock {:memory @memory})
-                                                           ;; When it is, said just before the question
-                                                           ;; and not kept (grog.prompt/time-note).
-                                                             :messages (into heard [(prompt/time-note clock) (peek messages)])
-                                                             :location (:location config)
-                                                             :timezone (config/timezone config)
-                                                             :tools (tools/definitions offered)
-                                                             :call-tool (tools/runner ctx offered turn)
-                                                             :cancel cancel}
-                                                            on-text
-                                                            on-tool)]
-                (log/info (format "chat conversation=%s provider=%s ms=%d usage=%s%s"
-                                  id (:provider config) (elapsed-ms) (pr-str usage)
+              (let [_ (check-cancel!)
+                    offered (tools/available config)
+                    request {:system (prompt/system-prompt config clock {:memory @memory})
+                             ;; Said just before the question and not kept (grog.prompt/time-note).
+                             :messages (into heard [(prompt/time-note clock) (peek messages)])
+                             :location (:location config)
+                             :timezone (config/timezone config)
+                             :tools (tools/definitions offered)
+                             :call-tool (tools/runner ctx offered turn)
+                             :cancel cancel}
+                    _ (vreset! asked [messages now-ms opts offered])
+                    provider-start-ms (elapsed-ms)
+                    {:keys [text stop-reason usage quota]} (provider/stream-reply! config request on-text on-tool)]
+                (log/info (format "chat conversation=%s provider=%s ms=%d provider_start_ms=%d first_text_ms=%s usage=%s%s"
+                                  id (:provider config) (elapsed-ms) provider-start-ms (or @first-text-ms "-") (pr-str usage)
                                   (if (seq @used) (str " tools=" (str/join "," @used)) "")))
                 (usage/record! ctx usage)
                 (usage/update-quota! ctx quota)

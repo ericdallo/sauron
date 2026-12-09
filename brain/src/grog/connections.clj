@@ -98,6 +98,20 @@
     (when (by-id state-dir id)
       (write-all! state-dir (map #(cond-> % (= id (:id %)) (assoc :status status)) (all state-dir))))))
 
+(defn update-auth!
+  "Keeps new OAuth `auth`, or marks the connection signed out if it is nil.
+  Only changes a still-connected `id` with the same secrets as `before`: a
+  refresh may have been in flight while it was disconnected or reconnected."
+  [state-dir id before auth]
+  (locking lock
+    (let [connections (all state-dir)]
+      (when (and (some #(and (= id (:id %)) (= "connected" (:status %))) connections)
+                 (= before (secrets state-dir id)))
+        (if auth
+          (write-secrets! state-dir id (assoc before :auth auth))
+          (write-all! state-dir (map #(cond-> % (= id (:id %)) (assoc :status "signed-out")) connections)))
+        true))))
+
 (defn remove!
   "Forgets connection `id`, and its secrets."
   [state-dir id]

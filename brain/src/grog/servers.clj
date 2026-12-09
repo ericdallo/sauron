@@ -15,6 +15,7 @@
   it's an hour old."
   (:require [babashka.fs :as fs]
             [cheshire.core :as json]
+            [clojure.string :as str]
             [grog.catalog :as catalog]
             [grog.config :as config]
             [grog.connections :as connections]
@@ -132,14 +133,31 @@
                       (let [{:keys [auth] :as secrets} (connections/secrets dir id)
                             fresh (try (mcp-auth/fresh! auth (now))
                                        (catch clojure.lang.ExceptionInfo e
-                                         (throw (if (= ::mcp-auth/refused (:type (ex-data e)))
-                                                  (signed-out config id)
-                                                  e))))]
+                                         (if (and (= ::mcp-auth/refused (:type (ex-data e)))
+                                                  (connections/update-auth! dir id secrets nil))
+                                           (do (log/info "servers:" id "signed out")
+                                               (throw (ex-info (str "sign in to " (title-of config id) " again (grog integrations)")
+                                                               {:type ::signed-out})))
+                                           (throw e))))]
                         (when (not= fresh auth)
-                          (connections/save! dir (connections/by-id dir id) (assoc secrets :auth fresh))
-                          (log/info "servers:" id "token refreshed"))
+                          (if (connections/update-auth! dir id secrets fresh)
+                            (log/info "servers:" id "token refreshed")
+                            (throw (ex-info "The connection changed during sign-in." {:type ::not-connected}))))
                         fresh))]
           {"Authorization" (str "Bearer " (:access-token fresh))})))))
+
+(defn ^:private configured-headers [secrets]
+  (into {} (for [[k v] (:headers secrets)] [(name k) v])))
+
+(defn cached-headers
+  "Headers from `secrets`, without refreshing. nil if OAuth needs a fresh
+  token. In particular, never use an expired token on the fast path."
+  [secrets]
+  (let [{:keys [access-token expires-at] :as auth} (:auth secrets)]
+    (cond
+      (nil? auth) (configured-headers secrets)
+      (and (not (str/blank? access-token)) (or (nil? expires-at) (> expires-at (now))))
+      (assoc (configured-headers secrets) "Authorization" (str "Bearer " access-token)))))
 
 (defn headers!
   "The headers a request to connection `id`'s remote takes: those it
@@ -147,8 +165,7 @@
   Throws ex-info ::signed-out when it needs signing in again."
   [ctx id]
   (let [secrets (connections/secrets (config/state-dir @(:config ctx)) id)]
-    (merge (into {} (for [[k v] (:headers secrets)] [(name k) v]))
-           ((bearer ctx id)))))
+    (merge (configured-headers secrets) ((bearer ctx id)))))
 
 (defn ^:private lock-of [ctx id]
   (get-in (swap! (:servers ctx) update-in [:locks id] #(or % (Object.))) [:locks id]))

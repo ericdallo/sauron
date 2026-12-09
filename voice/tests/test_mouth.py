@@ -70,10 +70,12 @@ class TurnTest(unittest.TestCase):
 
     def test_the_turn_line_has_its_timings_in_the_order_they_came(self):
         turn = Turn(speech_end=10.0, speech_s=1.5, peak_db=-2.0, speculated=True)
-        turn.marks.update(transcript=11.2, ack=10.6, first_text=12.0, first_audio=12.4, done=15.0)
+        turn.marks.update(
+            transcript=11.2, ack=10.6, first_text=12.0, first_chunk=12.1, audio_ready=12.3, first_audio=12.4, done=15.0
+        )
         self.assertIn(
-            "since it ended: got it 0.60 s, transcript 1.20 s, first words 2.00 s, speaking 2.40 s,"
-            " done 5.00 s",
+            "since it ended: got it 0.60 s, transcript 1.20 s, first words 2.00 s, first chunk 2.10 s,"
+            " synthesized audio ready 2.30 s, speaking 2.40 s (first speech submitted to playback), done 5.00 s",
             str(turn),
         )
 
@@ -173,7 +175,9 @@ class AnswerTest(unittest.TestCase):
         self.assertEqual(["ack"], turn.sounds)
         # Got it and grog's first words come as they may; then speaking, then done.
         marks = turn.marks
-        self.assertEqual({"transcript", "ack", "first_text", "first_audio", "done"}, set(marks))
+        self.assertEqual(
+            {"transcript", "ack", "first_text", "first_chunk", "audio_ready", "first_audio", "done"}, set(marks)
+        )
         self.assertLessEqual(marks["transcript"], marks["ack"])
         self.assertLessEqual(max(marks["ack"], marks["first_text"]), marks["first_audio"])
         self.assertLessEqual(marks["first_audio"], marks["done"])
@@ -182,6 +186,66 @@ class AnswerTest(unittest.TestCase):
         self.assertNotIn("quinze", str(turn) + repr(turn))
         self.assertEqual(["answering", "speaking"], m.told)
         self.assertEqual(([HEARD], [None]), (m.ask.asked, m.ask.said))
+
+    def test_synthesizes_during_chime_but_only_plays_after_it_drains(self):
+        for stop in (False, True):
+            with self.subTest(stop=stop):
+                draining, release, synthesized = (threading.Event() for _ in range(3))
+
+                class HeldChime(Players):
+                    def __call__(self, rate):
+                        player = super().__call__(rate)
+                        if len(self.made) == 1:
+                            close = player.close
+
+                            def drain():
+                                draining.set()
+                                release.wait(10)
+                                close()
+
+                            player.close = drain
+                        return player
+
+                class Tts(FakeTts):
+                    def __call__(self, text):
+                        yield from super().__call__(text)
+                        synthesized.set()
+
+                m = mouth(ask=answering("The answer."), players=HeldChime())
+                m.tts = Tts()
+                m.chime("listening")
+                try:
+                    self.assertTrue(draining.wait(5))
+                    answer = m.start(heard(), HEARD)
+                    self.assertTrue(synthesized.wait(5), "synthesis need not wait for the chime")
+                    self.assertEqual(1, len(m.player.made), "only the chime has a player")
+                    self.assertEqual([LISTENING], played(m.player))
+                    self.assertEqual("answering", m.state)
+                    self.assertEqual(["answering"], m.told)
+                    if stop:
+                        m.stop()
+                finally:
+                    released_at = time.monotonic()
+                    release.set()
+                self.assertTrue(answer.done.wait(5))
+                turn = answer.turn()
+                self.assertEqual(stop, turn.stopped)
+                stages = ["first_text", "first_chunk", "audio_ready"]
+                self.assertLessEqual(turn.marks["audio_ready"], released_at)
+                if stop:
+                    self.assertEqual([LISTENING], played(m.player))
+                    self.assertEqual("", turn.said)
+                    self.assertNotIn("first_audio", turn.marks)
+                    self.assertEqual(["answering"], m.told)
+                else:
+                    self.assertEqual([LISTENING, ACK, b"The answer."], played(m.player))
+                    self.assertEqual("The answer.", turn.said)
+                    self.assertEqual(["answering", "speaking"], m.told)
+                    self.assertLessEqual(released_at, turn.marks["first_audio"])
+                    stages.append("first_audio")
+                times = [turn.marks[stage] for stage in [*stages, "done"]]
+                self.assertEqual(sorted(times), times)
+                self.assertIsNone(m.state)
 
     def test_text_to_speech_that_streams_gets_whole_sentences_and_those_waiting_together(self):
         started, done = threading.Event(), threading.Event()

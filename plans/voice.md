@@ -5,6 +5,51 @@ what was tried in October 2026, what it measured, what the user liked, and
 why grog speaks the way it does. The numbers come from grognix itself unless
 said otherwise.
 
+## December 8, 2026: speech-to-answer latency on the station
+
+The live station's journal had 20 voice turns with timings: median 0.61 s
+from end of speech to transcript, 10.51 s to first text, and 10.96 s to the
+old `speaking` mark (synthesis queued audio, not playback or acoustic onset).
+Of 22 logged Home Assistant Assist probes across conversations, 19 failed
+with a median of 6.17 s. Its saved OAuth access token was expired, and
+neither its Assist nor its OAuth endpoint answered a TCP probe. The POST's
+1 s timeout did not cover the preceding synchronous OAuth refresh.
+
+The revised Assist path uses unexpired OAuth or static headers as before.
+Only the turn starting a refresh can wait up to 150 ms for it; concurrent
+turns fall back immediately, and a failed refresh is retried no more often
+than every 30 s. Only token renewal can keep running, never the original
+Assist action. A successful Assist turn no longer prepares model tools.
+
+Isolated comparison on the station: run `assistant/reply!` three times in
+one context with temporary state and a fake expired OAuth connection. Stub
+`mcp-auth/fresh!` to sleep 6170 ms and throw, and `provider/stream-reply!`
+to emit text immediately. Measure from entry to the first `on-text` callback
+and count Assist POSTs (expected zero). The installed code measured 6200,
+6173 and 6173 ms and did three refreshes; the candidate measured 162, 3 and
+2 ms and did one. This measures the fallback in an outage, not model latency
+or the time to audible speech in production. Neither live service changed.
+`brain/test/grog/assist_test.clj` checks fast and delayed refresh, cancelled
+turns, and the fast action path with local fakes.
+
+Voice now synthesizes while an earlier listening or acknowledgment chime
+finishes, but plays answer audio only after the chime. The turn log marks
+first words, first chunk, synthesized audio ready, and speech submitted to
+playback (`speaking`, still not acoustic onset), without logging words. The
+brain logs provider start and first text relative to turn entry. Keep
+Parakeet, Pocket TTS and endpointing unchanged until a live A/B can isolate
+these stages and check recognition, barge-in and short-answer quality.
+
+For a cloud comparison, OpenAI documents GPT-Live and Realtime as APIs,
+not part of the existing signed-in provider session. Eligible ChatGPT Pro
+and Business plans can claim credits for a linked API organization that
+cover those APIs, but testing still needs a project API key. Anthropic's
+Claude API documents text output and text/image input, not an equivalent
+speech-to-speech API; API credits on eligible Claude plans do not change
+that. No cloud audio was sent. A first comparison should use synthetic
+pt-BR prompts, keep the wake word local, and route tools through grog's
+existing approval and cancellation paths.
+
 ## Where it stands
 
 - It runs on an asus oled now, a Core Ultra 7 155H, rather than grognix's
@@ -321,7 +366,7 @@ supertone-inc/supertonic, MIT), which grog follows:
   - VoxCPM2, F5-TTS pt-BR fine-tunes, XTTS-v2 (non-commercial).
 - **Cloud**, ruled out by the user:
   - Microsoft's neural voices (Azure's free tier: 500 thousand characters a month, with an account and a card; the edge-tts library uses Edge's read-aloud service unofficially);
-  - OpenAI's gpt-4o-mini-tts (about US$ 0.015 a minute, an API key, which the ChatGPT subscription doesn't cover);
+  - OpenAI's gpt-4o-mini-tts (an API key, not the signed-in ChatGPT session; see the December notes for API credits);
   - ElevenLabs, Google.
 
 ## The ears: mics and speech to text

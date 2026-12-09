@@ -39,7 +39,9 @@ _MARKS = {
     "transcript": "transcript",
     "filler": "filler",
     "first_text": "first words",
-    "first_audio": "speaking",
+    "first_chunk": "first chunk",
+    "audio_ready": "synthesized audio ready",
+    "first_audio": "speaking",  # keep the timing label used by the VM test
     "done": "done",
 }
 
@@ -69,6 +71,7 @@ class Turn:
     def __str__(self):
         since = ", ".join(
             f"{_MARKS[key]} {at - self.speech_end:.2f} s"
+            + (" (first speech submitted to playback)" if key == "first_audio" else "")
             for key, at in sorted(self.marks.items(), key=lambda mark: mark[1])
             if key in _MARKS
         )
@@ -181,6 +184,10 @@ class Cushion:
 class Spoken(bytes):
     """16-bit audio of grog's speech, rather than an earcon or a pause: what
     its echo is learned from (see echo.py)."""
+
+
+class Synthesized(Spoken):
+    """Speech made for the current turn, not a prerecorded filler."""
 
 
 def where(e):
@@ -356,6 +363,10 @@ class Mouth:
             if self.stopping.is_set():
                 self._hang_up()
 
+        def enqueue(text):
+            turn.mark("first_chunk")
+            chunks.put(text)
+
         def produce():
             chunker = Chunker(streams=self.streams)
             answer = self.ask(command, said, cut_off=cut_off, on_connect=connected)
@@ -370,7 +381,7 @@ class Mouth:
                         # now rather than after the search; when it said
                         # nothing yet, what it says meanwhile, if anything.
                         for chunk in chunker.flush():
-                            chunks.put(chunk)
+                            enqueue(chunk)
                         if not filled and not turn.answer.strip() and (pcm := self.filler(value)) is not None:
                             filled = True
                             chunks.put(("filler", Spoken(pcm)))
@@ -378,20 +389,19 @@ class Mouth:
                     turn.mark("first_text")
                     turn.answer += value
                     for chunk in chunker.add(value):
-                        chunks.put(chunk)
+                        enqueue(chunk)
             except Exception as e:  # GrogError, or a bug: beep rather than hang
                 failure.append(e)
             finally:
                 answer.close()
             for chunk in chunker.flush():
-                chunks.put(chunk)
+                enqueue(chunk)
             if failure and not self.stopping.is_set():
                 chunks.put(("error", self.sound("error")))
             chunks.put(None)
 
         threading.Thread(target=produce, daemon=True, name="grog").start()
-        self.quiet()
-        self._speak(chunks, turn)
+        self._speak(chunks, turn, wait_for_chime=True)
         self._conn = None
         # Cut off, as far as grog is concerned, when it went unsaid: grog
         # hears how much of it was said (see loop.Voice.answer).
@@ -400,7 +410,7 @@ class Mouth:
             e = failure[0]
             log.error("grog couldn't answer: %s", e if isinstance(e, GrogError) else where(e))
             self.tell("error")
-        elif turn.unsaid:
+        elif turn.unsaid and not self.stopping.is_set():
             self.tell("error")
         return turn
 
@@ -460,7 +470,7 @@ class Mouth:
     def _seconds(self, pcm):
         return len(pcm) / 2 / self.sample_rate
 
-    def _speak(self, chunks, turn):
+    def _speak(self, chunks, turn, *, wait_for_chime=False):
         """Plays the queue's earcons ((name, pcm)) and synthesizes its text
         chunks as they come (None ends them), calmed, while a thread plays
         them, with the pauses after their sentences in between (see Pauses),
@@ -480,6 +490,10 @@ class Mouth:
         def play():
             player, due, cut = None, 0.0, False
             try:
+                # Synthesis can run now, but none of the turn's audio can
+                # play over the sounds already playing from listening.
+                if wait_for_chime:
+                    self.quiet()
                 while (pcm := audio.get()) is not None:
                     if isinstance(pcm, str):  # that chunk's sound, all of it
                         if not cut:
@@ -492,8 +506,19 @@ class Mouth:
                         player = self._playing = self.player(self.sample_rate)
                         if self.stopping.is_set():
                             player.stop()
+                            cut = True
+                            continue
+                    first = isinstance(pcm, Synthesized) and pcm and "first_audio" not in turn.marks
+                    if first and self.state == "answering":  # not announcing
+                        self.state = "speaking"
+                        self.tell("speaking")
+                    if self.stopping.is_set():
+                        cut = True
+                        continue
                     due = max(self.clock(), due) + self._seconds(pcm)
                     self.played(self._seconds(pcm), isinstance(pcm, Spoken))
+                    if first:
+                        turn.mark("first_audio")
                     player.write(pcm)
             except Exception as e:
                 failed.set()
@@ -526,13 +551,10 @@ class Mouth:
                     for pcm in self.tts(calmed(item)):
                         if over():
                             break
-                        for sound in pauses(pcm if isinstance(pcm, Silence) else Spoken(pcm)):
+                        if pcm and not isinstance(pcm, Silence):
+                            turn.mark("audio_ready")
+                        for sound in pauses(pcm if isinstance(pcm, Silence) else Synthesized(pcm)):
                             for held in cushion(sound):
-                                if "first_audio" not in turn.marks:
-                                    turn.mark("first_audio")
-                                    if self.state == "answering":  # not announcing
-                                        self.state = "speaking"
-                                        self.tell("speaking")
                                 audio.put(held)
                     else:
                         for held in cushion.flush():
@@ -547,7 +569,7 @@ class Mouth:
         finally:
             audio.put(None)
             playing.join()
-        if turn.unsaid:
+        if turn.unsaid and not self.stopping.is_set():
             turn.sounds.append("error")
             self.play("error")
         stopped_at = self._stopped_at if self.stopping.is_set() else None

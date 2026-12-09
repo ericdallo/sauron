@@ -6,8 +6,10 @@
             [grog.assistant :as assistant]
             [grog.config :as config]
             [grog.connections :as connections]
+            [grog.mcp-auth :as mcp-auth]
             [grog.provider :as provider]
-            [grog.test-helpers :as h]))
+            [grog.test-helpers :as h]
+            [grog.tools :as tools]))
 
 (defn ^:private context
   "A context with `ha` connected, by a long-lived token, unless it's nil;
@@ -90,6 +92,89 @@
       ((:stop! ha))
       (with-out-str (is (nil? (assist/act! ctx "liga a luz da cozinha")))))))
 
+(defn ^:private oauth! [ctx expires-at]
+  (let [dir (config/state-dir @(:config ctx))
+        id "home-assistant"]
+    (connections/save! dir (connections/by-id dir id)
+                       (-> (connections/secrets dir id)
+                           (dissoc :headers)
+                           (assoc :auth {:access-token (if (= expires-at 1) "expired" "llat-1")
+                                         :expires-at expires-at :refresh-token "refresh"})))))
+
+(deftest fast-path-with-oauth
+  (let [ha (h/start-ha! {:converse (constantly (h/ha-answer "action_done" "Ligado"))})
+        ctx (context ha)]
+    (try
+      (oauth! ctx (+ 60000 (System/currentTimeMillis)))
+      (with-redefs [mcp-auth/fresh! (fn [& _] (throw (ex-info "unexpected refresh" {})))]
+        (with-out-str (is (= "Ligado" (assist/act! ctx "liga a luz da cozinha")))))
+      (is (= ["Bearer llat-1"] (mapv :token (asked ha))))
+      (oauth! ctx 1)
+      (with-redefs [assist/auth-wait-ms 2000
+                    mcp-auth/fresh! (fn [auth _] (assoc auth :access-token "llat-1" :expires-at nil))]
+        (with-out-str (is (= "Ligado" (assist/act! ctx "liga a luz da cozinha")))))
+      (is (= ["Bearer llat-1" "Bearer llat-1"] (mapv :token (asked ha))))
+      (finally ((:stop! ha))))))
+
+(deftest slow-refresh-does-not-delay-the-model-or-send-a-late-action
+  (let [ha (h/start-ha!)
+        ctx (context ha)
+        entered (promise)
+        release (promise)
+        calls (atom 0)]
+    (try
+      (oauth! ctx 1)
+      (with-redefs [assist/auth-wait-ms 30
+                    mcp-auth/fresh! (fn [& _]
+                                      (swap! calls inc)
+                                      (deliver entered true)
+                                      @release
+                                      (throw (ex-info "refresh failed" {})))
+                    provider/stream-reply! (fn [_ _ on-text _]
+                                             (on-text "Resposta.")
+                                             {:text "Resposta."})]
+        (try
+          (let [reply (future (assistant/reply! ctx {:id "voice" :message "que horas são?"} identity identity))]
+            (is (true? (deref entered 1500 false)))
+            (is (= "Resposta." (deref reply 1500 ::late)) "the model answers while OAuth is still blocked")
+            (is (nil? (assist/act! ctx "liga a luz da cozinha")))
+            (is (= 1 @calls))
+            (is (empty? (asked ha))))
+          (finally
+            (let [pending (:pending @(:assist-auth ctx))]
+              (deliver release true)
+              (when pending (is (false? (deref pending 1500 ::late)))))))
+        (is (nil? (assist/act! ctx "liga a luz da cozinha")))
+        (is (= 1 @calls) "no retry during the cooldown")
+        (is (empty? (asked ha)) "no action after the turn had moved on"))
+      (finally ((:stop! ha))))))
+
+(deftest refresh-of-a-replaced-connection-is-discarded
+  (let [ha (h/start-ha!)
+        ctx (context ha)
+        dir (config/state-dir @(:config ctx))
+        id "home-assistant"]
+    (try
+      (oauth! ctx 1)
+      (let [before (connections/secrets dir id)]
+        (oauth! ctx nil)
+        (is (nil? (connections/update-auth! dir id before nil)))
+        (is (nil? (connections/update-auth! dir id before {:access-token "stale"})))
+        (is (= "connected" (:status (connections/by-id dir id))))
+        (is (= "llat-1" (get-in (connections/secrets dir id) [:auth :access-token]))))
+      (finally ((:stop! ha))))))
+
+(deftest cancelled-turn-does-not-act
+  (let [ha (h/start-ha!)
+        ctx (context ha)
+        cancelled (deliver (promise) true)]
+    (try
+      (with-redefs [provider/stream-reply! (fn [& _] (is false "no provider on cancelled turns"))]
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"client went away"
+                              (assistant/reply! ctx {:id "voice" :message "liga a luz" :cancel cancelled} identity identity))))
+      (is (empty? (asked ha)))
+      (finally ((:stop! ha))))))
+
 (deftest a-turn-home-assistant-did
   (let [ha (h/start-ha! {:converse (fn [{:keys [text]}]
                                      (if (str/starts-with? text "liga")
@@ -97,9 +182,11 @@
                                        (h/ha-answer "error" "Desculpe" "no_intent_match")))})
         ctx (context ha)
         said (atom [])
-        asked-model (atom [])]
+        asked-model (atom [])
+        discovered (atom 0)]
     (try
-      (with-redefs [provider/stream-reply! (fn [_ {:keys [messages]} on-text _]
+      (with-redefs [tools/available (fn [_] (swap! discovered inc) [])
+                    provider/stream-reply! (fn [_ {:keys [messages]} on-text _]
                                              (swap! asked-model conj (mapv :content (remove #(= "developer" (:role %)) messages)))
                                              (on-text "Desliguei.")
                                              {:text "Desliguei."})]
@@ -107,9 +194,11 @@
           (testing "its answer, without the model"
             (is (= "Ligado" (assistant/reply! ctx {:id "voice" :message "liga a luz da cozinha"} #(swap! said conj %) (fn [_]))))
             (is (= ["Ligado"] @said))
-            (is (= [] @asked-model)))
+            (is (= [] @asked-model))
+            (is (zero? @discovered)))
           (testing "kept in the conversation, for the model to see next"
             (is (= "Desliguei." (assistant/reply! ctx {:id "voice" :message "e desliga a da sala"} (fn [_]) (fn [_]))))
-            (is (= [["liga a luz da cozinha" "Ligado" "e desliga a da sala"]] @asked-model)))))
+            (is (= [["liga a luz da cozinha" "Ligado" "e desliga a da sala"]] @asked-model))
+            (is (= 1 @discovered)))))
       (finally
         ((:stop! ha))))))
