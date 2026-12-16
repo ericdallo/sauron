@@ -2,7 +2,9 @@
 how words sound rather than how they're spelled: speech-to-text hears an
 unusual name like "Grog" (sudox's name before) as "Groga", "Grogue" or
 "Crog", and from afar as "Drog" or "Drogue", while "Droga", "truque" or "Bro"
-are other words.
+are other words. "Sudox" comes out as "Sudoks" or "Sudx", and, alone, as
+Parakeet takes it for English or Russian, "Pseudox", "So dox", "Showdox" or
+"Судокс" (plans/voice.md, "Sudox").
 """
 
 import re
@@ -14,10 +16,12 @@ _WORDS = re.compile(r"[^\W_]+")
 
 # Spellings of one sound (Portuguese first), to class symbols (upper case).
 _SPELLINGS = [
+    (r"^pseu", "su"),  # English's: "Pseudox" for "Sudox"
     (r"gu(?=[ei])", "K"),  # "grogue"
     (r"qu", "K"),
     (r"c(?=[ei])", "S"),
     (r"g(?=[ei])", "J"),
+    (r"x$", "KS"),  # last, as in "tórax" or "Sudox"
     (r"[cs]h|x", "X"),
     (r"lh", "R"),
     (r"nh", "N"),
@@ -39,10 +43,23 @@ _CLASSES = str.maketrans({
     "e": "i", "o": "u",  # unstressed, they sound like i and u
 })  # fmt: skip
 
+# Parakeet writes what it takes for Russian, Ukrainian or Bulgarian in
+# Cyrillic, short utterances most of all: "Sudox" alone came out as "Судокс"
+# more often than not. Read as the Latin letters that sound alike (after
+# accents go: й is и then), х as the Brazilian r of "rato".
+_CYRILLIC = str.maketrans({
+    "а": "a", "б": "b", "в": "v", "г": "g", "ґ": "g", "д": "d", "е": "e", "є": "e",
+    "ж": "j", "з": "z", "и": "i", "і": "i", "к": "k", "л": "l", "м": "m", "н": "n",
+    "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "r",
+    "ц": "ts", "ч": "tch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "i", "ь": "",
+    "э": "e", "ю": "iu", "я": "ia",
+})  # fmt: skip
+
 
 def _plain(word):
     word = unicodedata.normalize("NFKD", word.lower())
-    return re.sub(r"[^a-z0-9]", "", "".join(c for c in word if not unicodedata.combining(c)))
+    word = "".join(c for c in word if not unicodedata.combining(c)).translate(_CYRILLIC)
+    return re.sub(r"[^a-z0-9]", "", word)
 
 
 def sound(word):
@@ -61,6 +78,7 @@ def sound(word):
 # Sounds that speech-to-text mixes up at the start of a word, more so from
 # afar: "Grog" comes out as "Drog", "Drogue" or "Prog".
 _PLOSIVES = "KPT"
+_SIBILANTS = "SXJ"
 
 
 def _voiced_end(word):
@@ -78,6 +96,16 @@ def _alike(key, word, target):
     # A final consonant may get lost too, after another one: "Calim" for
     # "Kalimba". Not "Gro" for "Grog": that's also "cru" or "crê".
     if len(target) >= 3 and target[-1].isupper() and key == target[:-1]:
+        return True
+    # And the last vowel of a longer name, unstressed between consonants:
+    # "Sudx" for "SÚ-doks". Not Grog's only one: "Grg" is no word.
+    vowels = [i for i, symbol in enumerate(target) if symbol in "aiu"]
+    if len(vowels) >= 2 and 0 < (i := vowels[-1]) < len(target) - 1:
+        if target[i - 1].isupper() and target[i + 1].isupper() and key == target[:i] + target[i + 1 :]:
+            return True
+    # Another sibilant first, for a longer name: "Showdox" for "Sudox", alone,
+    # taken for English.
+    if len(target) >= 5 and target[0] in _SIBILANTS and key[:1] in _SIBILANTS and key[1:] == target[1:]:
         return True
     # Another plosive first: "Drog" for "Grog". Unless it ends in a, o or u, as
     # Portuguese words that sound like that mostly do ("droga", "troco",
@@ -120,9 +148,25 @@ class WakeWords:
         words = list(_WORDS.finditer(text))
         keys = [sound(w.group()) for w in words]
         for phrase in self.phrases:
-            n = len(phrase)
             leading = len(words) if anywhere else MAX_LEADING_WORDS
-            for start in range(min(leading, len(words) - n) + 1):
-                if all(_alike(keys[start + i], words[start + i].group(), phrase[i]) for i in range(n)):
-                    return words[start].start(), words[start + n - 1].end()
+            for start in range(min(leading + 1, len(words))):
+                if (end := _heard_at(words, keys, phrase, start)) is not None:
+                    return words[start].start(), words[end - 1].end()
         return None
+
+
+def _heard_at(words, keys, phrase, start):
+    """Whether `phrase` was heard from `words[start]` on: the index after its
+    last word, or None. Each of its words may come out as two, as
+    speech-to-text splits a name it doesn't know ("So dox" for "Sudox"), when
+    together they sound just like it: as loosely as one, "Só toca" would be
+    "Sudox" (see _alike)."""
+    at = start
+    for target in phrase:
+        if at < len(words) and _alike(keys[at], words[at].group(), target):
+            at += 1
+        elif at + 1 < len(words) and sound(words[at].group() + words[at + 1].group()) == target[0]:
+            at += 2
+        else:
+            return None
+    return at

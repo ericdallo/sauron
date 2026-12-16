@@ -16,8 +16,10 @@ up to it.
    said so far, to catch its name early.
 3. Only what starts with its name gets an answer: "Sudox, will it rain
    tomorrow?", or "Hey Sudox, ...". The name is matched by how it sounds,
-   since speech to text spells an unusual name many ways (its name
-   before, Grog, came out as "Groga" or "Grok"). After its name alone,
+   since speech to text spells an unusual name many ways, the name alone
+   most of all, taken for English or Russian: "Sudoks", "Pseudox", "So
+   dox", or in Cyrillic, "Судокс" ([`wake.py`](sudox_voice/wake.py)).
+   After its name alone,
    or an answer asking you something, the next thing you say doesn't
    need it. With a ReSpeaker (see below), which tells where speech
    comes from, neither does what you say within 8 s of any other answer

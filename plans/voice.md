@@ -8,6 +8,49 @@ what was tried in October 2026, what it measured, what the user liked, and
 why sudox speaks the way it does. The numbers come from sudonix itself unless
 said otherwise.
 
+## December 16, 2026: Sudox
+
+grog became sudox, said "SÚ-doks". How Parakeet TDT 0.6B v3 writes it was
+measured on a laptop (Core Ultra 9 386H) with the station's models: fp32
+for what's said, int8 for partials (the int8 tarball at its December
+content, see below).
+
+- **Synthesized**: 7 phrases (the name alone, "Súdox, que horas são?",
+  "Ei, Súdox, acende a luz da sala."...) by Supertonic's 10 voices at
+  speeds 1 and 1.3 and Piper's faber and jeff, 154 clips. The name came out
+  "Sudox" most of the time, and Cyrillic for 32 of 44 clips of the name
+  alone ("Судокс", "Суд", "Судас"): Parakeet tells the language from the
+  audio, and on 0.7 s of it takes the name for Russian. Then the rest of a
+  short phrase can go too ("Судокс." for "Súdox, que horas são?" at 1.3).
+  In longer phrases, no Cyrillic, and "Sudox" in 38 to 42 of 44.
+- **The user**, on the laptop's own mic, `sudox-voice listen`: in phrases,
+  "Sudox" and once "Sudx" (the unstressed syllable swallowed); alone,
+  "Sudoks" (3), "Pseudox", "So dox" and "Showdox": taken for English.
+- What wake.py matches since then (`sound` and `_alike`): a last "x" sounds
+  like "ks"; Cyrillic is read as the Latin letters that sound alike;
+  "pseu" first as "su"; the last vowel of a name with two at least may be
+  lost between consonants; another sibilant first (s, x/ch, j) for a name
+  of 5 sounds at least, as with plosives; and a name split in two words,
+  only when together they sound just like it. Before, the user's 13 times
+  were 6 called, synthesized 99 of 154 (fp32); after, 13 of 13 (the rules
+  were made from them: of the 7 of the second round, the first round's
+  rules called 5) and 119 of 154. Neither "Grog, ..." nor "Sudoeste" or
+  "Tudo bem?" called it.
+- **False wakes**, against every form of hunspell's pt_BR dictionary (10.5
+  million, unmunched): no word alone sounds like "Sudox", before or after.
+  Pairs of a short first word and a second ending in a k sound (22
+  million): joined as loosely as one word, 730 woke it, "Só toca" and "Só
+  toque" among them (through "Calim" for "Kalimba"), hence the split name
+  only matched exactly: then only abbreviations ("sudo csi"). The same
+  193 words wake "Grog" before and after ("blog", "blogue"...).
+- Still missed: the name alone heard short in Cyrillic ("Суд", "Судас"),
+  and "Sudos" (the k lost, 12 of 308 synthesized transcripts): a k-less
+  rule would wake "Felix" with "feliz", "Max" with "mas". Saying the name
+  and the request in one breath works best.
+- The int8 Parakeet's release asset (sherpa-onnx's `asr-models`) changed
+  upstream: its hash no longer matches `voice-models.nix`. Machines that
+  already have it build as before; new ones fail to fetch it.
+
 ## December 8, 2026: speech-to-answer latency on the station
 
 The live station's journal had 20 voice turns with timings: median 0.61 s

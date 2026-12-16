@@ -98,5 +98,80 @@ class WakeWordsTest(unittest.TestCase):
         self.assertIsNone(WakeWords(["", "!!"]).match("Grog, que horas são?"))
 
 
+class SudoxTest(unittest.TestCase):
+    # How Parakeet wrote "Sudox", said "SÚ-doks" by Supertonic's and Piper's
+    # Portuguese voices, and by the user (plans/voice.md, "Sudox").
+    def test_spellings_of_sudox(self):
+        for word in ["Sudox", "sudox", "SUDOX", "Sudoks", "Sudocks", "Sudux", "Pseudox", "Судокс", "Судукс"]:
+            self.assertEqual(sound("Sudox"), sound(word), word)
+
+    def test_as_the_user_said_it(self):
+        wake = WakeWords(["Sudox"])
+        for text, command in [
+            ("Sudox, que horas são?", "que horas são?"),
+            ("Sudoks.", ""),
+            ("Pseudox.", ""),
+            ("So dox.", ""),
+            ("Showdox.", ""),
+            ("Ei, Sudx, acende a luz da sala.", "acende a luz da sala."),
+        ]:
+            self.assertEqual(command, wake.match(text), text)
+
+    def test_split_in_two_only_when_together_it_sounds_just_like_it(self):
+        wake = WakeWords(["Sudox"])
+        self.assertEqual("que horas são?", wake.match("Su docs, que horas são?"))
+        self.assertEqual("que horas são?", wake.match("Sudo X, que horas são?"))
+        for text in ["Só toca a próxima.", "Só toque samba.", "Sou do Rio."]:
+            self.assertIsNone(wake.match(text), text)
+
+    def test_a_last_vowel_lost_only_of_a_longer_name(self):
+        self.assertIsNone(WakeWords(["Grog"]).match("Grg, que horas são?"), "its only one")
+
+    def test_another_sibilant_first_only_for_a_longer_name(self):
+        self.assertEqual("", WakeWords(["Sudox"]).match("Judox."))
+        self.assertIsNone(WakeWords(["Sara"]).match("Xará, tudo bem?"))
+
+    def test_a_last_x_sounds_like_ks(self):
+        self.assertEqual(sound("tóraks"), sound("tórax"))
+        self.assertEqual(sound("chícara"), sound("xícara"), "elsewhere, as in xícara")
+        self.assertEqual(sound("caicha"), sound("caixa"))
+
+    def test_cyrillic_reads_as_latin_letters(self):
+        self.assertEqual(sound("sudoks"), sound("Судокс"))
+        self.assertEqual(sound("Jarvis"), sound("Жарвис"))
+        self.assertEqual(sound("rato"), sound("хато"), "х is the r of rato")
+        self.assertEqual(sound("Grog"), sound("Грог"))
+
+    def test_called_by_its_name(self):
+        wake = WakeWords(["Sudox"])
+        self.assertEqual("que horas são?", wake.match("Sudox, que horas são?"))
+        self.assertEqual("acende a luz da sala.", wake.match("Ei, Sudox, acende a luz da sala."))
+        self.assertEqual("acende a luz.", wake.match("Eis-Sudox, acende a luz."), "Ei, as heard")
+        self.assertEqual("toca Legião Urbana.", wake.match("Sudocks, toca Legião Urbana."))
+        self.assertEqual("", wake.match("Судокс."), "alone, taken for Russian")
+        self.assertEqual((0, 6), wake.find("Sudoks, que horas são?"))
+
+    def test_not_called(self):
+        wake = WakeWords(["Sudox"])
+        for text in [
+            "Grog, que horas são?",
+            "Sudo apt update.",
+            "Sudoeste do Brasil.",
+            "Sudeste.",
+            "O Sudão.",
+            "Tudo bem?",
+            "Suado demais.",
+            "Pseudo código.",
+            "Pseudônimo.",
+            "Estudos de caso.",
+            "Só dois.",
+            "Suas docas.",
+            "Sutis.",
+            "Stocks.",
+            "Суд.",
+        ]:
+            self.assertIsNone(wake.match(text), text)
+
+
 if __name__ == "__main__":
     unittest.main()
