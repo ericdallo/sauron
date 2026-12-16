@@ -329,7 +329,7 @@ const LOOKING = ["hearing", "awake", "asked", "following", "speaking", "pleased"
 
 /**
  * sudox's face for what it's doing (a mode()): {state, icon, look}, its state
- * one of its poses (skin.css), its pupil turned into `icon` when there's
+ * one of its poses (face.css), its pupil turned into `icon` when there's
  * one, `look` how far it looks to the right (negative: left), in px: at who
  * talks to it, where sudox-voice's mic says they are (voice.direction, in
  * degrees), while it listens to them, waits for them or answers them.
