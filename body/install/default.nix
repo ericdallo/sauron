@@ -1,4 +1,4 @@
-# `nix run github:ericdallo/grog#install -- <user@host>`: installs grognix on
+# `nix run github:ericdallo/sudox#install -- <user@host>`: installs sudonix on
 # a machine over SSH (install.sh).
 { lib
 , writeShellApplication
@@ -9,14 +9,14 @@
 }:
 
 writeShellApplication {
-  name = "grognix-install";
+  name = "sudonix-install";
   runtimeInputs = [ coreutils nix nixos-anywhere openssh ];
   runtimeEnv = {
     # What the machine follows, in its /etc/nixos/flake.nix.
-    GROG_FLAKE = "github:ericdallo/grog";
+    SUDOX_FLAKE = "github:ericdallo/sudox";
     # Its system.stateVersion.
     NIXOS_RELEASE = lib.trivial.release;
   };
   text = builtins.readFile ./install.sh;
-  meta.description = "Installs grognix, a PC dedicated to grog, on a machine over SSH";
+  meta.description = "Installs sudonix, a PC dedicated to sudox, on a machine over SSH";
 }

@@ -1,8 +1,8 @@
 import threading
 import unittest
 
-from grog_voice.commands import Commands
-from grog_voice.grog import GrogError
+from sudox_voice.commands import Commands
+from sudox_voice.sudox import SudoxError
 
 
 class FakeVoice:
@@ -33,8 +33,8 @@ class FakeVoice:
         self.did.append("back")
 
 
-def grog(*connections, gate=None):
-    """A fake grog's GET /v1/voice/commands: each connection says the next
+def sudox(*connections, gate=None):
+    """A fake sudox's GET /v1/voice/commands: each connection says the next
     of `connections`, (type, data) pairs, or fails with it, an exception;
     and once they're all said (.said_all), nothing more until .over. The
     first waits for `gate`, when given."""
@@ -63,8 +63,8 @@ class CommandsTest(unittest.TestCase):
         self.addCleanup(c.close)
         return c
 
-    def test_what_grog_said_waits_for_the_voice(self):
-        connect = grog([("snapshot", {"mic": "off"})])
+    def test_what_sudox_said_waits_for_the_voice(self):
+        connect = sudox([("snapshot", {"mic": "off"})])
         c = self.commands(connect)
         self.assertTrue(connect.said_all.wait(5))
         self.assertIs(False, c.mic_on)
@@ -74,17 +74,17 @@ class CommandsTest(unittest.TestCase):
         c.attach(v)
         self.assertEqual([("mic", False), "back", ("mic", False)], v.did, "back only once")
 
-    def test_nothing_before_grog_says(self):
-        connect = grog(gate=threading.Event())
+    def test_nothing_before_sudox_says(self):
+        connect = sudox(gate=threading.Event())
         c = self.commands(connect)
         self.assertIsNone(c.mic_on)
         v = FakeVoice()
         c.attach(v)
         self.assertEqual([], v.did)
 
-    def test_what_grog_asks_as_it_comes_and_again_once_it_is_back(self):
+    def test_what_sudox_asks_as_it_comes_and_again_once_it_is_back(self):
         attached = threading.Event()
-        connect = grog(
+        connect = sudox(
             [
                 ("snapshot", {"mic": "on"}),
                 ("listen", {}),
@@ -92,15 +92,15 @@ class CommandsTest(unittest.TestCase):
                 ("stop", {}),
                 ("mic", {"mic": "off"}),
             ],
-            GrogError("grog went away"),
-            GrogError("grog went away"),
+            SudoxError("sudox went away"),
+            SudoxError("sudox went away"),
             [("snapshot", {"mic": "on"})],
             gate=attached,
         )
         c = self.commands(connect)
         v = FakeVoice()
         c.attach(v)
-        with self.assertLogs("grog_voice", "INFO") as logs:
+        with self.assertLogs("sudox_voice", "INFO") as logs:
             attached.set()
             self.assertTrue(connect.said_all.wait(5))
         self.assertEqual(
@@ -109,16 +109,16 @@ class CommandsTest(unittest.TestCase):
         )
         self.assertEqual(
             [
-                "WARNING:grog_voice:not hearing from grog what to do (grog went away): it'll try again",
-                "INFO:grog_voice:hearing from grog again what to do",
+                "WARNING:sudox_voice:not hearing from sudox what to do (sudox went away): it'll try again",
+                "INFO:sudox_voice:hearing from sudox again what to do",
             ],
             logs.output,
             "once while it fails",
         )
 
-    def test_what_grog_asks_to_say_as_it_comes(self):
+    def test_what_sudox_asks_to_say_as_it_comes(self):
         attached = threading.Event()
-        connect = grog(
+        connect = sudox(
             [
                 ("snapshot", {"mic": "on"}),
                 ("say", {"text": "O macarrão está pronto.", "sound": "alarm"}),
@@ -142,7 +142,7 @@ class CommandsTest(unittest.TestCase):
         )
 
     def test_what_makes_no_sense_is_ignored(self):
-        connect = grog(
+        connect = sudox(
             [
                 ("mic", {"mic": "maybe"}),
                 ("mic", ["off"]),
@@ -159,10 +159,10 @@ class CommandsTest(unittest.TestCase):
         v = FakeVoice()
         c.attach(v)
         self.assertTrue(connect.said_all.wait(5))
-        self.assertEqual((["back"], None, None), (v.did, c.mic_on, c.music), "but grog is there")
+        self.assertEqual((["back"], None, None), (v.did, c.mic_on, c.music), "but sudox is there")
 
     def test_whether_music_plays_waits_for_the_voice(self):
-        connect = grog([("snapshot", {"mic": "on", "music": True})])
+        connect = sudox([("snapshot", {"mic": "on", "music": True})])
         c = self.commands(connect)
         self.assertTrue(connect.said_all.wait(5))
         self.assertEqual((True, True), (c.mic_on, c.music))
@@ -172,21 +172,21 @@ class CommandsTest(unittest.TestCase):
 
     def test_whether_music_plays_as_it_changes(self):
         attached = threading.Event()
-        connect = grog(
+        connect = sudox(
             [
                 ("snapshot", {"mic": "on", "music": False}),
                 ("music", {"music": True}),
                 ("listen", {}),
                 ("music", {"music": False}),
             ],
-            GrogError("grog went away"),
+            SudoxError("sudox went away"),
             [("snapshot", {"mic": "on", "music": True})],
             gate=attached,
         )
         c = self.commands(connect)
         v = FakeVoice()
         c.attach(v)
-        with self.assertLogs("grog_voice", "INFO"):
+        with self.assertLogs("sudox_voice", "INFO"):
             attached.set()
             self.assertTrue(connect.said_all.wait(5))
         self.assertEqual(
@@ -194,10 +194,10 @@ class CommandsTest(unittest.TestCase):
             + [("mic", True), ("music", True), "back"],
             v.did,
         )
-        self.assertIs(True, c.music, "as grog last said")
+        self.assertIs(True, c.music, "as sudox last said")
 
-    def test_the_speaker_grog_picked_waits_for_the_voice(self):
-        connect = grog([("snapshot", {"mic": "on", "music": False, "speaker": "bt"})])
+    def test_the_speaker_sudox_picked_waits_for_the_voice(self):
+        connect = sudox([("snapshot", {"mic": "on", "music": False, "speaker": "bt"})])
         c = self.commands(connect)
         self.assertTrue(connect.said_all.wait(5))
         self.assertEqual("bt", c.speaker)
@@ -207,7 +207,7 @@ class CommandsTest(unittest.TestCase):
 
     def test_the_speaker_as_it_changes(self):
         attached = threading.Event()
-        connect = grog(
+        connect = sudox(
             [
                 ("snapshot", {"mic": "on", "speaker": None}),
                 ("speaker", {"speaker": "hdmi"}),
@@ -237,7 +237,7 @@ class CommandsTest(unittest.TestCase):
             asked.append(request)
             threads.append(threading.current_thread().name)
 
-        connect = grog(
+        connect = sudox(
             [("snapshot", {"mic": "on"}), ("speakers", {"id": 3}), ("speakers", {"id": 4, "music": "bt"})]
         )
         c = Commands(connect, speakers=speakers, retry_min_s=0.01, retry_max_s=0.02)

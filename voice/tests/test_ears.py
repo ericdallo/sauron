@@ -25,24 +25,24 @@ from fakes import (
     song,
 )
 
-from grog_voice import ears as ears_module
-from grog_voice.audio import MicError
-from grog_voice.ears import Ears, Heard
-from grog_voice.echo import Echo
-from grog_voice.wake import WakeWords
+from sudox_voice import ears as ears_module
+from sudox_voice.audio import MicError
+from sudox_voice.ears import Ears, Heard
+from sudox_voice.echo import Echo
+from sudox_voice.wake import WakeWords
 
 GROG = WakeWords(["Grog"])
 
 
 def echoing(seconds=30.0):
-    """An Echo of grog speaking for `seconds` from now."""
+    """An Echo of sudox speaking for `seconds` from now."""
     echo = Echo(FRAME_S)
     echo.played(seconds, speech=True)
     return echo
 
 
 class Told(list):
-    """What it told grog it's doing, when that changed (as Voice does)."""
+    """What it told sudox it's doing, when that changed (as Voice does)."""
 
     def __call__(self, state):
         if not self or self[-1] != state:
@@ -67,12 +67,12 @@ def ears(
 ):
     """Ears with fakes, with partials by `partials` (a speech to text) when
     given, awake for a reason when `awake` says one (awake, asked), music
-    playing while `music()`, grog's own sound told apart by `echo`, and
-    grog answering while `busy()` says how; what's said could follow its
-    answer while `follows()`, and came from where `where` says; what they tell grog is in .told,
-    the earcons they chime in .chimes, what they heard for grog in
+    playing while `music()`, sudox's own sound told apart by `echo`, and
+    sudox answering while `busy()` says how; what's said could follow its
+    answer while `follows()`, and came from where `where` says; what they tell sudox is in .told,
+    the earcons they chime in .chimes, what they heard for sudox in
     .heard_reports ((text, final)), how many times someone turned out to
-    talk to grog as they went on in .called."""
+    talk to sudox as they went on in .called."""
     told, chimes, heard = Told(), [], []
     e = Ears(
         settings or (PARTIAL if partials is not None else SETTINGS),
@@ -198,9 +198,9 @@ class ListenTest(unittest.TestCase):
         self.assertEqual(reference.mic.read_count + len(frames(("S", 2.0))), mic.read_count)
 
 
-class WhileGrogAnswersTest(unittest.TestCase):
-    """It listens while grog answers: grog's own sound isn't someone talking,
-    and someone calling grog is said as they go on."""
+class WhileSudoxAnswersTest(unittest.TestCase):
+    """It listens while sudox answers: sudox's own sound isn't someone talking,
+    and someone calling sudox is said as they go on."""
 
     def test_its_echo_starts_nothing(self):
         e = ears([ECHO] * 200, echo=echoing())
@@ -236,9 +236,9 @@ class WhileGrogAnswersTest(unittest.TestCase):
         self.assertEqual(1, e.called_count)
         e = ears(mic=slow_mic(("S", 2.0), (".", 1.0)), stt=Saying("Droga, esqueci a chave."), wake=GROG)
         self.assertIsNone(e.address(e.listen()))
-        self.assertEqual(0, e.called_count, "not for what isn't for grog")
+        self.assertEqual(0, e.called_count, "not for what isn't for sudox")
 
-    def test_returns_once_grog_is_done_with_nobody_talking(self):
+    def test_returns_once_sudox_is_done_with_nobody_talking(self):
         done = threading.Event()
 
         class Done(FakeMic):
@@ -249,10 +249,10 @@ class WhileGrogAnswersTest(unittest.TestCase):
 
         e = ears(mic=Done(frames((".", 2.0))), busy=lambda: None if done.is_set() else "speaking")
         self.assertIsNone(e.listen(until=done.is_set))
-        self.assertEqual(["speaking"], e.told, "as grog's answer has it, until then: what's next comes next")
+        self.assertEqual(["speaking"], e.told, "as sudox's answer has it, until then: what's next comes next")
         self.assertLess(e.mic.read_count, 15)
 
-    def test_what_was_being_said_as_grog_was_done_is_heard_to_its_end(self):
+    def test_what_was_being_said_as_sudox_was_done_is_heard_to_its_end(self):
         done = threading.Event()
 
         class Done(FakeMic):
@@ -268,7 +268,7 @@ class WhileGrogAnswersTest(unittest.TestCase):
 
 
 class AddressTest(unittest.TestCase):
-    def test_what_a_text_asks_grog(self):
+    def test_what_a_text_asks_sudox(self):
         e = ears(wake=GROG)
         self.assertEqual("que horas são?", e.command("Grog, que horas são?", needs_name=True))
         self.assertEqual("", e.command("Grog.", needs_name=True), "just its name")
@@ -341,7 +341,7 @@ class AddressTest(unittest.TestCase):
 
 
 class HeadTest(unittest.TestCase):
-    """What isn't known to be for grog is only transcribed as far as its
+    """What isn't known to be for sudox is only transcribed as far as its
     name could be: its start (HEAD_S)."""
 
     HEAD = round(ears_module.HEAD_S / FRAME_S) * FRAME
@@ -384,7 +384,7 @@ class HeadTest(unittest.TestCase):
         heard = e.listen()
         self.assertEqual(heard.pcm, e.stt.calls[-1])
 
-    def test_what_could_follow_grogs_answer_all_of_it_and_where_it_came_from(self):
+    def test_what_could_follow_sudox_answer_all_of_it_and_where_it_came_from(self):
         spans = []
         e = ears(
             mic=SimMic(frames(*self.TALK)),
@@ -401,7 +401,7 @@ class HeadTest(unittest.TestCase):
         self.assertEqual(heard.speech_end, end, "from when its speech started to when it ended")
         self.assertAlmostEqual(heard.speech_end - start, 6.8, delta=0.5)
         self.assertIsNone(e.address(heard), "for the voice to decide")
-        self.assertEqual(["following"], e.told, "what it does meanwhile, for grog's skin")
+        self.assertEqual(["following"], e.told, "what it does meanwhile, for sudox's skin")
         self.assertEqual("e amanhã, vai chover lá em Pinheiros?", e.address(heard, follows=True))
         self.assertEqual(["following", "hearing"], e.told)
 
@@ -427,7 +427,7 @@ WINDOW, STEP = 125, 125 - 31
 
 
 class MusicTest(unittest.TestCase):
-    """While grog plays music, it looks for its name in windows."""
+    """While sudox plays music, it looks for its name in windows."""
 
     def test_what_it_hears_over_music_is_cut_into_overlapping_windows(self):
         stt = OverMusic(["la la la"], rest="la la")

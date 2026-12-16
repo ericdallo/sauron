@@ -1,10 +1,10 @@
 {
-  description = "grog, a home voice assistant, and grognix, a PC dedicated to it";
+  description = "sudox, a home voice assistant, and sudonix, a PC dedicated to it";
 
   inputs = {
     # Stable, for a server. Bump with `nix flake update`.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    # Formats the disk when installing a grognix.
+    # Formats the disk when installing a sudonix.
     disko = {
       url = "github:nix-community/disko/latest";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -22,54 +22,54 @@
     {
       packages = lib.recursiveUpdate
         (forAllSystems (pkgs: import ./body/packages pkgs // {
-          default = self.packages.${pkgs.stdenv.hostPlatform.system}.grog;
+          default = self.packages.${pkgs.stdenv.hostPlatform.system}.sudox;
         }))
-        # `nix run github:ericdallo/grog#install -- <user@host>`: installs
-        # grognix on a machine, see body/README.md.
+        # `nix run github:ericdallo/sudox#install -- <user@host>`: installs
+        # sudonix on a machine, see body/README.md.
         (forInstallerSystems (pkgs: {
           install = pkgs.callPackage ./body/install { };
         }));
 
       overlays.default = final: _prev: import ./body/packages final;
 
-      # services.grog, running this flake's packages unless set otherwise.
+      # services.sudox, running this flake's packages unless set otherwise.
       nixosModules.default = { pkgs, ... }:
         let
           packages = self.packages.${pkgs.stdenv.hostPlatform.system};
         in
         {
-          imports = [ ./body/modules/grog.nix ];
-          services.grog.revision = lib.mkDefault (self.rev or self.dirtyRev or null);
-          services.grog.package = lib.mkDefault packages.grog;
-          services.grog.voice.package = lib.mkDefault packages.grog-voice;
-          services.grog.music.package = lib.mkDefault packages.grog-music;
-          services.grog.skin.package = lib.mkDefault packages.grog-skin;
+          imports = [ ./body/modules/sudox.nix ];
+          services.sudox.revision = lib.mkDefault (self.rev or self.dirtyRev or null);
+          services.sudox.package = lib.mkDefault packages.sudox;
+          services.sudox.voice.package = lib.mkDefault packages.sudox-voice;
+          services.sudox.music.package = lib.mkDefault packages.sudox-music;
+          services.sudox.skin.package = lib.mkDefault packages.sudox-skin;
         };
 
-      # A computer grog acts on, once paired with it: see body/README.md.
+      # A computer sudox acts on, once paired with it: see body/README.md.
       nixosModules.computer = ./body/modules/computer.nix;
 
-      # grognix, a PC dedicated to grog: see body/README.md.
-      nixosModules.grognix = {
-        imports = [ disko.nixosModules.disko self.nixosModules.default ./body/grognix ];
+      # sudonix, a PC dedicated to sudox: see body/README.md.
+      nixosModules.sudonix = {
+        imports = [ disko.nixosModules.disko self.nixosModules.default ./body/sudonix ];
       };
 
-      # A grognix, with the modules saying what's particular to the machine:
+      # A sudonix, with the modules saying what's particular to the machine:
       # its /etc/nixos/flake.nix has
-      #   nixosConfigurations.grognix = grog.lib.grognix { modules = [ ./machine.nix ]; };
-      lib.grognix = { modules ? [ ] }: lib.nixosSystem {
-        modules = [ self.nixosModules.grognix ] ++ modules;
+      #   nixosConfigurations.sudonix = sudox.lib.sudonix { modules = [ ./machine.nix ]; };
+      lib.sudonix = { modules ? [ ] }: lib.nixosSystem {
+        modules = [ self.nixosModules.sudonix ] ++ modules;
       };
 
-      # A made-up grognix, for `make build` and `make vm`: not one to deploy.
-      nixosConfigurations.example = self.lib.grognix {
-        modules = [ ./body/grognix/example.nix ];
+      # A made-up sudonix, for `make build` and `make vm`: not one to deploy.
+      nixosConfigurations.example = self.lib.sudonix {
+        modules = [ ./body/sudonix/example.nix ];
       };
 
       checks = forAllSystems (pkgs: {
         # Building the packages runs the unit tests (and shellcheck, for the
         # installer).
-        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) grog grog-voice grog-music grog-skin install;
+        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) sudox sudox-voice sudox-music sudox-skin install;
         # The NixOS module in a minimal VM, against a fake OpenAI.
         module = import ./body/tests/module.nix {
           inherit pkgs;
@@ -81,16 +81,16 @@
           module = self.nixosModules.default;
         };
       } // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
-        # A grognix in a VM, with its desktop and headless.
-        grognix = import ./body/tests/grognix.nix {
+        # A sudonix in a VM, with its desktop and headless.
+        sudonix = import ./body/tests/sudonix.nix {
           inherit pkgs;
-          modules = [ self.nixosModules.grognix ./body/grognix/example.nix ];
+          modules = [ self.nixosModules.sudonix ./body/sudonix/example.nix ];
         };
         # Its disk, formatted over what an older system left.
         disk = import ./body/tests/disk.nix {
           inherit pkgs;
-          diskoScript = (self.lib.grognix {
-            modules = [ ./body/grognix/example.nix { grognix.disk = lib.mkForce "/dev/vdb"; } ];
+          diskoScript = (self.lib.sudonix {
+            modules = [ ./body/sudonix/example.nix { sudonix.disk = lib.mkForce "/dev/vdb"; } ];
           }).config.system.build.diskoScript;
         };
       });

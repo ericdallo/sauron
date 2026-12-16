@@ -2,7 +2,7 @@
 (newline-delimited JSON, run as a fake `npx --yes fake-mcp@1.0.0`), or over
 Streamable HTTP (`--http PORT`: POST /mcp, JSON answers). Its tools: lamp_on
 (changes things, not destructive), alarm_off (no annotations: destructive),
-whoami (read-only: its uid, and whether it can read grog's state). Each call
+whoami (read-only: its uid, and whether it can read sudox's state). Each call
 is noted in calls.log, in $HOME, for the tests to see what ran."""
 
 import json
@@ -32,15 +32,15 @@ TOOLS = [
 ]
 
 
-def grog_state():
-    """Whether this process can read grog's state."""
-    for path in ("/var/lib/grog", "/var/lib/private/grog"):
+def sudox_state():
+    """Whether this process can read sudox's state."""
+    for path in ("/var/lib/sudox", "/var/lib/private/sudox"):
         try:
             os.listdir(path)
             return f"{path} is readable"
         except OSError as e:
             last = type(e).__name__
-    return f"grog's state isn't readable ({last})"
+    return f"sudox's state isn't readable ({last})"
 
 
 def note(name, arguments):
@@ -57,7 +57,7 @@ def call(name, arguments):
     if name == "alarm_off":
         return f"the alarm is off in {room}"
     if name == "whoami":
-        return f"uid={os.getuid()}; {grog_state()}"
+        return f"uid={os.getuid()}; {sudox_state()}"
     return None
 
 

@@ -1,30 +1,30 @@
-// What the skin shows, out of grog's state (GET /v1/events, see
-// brain/src/grog/events.clj) and the time: pure functions, tested with
+// What the skin shows, out of sudox's state (GET /v1/events, see
+// brain/src/sudox/events.clj) and the time: pure functions, tested with
 // `node --test`. Times are epoch milliseconds, but the usage's (seconds).
 
-// grog-voice says what it's doing at least every 10 s.
+// sudox-voice says what it's doing at least every 10 s.
 export const VOICE_STALE_MS = 35_000;
 // How long an error shows.
 export const ERROR_MS = 6_000;
-// How long what grog-voice heard for grog shows, without a turn for it.
+// How long what sudox-voice heard for sudox shows, without a turn for it.
 export const CAPTIONS_MS = 20_000;
 // Scrolled back, the chat goes back to its end once left alone this long.
 export const FOLLOW_MS = 30_000;
 // The steps of the last turn fade after this long.
 export const STALE_MS = 45_000;
-// Right after grog starts, a voice that hasn't said anything yet may be on its
+// Right after sudox starts, a voice that hasn't said anything yet may be on its
 // way.
 export const VOICE_GRACE_MS = 60_000;
 // Thinking this long, it's still thinking.
 export const STILL_MS = 8_000;
-// How long grog is pleased once a turn went well.
+// How long sudox is pleased once a turn went well.
 export const PLEASED_MS = 2_500;
-// Nobody talked to grog for this long: it dozes.
+// Nobody talked to sudox for this long: it dozes.
 export const DOZING_MS = 30 * 60_000;
-// Night, in grog's time zone: from 22:00 to 7:00.
+// Night, in sudox's time zone: from 22:00 to 7:00.
 const NIGHT_FROM = 22;
 const NIGHT_TO = 7;
-// Once grog said it's going away (asked to restart, say), the skin says so
+// Once sudox said it's going away (asked to restart, say), the skin says so
 // for this long while it can't reach it.
 export const GOING_MS = 3 * 60_000;
 // What can't be undone (restarting, signing out) takes a second tap within
@@ -41,11 +41,11 @@ export const UPDATED_MS = 20_000;
 export const UPDATE_FAILED_MS = 60_000;
 // How long how connecting something went shows, once it's over.
 export const OUTCOME_MS = 10_000;
-// Once getting a code to sign in with failed, grog tries again in a minute
-// (brain/src/grog/signin.clj).
+// Once getting a code to sign in with failed, sudox tries again in a minute
+// (brain/src/sudox/signin.clj).
 export const RETRY_MS = 60_000;
 
-// Each tool grog has: what it's doing with it (label), what it did (done).
+// Each tool sudox has: what it's doing with it (label), what it did (done).
 const TOOLS = {
   computer: { label: "Using a computer", done: "Used a computer", short: "Computer", icon: "computer" },
   connect: { label: "Opening a connection", done: "Opened a connection", short: "Connect", icon: "key" },
@@ -64,7 +64,7 @@ const TOOLS = {
   timers: { label: "Seeing to the timers", done: "Saw to the timers", short: "Timers", icon: "timer" },
 };
 
-// What can be set to go off (brain/src/grog/timers.clj): its name, without
+// What can be set to go off (brain/src/sudox/timers.clj): its name, without
 // its label (only sent with captions), and its icon.
 const TIMERS = {
   timer: { name: "Timer", icon: "timer" },
@@ -72,7 +72,7 @@ const TIMERS = {
   reminder: { name: "Reminder", icon: "reminder" },
 };
 
-// What grog says going away (POST /v1/actions/<action>) is about.
+// What sudox says going away (POST /v1/actions/<action>) is about.
 const GOING = {
   restart: { label: "Restarting", detail: "back in a moment" },
   reboot: { label: "Restarting the machine", detail: "back in a minute or two" },
@@ -80,8 +80,8 @@ const GOING = {
   update: { label: "Updating", detail: "back in a moment" },
 };
 
-// What an update under way is doing (brain/src/grog/updater.clj), and once
-// it switches, grog restarts into the new version.
+// What an update under way is doing (brain/src/sudox/updater.clj), and once
+// it switches, sudox restarts into the new version.
 const UPDATING = {
   fetching: "Looking for an update",
   building: "Building the update",
@@ -91,7 +91,7 @@ const UPDATING = {
 };
 const SWITCHING = ["switching", "verifying"];
 
-// What grog-voice says while it waits for someone to talk.
+// What sudox-voice says while it waits for someone to talk.
 const WAITING = ["listening", "awake", "asked", "following", "error"];
 
 const MUTED = { mode: "muted", label: "Mic off", detail: "tap to turn it on" };
@@ -116,7 +116,7 @@ function words(name) {
 
 /**
  * A tool by its name: {label, done, short, icon}. An MCP server's tools
- * are named <prefix>__<tool> (brain/src/grog/mcp_tools.clj): the tool in
+ * are named <prefix>__<tool> (brain/src/sudox/mcp_tools.clj): the tool in
  * words, with its prefix when there's room ("Create issue · github").
  */
 export function tool(name) {
@@ -133,7 +133,7 @@ export function tool(name) {
   return { label, done: label, short: label, icon: "tool" };
 }
 
-/** What grog-voice is doing, or null: it never said, or not lately. */
+/** What sudox-voice is doing, or null: it never said, or not lately. */
 export function voiceState(state, now) {
   const voice = state?.voice;
   if (!voice || now - voice.seen > VOICE_STALE_MS) return null;
@@ -150,8 +150,8 @@ function lastStep(turn) {
   return turn.steps?.[turn.steps.length - 1] ?? {};
 }
 
-// Why a turn failed, as grog says it in a word without captions
-// (grog.assistant/failure-reason): what the screen says of it.
+// Why a turn failed, as sudox says it in a word without captions
+// (sudox.assistant/failure-reason): what the screen says of it.
 const FAILURES = {
   offline: "no internet: is the network up?",
   timeout: "the AI took too long to answer",
@@ -160,7 +160,7 @@ const FAILURES = {
   provider: "the AI had a problem",
 };
 
-/** Whether the last turn failed (not stopped), or grog-voice had an error, just now. */
+/** Whether the last turn failed (not stopped), or sudox-voice had an error, just now. */
 function failed(state, now) {
   const turn = state.turn;
   const voice = state.voice;
@@ -171,7 +171,7 @@ function failed(state, now) {
 }
 
 /**
- * What grog said it's going away for (asked to restart, say, or switching
+ * What sudox said it's going away for (asked to restart, say, or switching
  * to an update), lately: {label, detail}, or null. It says so even once it
  * can't be reached.
  */
@@ -190,13 +190,13 @@ export function shortRevision(rev) {
   return s.length > 7 && s.endsWith("-dirty") ? `${s.slice(0, 7)}-dirty` : s.slice(0, 7);
 }
 
-/** The revision of grog running, short, or null when it doesn't know. */
+/** The revision of sudox running, short, or null when it doesn't know. */
 export function version(state) {
   return shortRevision(state?.revision);
 }
 
 /**
- * How grog's update goes, for a line on the screen: {label, detail, icon,
+ * How sudox's update goes, for a line on the screen: {label, detail, icon,
  * failed}, while one is under way and for a while once it's over; null
  * otherwise.
  */
@@ -221,7 +221,7 @@ export function updateNotice(state, now) {
 }
 
 /**
- * Whether grog-voice is still saying the last turn's answer: it has been
+ * Whether sudox-voice is still saying the last turn's answer: it has been
  * answering since before that turn ended, in its conversation.
  */
 function saying(state) {
@@ -230,14 +230,14 @@ function saying(state) {
 }
 
 /**
- * What grog is doing now, for its block of color and the words in it:
- * {mode, label, detail, icon}. `offline`: grog can't be reached, `state`
+ * What sudox is doing now, for its block of color and the words in it:
+ * {mode, label, detail, icon}. `offline`: sudox can't be reached, `state`
  * being the last it said.
  */
 export function mode(state, now, offline = false) {
   const going = goingAway(state, now);
   if (going) return { mode: "restarting", ...going };
-  if (!state || offline) return { mode: "offline", label: "Offline", detail: "waiting for grog" };
+  if (!state || offline) return { mode: "offline", label: "Offline", detail: "waiting for sudox" };
   const voice = voiceState(state, now);
   const turn = activeTurn(state);
   if (turn) {
@@ -257,10 +257,10 @@ export function mode(state, now, offline = false) {
   }
   const off = ringing(state);
   if (off.length) return ringingMode(off);
-  // Saying an answer, or what grog asked it to (a timer, stopped meanwhile).
+  // Saying an answer, or what sudox asked it to (a timer, stopped meanwhile).
   if (voice === "speaking" || voice === "announcing") return { mode: "speaking", label: "Speaking", detail: "" };
   if (voice === "answering") {
-    // Before its turn starts, grog thinks; after it ends, grog-voice gets its
+    // Before its turn starts, sudox thinks; after it ends, sudox-voice gets its
     // answer ready to say.
     return saying(state)
       ? { mode: "answering", label: "Answering", detail: "" }
@@ -270,7 +270,7 @@ export function mode(state, now, offline = false) {
     const why = state.turn?.error ?? FAILURES[state.turn?.reason] ?? "it couldn't answer";
     return { mode: "error", label: "Something went wrong", detail: why };
   }
-  // Switched off, which grog-voice may not have said yet.
+  // Switched off, which sudox-voice may not have said yet.
   if (voice === "muted" || (state.mic === "off" && WAITING.includes(voice))) return MUTED;
   const name = state.name ?? "";
   const waking = { mode: "loading", label: "Waking up", detail: "loading its ears and voice" };
@@ -291,14 +291,14 @@ export function mode(state, now, offline = false) {
   }
   if (state.auth === "none") {
     const signing = state.connect?.status === "open" && state.connect.integration === state.provider;
-    return { mode: "login", label: "Needs a login", detail: signing ? "sign in from your phone" : "grog login, or an API key" };
+    return { mode: "login", label: "Needs a login", detail: signing ? "sign in from your phone" : "sudox login, or an API key" };
   }
   if (voice === "listening" || voice === "error") {
     return { mode: "idle", label: "Listening", detail: name ? `say “${name}”` : "" };
   }
   // A voice that stopped saying...
   if (state.voice) return { mode: "deaf", label: "Can't hear", detail: "its voice isn't running" };
-  // ...or none yet, right after grog started: it may be on its way. Or there's none.
+  // ...or none yet, right after sudox started: it may be on its way. Or there's none.
   return now - state.startedAt < VOICE_GRACE_MS ? waking : { mode: "idle", label: "Ready", detail: "" };
 }
 
@@ -308,7 +308,7 @@ function ringing(state) {
 }
 
 /**
- * What grog shows while timers (`going`, ringing()) go off, as a mode():
+ * What sudox shows while timers (`going`, ringing()) go off, as a mode():
  * the one's label (with captions) or what it is, or how many.
  */
 function ringingMode(going) {
@@ -320,18 +320,18 @@ function ringingMode(going) {
   return { ...ringing, label: capitalize(label), detail: `${kind.name.toLowerCase()} · tap to stop` };
 }
 
-// How far grog's face looks to the side at most (px), and how far to the
-// side of straight ahead who talks to grog is when it does (degrees).
+// How far sudox's face looks to the side at most (px), and how far to the
+// side of straight ahead who talks to sudox is when it does (degrees).
 const LOOK_PX = 14;
 const LOOK_DEGREES = 45;
 // Its faces looking at who talks to it.
 const LOOKING = ["hearing", "awake", "asked", "following", "speaking", "pleased"];
 
 /**
- * grog's face for what it's doing (a mode()): {state, icon, look}, its state
+ * sudox's face for what it's doing (a mode()): {state, icon, look}, its state
  * one of its poses (skin.css), its pupil turned into `icon` when there's
  * one, `look` how far it looks to the right (negative: left), in px: at who
- * talks to it, where grog-voice's mic says they are (voice.direction, in
+ * talks to it, where sudox-voice's mic says they are (voice.direction, in
  * degrees), while it listens to them, waits for them or answers them.
  * Listening, or waiting for more after an answer, it's pleased just after a
  * turn that went well; listening, it dozes once nobody talked to it for a
@@ -344,7 +344,7 @@ export function face(m, state, now, night = false) {
   return { ...f, look: Math.round(look * LOOK_PX) };
 }
 
-/** grog's face for what it's doing, but where it looks (see face()). */
+/** sudox's face for what it's doing, but where it looks (see face()). */
 function pose(m, state, now, night) {
   switch (m?.mode) {
     case "idle":
@@ -379,7 +379,7 @@ function resting(state, now, night) {
 
 /**
  * Whether the last turn went well and is over just now: said, when
- * grog-voice said it, or else done.
+ * sudox-voice said it, or else done.
  */
 function pleased(state, now) {
   const turn = state?.turn;
@@ -388,25 +388,25 @@ function pleased(state, now) {
   return now >= end && now - end < PLEASED_MS;
 }
 
-/** Since when nobody talked to grog, as far as it knows, or null. */
+/** Since when nobody talked to sudox, as far as it knows, or null. */
 function idleSince(state) {
   const turn = state?.turn;
   const times = [state?.startedAt, turn?.doneAt, turn?.spokenAt, state?.voice?.since].filter(Number.isFinite);
   return times.length ? Math.max(...times) : null;
 }
 
-// What grog-voice says while someone talks to grog, its name heard, until
+// What sudox-voice says while someone talks to sudox, its name heard, until
 // a moment after the answer, or while it says a timer going off
-// (voice/grog_voice/reporter.py).
+// (voice/sudox_voice/reporter.py).
 const TALKING = ["hearing", "awake", "asked", "following", "answering", "speaking", "announcing"];
 
 /**
- * Whether the screen showing the skin is awake: while someone talks to grog,
- * a timer goes off, a card waits for someone, or grog is going away; and for
+ * Whether the screen showing the skin is awake: while someone talks to sudox,
+ * a timer goes off, a card waits for someone, or sudox is going away; and for
  * `state.screenOffMinutes` (the `skin.screenOffMinutes` setting) after
  * anything else happened (see happened()), someone touching the screen
  * (`touchedAt`) included. Awake for good without the setting, and before
- * grog said anything.
+ * sudox said anything.
  */
 function awake(state, now, touchedAt) {
   const minutes = state?.screenOffMinutes;
@@ -417,7 +417,7 @@ function awake(state, now, touchedAt) {
 }
 
 /**
- * Whether grog's voice plays through the screen's own speakers (HDMI,
+ * Whether sudox's voice plays through the screen's own speakers (HDMI,
  * DisplayPort), as the speaker picked for it says: they go quiet when the
  * screen gets no signal.
  */
@@ -430,8 +430,8 @@ export function speaksOnScreen(state) {
 /**
  * What the screen does while it's not awake (see awake()), as the
  * `skin.screenOff` setting (`state.screenOff`) says: "auto", "dark" while
- * grog speaks through its own speakers, which go quiet without a signal,
- * else "off"; "dark", always; "dim", always: grog as ever, dimmed; "off",
+ * sudox speaks through its own speakers, which go quiet without a signal,
+ * else "off"; "dark", always; "dim", always: sudox as ever, dimmed; "off",
  * always.
  */
 function screenAtRest(state) {
@@ -454,12 +454,12 @@ export function screenDark(state, now, touchedAt = 0) {
   return !awake(state, now, touchedAt) && screenAtRest(state) === "dark";
 }
 
-/** Whether the screen shows grog dimmed: kept on, but not awake (see screenAtRest()). */
+/** Whether the screen shows sudox dimmed: kept on, but not awake (see screenAtRest()). */
 export function screenDim(state, now, touchedAt = 0) {
   return !awake(state, now, touchedAt) && screenAtRest(state) === "dim";
 }
 
-/** Whether a card waits for someone: a session open, but the one grog keeps up itself to sign in. */
+/** Whether a card waits for someone: a session open, but the one sudox keeps up itself to sign in. */
 function waiting(state, now) {
   const c = state.connect;
   return c?.status === "open" && !c.kept && (c.until ?? 0) > now;
@@ -467,10 +467,10 @@ function waiting(state, now) {
 
 /**
  * When something last happened, as `state` says, or someone touched the
- * screen (`touchedAt`): grog started, a turn went on, grog-voice changed
- * what it does or heard something for grog, connecting something went on,
- * an update did, grog said it's going away. Not grog's music playing, nor
- * the codes grog renews by itself to sign in with, until someone does.
+ * screen (`touchedAt`): sudox started, a turn went on, sudox-voice changed
+ * what it does or heard something for sudox, connecting something went on,
+ * an update did, sudox said it's going away. Not sudox's music playing, nor
+ * the codes sudox renews by itself to sign in with, until someone does.
  */
 function happened(state, touchedAt) {
   const { turn, connect: c } = state;
@@ -518,7 +518,7 @@ export function reaction(from, to, fromIcon = null, toIcon = null) {
   return null;
 }
 
-/** Whether `hour` (0 to 23, in grog's time zone) is at night. */
+/** Whether `hour` (0 to 23, in sudox's time zone) is at night. */
 export function isNight(hour) {
   return hour >= NIGHT_FROM || hour < NIGHT_TO;
 }
@@ -551,7 +551,7 @@ const STEPS = {
  * The steps of the current or last turn, each {label, icon, offset: since
  * the first, status: done, active or failed}, ending with how it went once
  * it's over. What it says before using a tool ("Let me check...") isn't a
- * step of its own. `offline`: grog isn't there to say, so nothing is active.
+ * step of its own. `offline`: sudox isn't there to say, so nothing is active.
  */
 export function pipeline(turn, offline = false) {
   const all = turn?.steps ?? [];
@@ -568,7 +568,7 @@ export function pipeline(turn, offline = false) {
     };
   });
   if (turn.doneAt) {
-    // grog-voice may start speaking once grog is done.
+    // sudox-voice may start speaking once sudox is done.
     const end = Math.max(turn.doneAt, steps[steps.length - 1].at);
     const how = turn.stopped
       ? { label: "Stopped", icon: "stop", status: "done" }
@@ -580,7 +580,7 @@ export function pipeline(turn, offline = false) {
   return out;
 }
 
-/** A turn (grog's state's turn, or one of its history), for the chat: see chat(). */
+/** A turn (sudox's state's turn, or one of its history), for the chat: see chat(). */
 function chatTurn(turn, captions, offline) {
   const items = (turn.parts ?? []).flatMap((p) => {
     if (p.tool) {
@@ -608,14 +608,14 @@ function chatTurn(turn, captions, offline) {
 
 /**
  * What was said and done, oldest first: the turns before the last
- * (`history`, as grog last sent it), the last, and after it, what
- * grog-voice hears for grog as it comes, for a while. Each {key, at, said,
+ * (`history`, as sudox last sent it), the last, and after it, what
+ * sudox-voice hears for sudox as it comes, for a while. Each {key, at, said,
  * live, items, end}: `said`, what was said for it (as heard, or typed);
  * `items`, its answer in order, {kind: "text", text} and {kind: "tool", icon,
  * label, detail, running}; `end`, once it's over, {status: done, failed or
  * stopped, took, error}; `live`, what's heard isn't all there yet. What was
  * said (said, text, details, errors) only shows with captions. `offline`:
- * grog isn't there to say, so nothing runs.
+ * sudox isn't there to say, so nothing runs.
  */
 export function chat(state, history = [], now = 0, offline = false) {
   if (!state) return [];
@@ -646,10 +646,10 @@ export function wordChanges(shown, text) {
 }
 
 /**
- * What touching grog's face does, by what it's doing: {action, label}, the
- * action one of grog's (POST /v1/actions/<action>): to listen without its
- * name (its mic off, grog turns it on first), or to stop answering, or the
- * timers going off. null when it does nothing: grog, or its voice, isn't
+ * What touching sudox's face does, by what it's doing: {action, label}, the
+ * action one of sudox's (POST /v1/actions/<action>): to listen without its
+ * name (its mic off, sudox turns it on first), or to stop answering, or the
+ * timers going off. null when it does nothing: sudox, or its voice, isn't
  * there or ready.
  */
 export function tap(state, now, offline = false) {
@@ -665,19 +665,19 @@ export function tap(state, now, offline = false) {
 }
 
 /**
- * What can be connected to grog, and what is (brain/src/grog/integrations.clj),
+ * What can be connected to sudox, and what is (brain/src/sudox/integrations.clj),
  * for the actions sheet: each integration connects (connect:<id>), a single
  * connection disconnects (disconnect:<id>, a second tap), and what can have
  * several lists each, with its own.
  */
 /**
  * What integration `i` is, under its name: what it's for, and for MCP
- * servers whether the user added it (grog didn't check it) and whether it's
+ * servers whether the user added it (sudox didn't check it) and whether it's
  * in the cloud.
  */
 export function integrationDetail(i) {
   if (!i?.mcp) return i?.about ?? "";
-  const about = i.added ? "added by you, not checked by grog" : (i.about ?? "");
+  const about = i.added ? "added by you, not checked by sudox" : (i.about ?? "");
   return [about, i.cloud ? "in the cloud" : ""].filter(Boolean).join(" · ");
 }
 
@@ -711,7 +711,7 @@ function integrationItems(integrations) {
 }
 
 /**
- * What the actions sheet lists, as grog's `state` allows (its actions, and
+ * What the actions sheet lists, as sudox's `state` allows (its actions, and
  * what can be connected to it), in order: {id, kind, group, label, icon,
  * detail, confirm, armed}. kind: volume ({level, muted}, null levels while
  * unknown), toggle ({on}), or button; group: everyday, integrations, or
@@ -739,7 +739,7 @@ export function menu(state, armed = null) {
   if (can("new-conversation")) {
     everyday({ id: "new-conversation", kind: "button", label: "New conversation", icon: "answering", detail: "what was said is forgotten" });
   }
-  // grog's player answers: what it plays can be chosen (musicSheet()).
+  // sudox's player answers: what it plays can be chosen (musicSheet()).
   if (state?.music) everyday({ id: "music", kind: "button", label: "Music", icon: "music", detail: "your liked songs and playlists" });
   if (can("connect")) items.push(...integrationItems(state.integrations).map((item) => ({ group: "integrations", ...item })));
   if (can("update")) {
@@ -773,7 +773,7 @@ export function menu(state, armed = null) {
 }
 
 /**
- * The request asking grog for `action` (an item of menu(), a button of
+ * The request asking sudox for `action` (an item of menu(), a button of
  * card(), or what tap() says): {method, path, body}. For the volume, `step`
  * is -1 or 1 (quieter or louder), "mute" (toggles it), or nothing (to tell
  * it).
@@ -817,13 +817,13 @@ export function request(action, state, step = null) {
   }
 }
 
-/** Whether `action` (an item of menu()) closes the sheet once grog took it. */
+/** Whether `action` (an item of menu()) closes the sheet once sudox took it. */
 export function closes(action) {
   return !["volume", "mic"].includes(action);
 }
 
-// What the music's buttons ask of grog (POST /v1/music, see
-// brain/src/grog/music.clj); playing one of the user's playlists is
+// What the music's buttons ask of sudox (POST /v1/music, see
+// brain/src/sudox/music.clj); playing one of the user's playlists is
 // music-play:<kind>:<id>.
 const MUSIC = {
   "music-previous": { action: "previous" },
@@ -856,14 +856,14 @@ function picture(url) {
 }
 
 /**
- * What grog's player plays (state.music, see brain/src/grog/events.clj),
+ * What sudox's player plays (state.music, see brain/src/sudox/events.clj),
  * for the bar under what was said and done, while it plays or is paused:
  * {title, artist, artwork, time, progress, playing, volume, buttons:
  * [{action, icon, label}]}, artwork being its picture (https, or null) and
  * progress how much of it played (0 to 1, or null). Its time goes on from
- * where the song was when grog last said (its `at`) while it plays, and
+ * where the song was when sudox last said (its `at`) while it plays, and
  * stays while it's paused. null while nothing plays, without a player, or
- * grog isn't there to say.
+ * sudox isn't there to say.
  */
 export function nowPlaying(state, now, offline = false) {
   const m = state?.music;
@@ -894,7 +894,7 @@ export function nowPlaying(state, now, offline = false) {
 }
 
 // How long the weather the model looked up shows, and the icons it comes
-// with (brain/src/grog/weather.clj).
+// with (brain/src/sudox/weather.clj).
 export const WEATHER_MS = 90_000;
 const WEATHER_ICONS = ["sun", "moon", "cloud", "cloud-sun", "rain", "snow", "storm", "fog"];
 
@@ -905,7 +905,7 @@ function degrees(t) {
 
 /**
  * The weather the model last looked up (state.weather, see
- * brain/src/grog/events.clj), for a card under what was said, while it's
+ * brain/src/sudox/events.clj), for a card under what was said, while it's
  * fresh (WEATHER_MS) and no other card shows: {place, temperature,
  * condition, icon, days: [{label, max, min, rain, icon}]} (today, tomorrow
  * and the day after at most), or null.
@@ -931,9 +931,9 @@ export function weatherCard(state, now, offline = false) {
 
 /**
  * The timers, alarms and reminders set (state.timers, see
- * brain/src/grog/timers.clj), soonest first, for a line under the clock:
+ * brain/src/sudox/timers.clj), soonest first, for a line under the clock:
  * [{id, icon, label, when, ringing}], `when` a timer's countdown ("9:41"),
- * or else its time, in grog's time zone (`formats`, timeFormats()), with
+ * or else its time, in sudox's time zone (`formats`, timeFormats()), with
  * its weekday when it isn't today ("Tue 07:00"); "now" going off. Labeled
  * as set with captions, else by what they are. None offline.
  */
@@ -964,7 +964,7 @@ function songs(count) {
 }
 
 /**
- * What to play, for the music sheet, out of what grog answered `GET
+ * What to play, for the music sheet, out of what sudox answered `GET
  * /v1/music/library?kind=playlists` (`library`: {items}, or {error,
  * connect} when it couldn't; null while it's on its way), and what can be
  * connected to it (`state`'s integrations): {loading, items: [{id, label,
@@ -997,7 +997,7 @@ export function musicSheet(library, state = null) {
   return { ...sheet, items: [...liked, ...playlists], message: playlists.length ? "" : "No playlists of your own yet" };
 }
 
-// Each kind of speaker grog-voice tells (voice/grog_voice/speakers.py): its
+// Each kind of speaker sudox-voice tells (voice/sudox_voice/speakers.py): its
 // icon, and what it is.
 const SPEAKER_KINDS = {
   bluetooth: { icon: "bluetooth", detail: "Bluetooth" },
@@ -1007,13 +1007,13 @@ const SPEAKER_KINDS = {
   speaker: { icon: "speaker", detail: "Built in" },
 };
 
-/** "Grog's voice", by grog's name, or "Its voice". */
+/** "Sudox's voice", by sudox's name, or "Its voice". */
 function voiceOf(state) {
   return state?.name ? `${state.name}'s voice` : "Its voice";
 }
 
 /**
- * Which speakers the music and grog's voice play on, out of what grog
+ * Which speakers the music and sudox's voice play on, out of what sudox
  * answered `POST /v1/actions/speakers` (`answer`: {speakers, voice}, or
  * {error} when it couldn't; null while it's on its way): {loading, groups:
  * [{title, items: [{id, label, icon, detail, chosen, disabled}]}], message,
@@ -1058,13 +1058,13 @@ export function bars(signal) {
   return signal >= 75 ? 4 : signal >= 50 ? 3 : signal >= 25 ? 2 : 1;
 }
 
-/** What joining network `ssid` asks of grog, with its `password` once typed. */
+/** What joining network `ssid` asks of sudox, with its `password` once typed. */
 export function joinRequest(ssid, password = null) {
   const body = password === null ? { connect: ssid } : { connect: ssid, password };
   return { method: "POST", path: "/v1/actions/wifi", body };
 }
 
-/** Whether joining `network` (of grog's answer) takes its password first: a protected one, not saved. */
+/** Whether joining `network` (of sudox's answer) takes its password first: a protected one, not saved. */
 export function needsPassword(network) {
   return network?.security === "password" && !network.saved;
 }
@@ -1168,7 +1168,7 @@ function passwordForm(form) {
 }
 
 /**
- * The Wi-Fi sheet, out of what grog answered `POST /v1/actions/wifi`
+ * The Wi-Fi sheet, out of what sudox answered `POST /v1/actions/wifi`
  * (`answer`: {radio, devices, networks}, or {error}; null while it's on its
  * way), or the password being typed for a network (`form`, see typed()),
  * while it joins network `joining` (saved, or open) or not (null):
@@ -1207,7 +1207,7 @@ export function wifiSheet(answer, form = null, joining = null) {
 }
 
 /**
- * Formats for grog's time zone (an IANA name), or this browser's without
+ * Formats for sudox's time zone (an IANA name), or this browser's without
  * one or with one it doesn't know: {clock: 14:05, date: Saturday, October
  * 17, hour: 14, weekday: Sat}, in English like the rest of the skin.
  */
@@ -1259,7 +1259,7 @@ function plan(quota) {
 }
 
 /**
- * What grog consumed (brain/src/grog/usage.clj): with the subscription, how
+ * What sudox consumed (brain/src/sudox/usage.clj): with the subscription, how
  * much of its limits is used {kind, title, windows: [{label, percent, level,
  * resetsIn}]}; with an API key, what it spent {kind, month, today, unpriced,
  * chart: [{date, height}]}. null otherwise.
@@ -1299,7 +1299,7 @@ export function shortUrl(url) {
   return String(url ?? "").replace(/^https?:\/\//, "");
 }
 
-/** The QR code of `text`, as grog makes it (GET /v1/qr), or null without text. */
+/** The QR code of `text`, as sudox makes it (GET /v1/qr), or null without text. */
 export function qrSrc(text) {
   return text ? `/v1/qr?text=${encodeURIComponent(text)}` : null;
 }
@@ -1357,7 +1357,7 @@ function openCard(c, now) {
     expires: `closes in ${duration(((c.until ?? 0) - now) / 1000)}`,
     buttons: c.kept ? [] : [CANCEL],
   };
-  // grog's page for it, on a phone: where it says what to do.
+  // sudox's page for it, on a phone: where it says what to do.
   const page = c.link ? { qr: qrSrc(c.link), hint: "On your phone or computer, open", link: shortUrl(c.link) } : {};
   switch (step.kind) {
     case "device-code":
@@ -1374,7 +1374,7 @@ function openCard(c, now) {
         ...base,
         ...page,
         hint2: "and sign in there",
-        note: c.link ? "" : "grog login --browser, on this machine, says where",
+        note: c.link ? "" : "sudox login --browser, on this machine, says where",
       });
     case "form":
       return cardOf({ ...base, ...page, hint2: "and fill it in there" });
@@ -1423,18 +1423,18 @@ function openCard(c, now) {
   }
 }
 
-// What grog asks at its card, for a tool (brain/src/grog/asks.clj) or a
+// What sudox asks at its card, for a tool (brain/src/sudox/asks.clj) or a
 // server (elicit.clj): sessions that connect nothing.
 const ASKING = ["ask", "elicit"];
 
 /** How the session `c` ended, or null when there's nothing to say. */
 function outcomeCard(c) {
   const base = { stage: c.status, title: c.heading ?? "" };
-  // What grog keeps up to sign in has its own card (signInCard).
+  // What sudox keeps up to sign in has its own card (signInCard).
   if (c.kept && c.status !== "done") return null;
   switch (c.status) {
     case "done":
-      // What was asked at grog connected nothing.
+      // What was asked at sudox connected nothing.
       if (c.integration === "ask" || c.step?.kind === "confirm") return cardOf({ ...base, note: "allowed" });
       if (ASKING.includes(c.integration) || c.step?.kind === "link") return cardOf({ ...base, note: "done" });
       return cardOf({ ...base, title: `Connected: ${c.connected ?? c.title ?? ""}` });
@@ -1450,8 +1450,8 @@ function outcomeCard(c) {
 }
 
 /**
- * How to sign in while grog has nothing to pay with, between the sign-ins it
- * keeps up for it (brain/src/grog/signin.clj): getting a code, or after one
+ * How to sign in while sudox has nothing to pay with, between the sign-ins it
+ * keeps up for it (brain/src/sudox/signin.clj): getting a code, or after one
  * failed, trying again.
  */
 function signInCard(state, now) {
@@ -1467,14 +1467,14 @@ function signInCard(state, now) {
 }
 
 /**
- * Connecting something to grog (brain/src/grog/connect.clj), in place of what
+ * Connecting something to sudox (brain/src/sudox/connect.clj), in place of what
  * was said and done: while a session is open, what to do now; how it ended,
- * for a while; and how to sign in while grog has nothing to pay with. null
+ * for a while; and how to sign in while sudox has nothing to pay with. null
  * otherwise. {stage, title, detail, question, qr, hint, link, hint2, code,
  * command, note, error, expires, help, failed, buttons}: `stage`, its step's
  * kind (or starting) while it's open, else how it ended, or sign-in;
- * `question`, what's asked at grog (or why a link is to be opened); `qr`,
- * where its QR code is; `link`, grog's page for it, without its scheme (or
+ * `question`, what's asked at sudox (or why a link is to be opened); `qr`,
+ * where its QR code is; `link`, sudox's page for it, without its scheme (or
  * where a link step's page is); `help`, what
  * may have to be done first ({text, url, shortUrl}); `buttons`, what can be
  * asked then ({id, label, primary}, see request()).
@@ -1488,7 +1488,7 @@ export function card(state, now) {
   return state.auth === "none" ? signInCard(state, now) : null;
 }
 
-/** How grog is paid, for the line under its name. */
+/** How sudox is paid, for the line under its name. */
 export function account(state) {
   switch (state?.auth) {
     case "subscription":

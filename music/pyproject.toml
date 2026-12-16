@@ -3,18 +3,18 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "grog-music"
+name = "sudox-music"
 version = "0.1.0"
-description = "grog's music player (mpv and yt-dlp), and YouTube Music's search and library"
+description = "sudox's music player (mpv and yt-dlp), and YouTube Music's search and library"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = ["ytmusicapi"]
 
 [project.scripts]
-grog-music = "grog_music.main:main"
+sudox-music = "sudox_music.main:main"
 
 [tool.setuptools]
-packages = ["grog_music"]
+packages = ["sudox_music"]
 
 [tool.ruff]
 line-length = 110

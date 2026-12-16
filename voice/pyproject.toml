@@ -3,18 +3,18 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "grog-voice"
+name = "sudox-voice"
 version = "0.1.0"
-description = "grog's ears and mouth: hands-free voice turns with grog"
+description = "sudox's ears and mouth: hands-free voice turns with sudox"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = ["numpy", "openvino", "piper-tts", "pysilero-vad", "sentencepiece", "sherpa-onnx"]
 
 [project.scripts]
-grog-voice = "grog_voice.main:main"
+sudox-voice = "sudox_voice.main:main"
 
 [tool.setuptools]
-packages = ["grog_voice"]
+packages = ["sudox_voice"]
 
 [tool.ruff]
 line-length = 110

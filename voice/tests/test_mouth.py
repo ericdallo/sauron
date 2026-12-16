@@ -26,10 +26,10 @@ from fakes import (
     played,
 )
 
-from grog_voice.audio import Silence
-from grog_voice.ears import Heard
-from grog_voice.grog import GrogError
-from grog_voice.mouth import Cushion, Mouth, Pauses, Turn, calmed
+from sudox_voice.audio import Silence
+from sudox_voice.ears import Heard
+from sudox_voice.mouth import Cushion, Mouth, Pauses, Turn, calmed
+from sudox_voice.sudox import SudoxError
 
 
 def heard(text=HEARD, **more):
@@ -41,7 +41,7 @@ def heard(text=HEARD, **more):
 
 
 def mouth(ask=None, captions=False, players=None, filler=lambda tool: None):
-    """A Mouth with fakes: what it tells grog is in .told."""
+    """A Mouth with fakes: what it tells sudox is in .told."""
     told = []
     m = Mouth(
         tts=FakeTts(),
@@ -119,7 +119,7 @@ class PausesTest(unittest.TestCase):
         self.assertEqual([bytes(4), b"ab"], self.pauses(b"ab"), "a quarter of a second already passed")
         self.pauses(Silence(8))
         self.now = 5.0
-        self.assertEqual([b"cd"], self.pauses(b"cd"), "grog used a tool meanwhile")
+        self.assertEqual([b"cd"], self.pauses(b"cd"), "sudox used a tool meanwhile")
 
 
 class CushionTest(unittest.TestCase):
@@ -159,7 +159,7 @@ class CushionTest(unittest.TestCase):
         self.cushion(b"ab")
         self.cushion.restart()
         self.now = 5.0
-        self.assertEqual([b"cd"], self.cushion(b"cd"), "the next sentence, after a wait for grog")
+        self.assertEqual([b"cd"], self.cushion(b"cd"), "the next sentence, after a wait for sudox")
 
 
 class AnswerTest(unittest.TestCase):
@@ -173,7 +173,7 @@ class AnswerTest(unittest.TestCase):
         self.assertTrue(player.closed)
         self.assertEqual(ANSWER, turn.answer)
         self.assertEqual(["ack"], turn.sounds)
-        # Got it and grog's first words come as they may; then speaking, then done.
+        # Got it and sudox's first words come as they may; then speaking, then done.
         marks = turn.marks
         self.assertEqual(
             {"transcript", "ack", "first_text", "first_chunk", "audio_ready", "first_audio", "done"}, set(marks)
@@ -327,20 +327,20 @@ class AnswerTest(unittest.TestCase):
     def test_got_it_already_played_as_it_ended(self):
         now = time.monotonic()
         m = mouth(ask=answering("Dez e quinze."))
-        h = heard("Grog, que horas são?", speech_end=now - 0.5, acked=now - 0.4, transcribed=now - 0.1)
+        h = heard("Sudox, que horas são?", speech_end=now - 0.5, acked=now - 0.4, transcribed=now - 0.1)
         turn = m.answer(h, "que horas são?")
         self.assertEqual([[b"Dez e quinze."]], [p.written for p in m.player.made], "not again")
         self.assertEqual(["ack"], turn.sounds)
         self.assertRegex(str(turn), r"since it ended: got it [\d.]+ s, transcript [\d.]+ s, first words")
 
-    def test_grog_sees_what_was_said_only_with_captions(self):
-        for captions, said in ((False, None), (True, "Grog, que horas são?")):
+    def test_sudox_sees_what_was_said_only_with_captions(self):
+        for captions, said in ((False, None), (True, "Sudox, que horas são?")):
             m = mouth(captions=captions, ask=answering("Dez e quinze."))
-            m.answer(heard("Grog, que horas são?"), "que horas são?")
+            m.answer(heard("Sudox, que horas são?"), "que horas são?")
             self.assertEqual((["que horas são?"], [said]), (m.ask.asked, m.ask.said))
         m = mouth(captions=True, ask=answering("Dez e quinze."))
-        m.answer(heard("", guess="Grog, que horas", addressed=True), "que horas")
-        self.assertEqual(["Grog, que horas"], m.ask.said, "the guess, when the whole came out empty")
+        m.answer(heard("", guess="Sudox, que horas", addressed=True), "que horas")
+        self.assertEqual(["Sudox, que horas"], m.ask.said, "the guess, when the whole came out empty")
 
     def test_tools_have_no_sound(self):
         m = mouth(ask=answering(("tool", "web_search"), "Sol amanhã."))
@@ -370,7 +370,7 @@ class AnswerTest(unittest.TestCase):
         )
         self.assertEqual((["ack"], ["web_search"]), (turn.sounds, turn.tools))
 
-    def test_says_a_filler_while_a_tool_looks_something_up_before_grog_said_anything(self):
+    def test_says_a_filler_while_a_tool_looks_something_up_before_sudox_said_anything(self):
         m = mouth(ask=answering(("tool", "web_search"), "Sol amanhã."), filler=lambda tool: b"Buscando.")
         turn = m.answer(heard(), HEARD)
         self.assertEqual([ACK, b"Buscando.", "Sol amanhã.".encode()], played(m.player))
@@ -405,28 +405,28 @@ class AnswerTest(unittest.TestCase):
         m.answer(heard(), HEARD)
         self.assertEqual([False, True, True], speech, "got it, the filler, then the answer")
 
-    def test_beeps_when_grog_cant_answer(self):
-        m = mouth(ask=answering(GrogError("grog is down")))
-        with self.assertLogs("grog_voice", "ERROR") as logs:
+    def test_beeps_when_sudox_cant_answer(self):
+        m = mouth(ask=answering(SudoxError("sudox is down")))
+        with self.assertLogs("sudox_voice", "ERROR") as logs:
             turn = m.answer(heard(), HEARD)
         self.assertEqual([], m.tts.texts)
         self.assertEqual([ACK, ERROR], played(m.player))
         self.assertEqual(["ack", "error"], turn.sounds)
-        self.assertEqual(["ERROR:grog_voice:grog couldn't answer: grog is down"], logs.output)
+        self.assertEqual(["ERROR:sudox_voice:sudox couldn't answer: sudox is down"], logs.output)
         self.assertEqual(["answering", "error"], m.told)
 
     def test_a_bug_while_answering_logs_no_words(self):
         m = mouth(ask=answering(ValueError(f"bad {HEARD!r}")))
-        with self.assertLogs("grog_voice", "ERROR") as logs:
+        with self.assertLogs("sudox_voice", "ERROR") as logs:
             m.answer(heard(), HEARD)
         [line] = logs.output
-        self.assertRegex(line, r"grog couldn't answer: ValueError at .*fakes\.py:\d+$")
+        self.assertRegex(line, r"sudox couldn't answer: ValueError at .*fakes\.py:\d+$")
         self.assertNotIn(HEARD, line)
         self.assertEqual([ACK, ERROR], played(m.player))
 
     def test_speaks_what_came_before_failing(self):
-        m = mouth(ask=answering("Primeira frase. Segunda", GrogError("cut off")))
-        with self.assertLogs("grog_voice", "ERROR"):
+        m = mouth(ask=answering("Primeira frase. Segunda", SudoxError("cut off")))
+        with self.assertLogs("sudox_voice", "ERROR"):
             m.answer(heard(), HEARD)
         self.assertEqual(["Primeira frase.", "Segunda"], m.tts.texts)
         self.assertEqual(ERROR, played(m.player)[-1])
@@ -441,15 +441,15 @@ class AnswerTest(unittest.TestCase):
         ask = hanging("Primeira frase. ", "Segunda frase. ", "Terceira.")
         m = mouth(ask=ask)
         m.tts = Failing()
-        with self.assertLogs("grog_voice", "ERROR") as logs:
+        with self.assertLogs("sudox_voice", "ERROR") as logs:
             turn = m.answer(heard(), HEARD)
         [line] = logs.output
         self.assertRegex(line, r"speaking failed: RuntimeError at .*test_mouth\.py:\d+$")
         self.assertNotIn("Segunda", line)
         self.assertEqual([ACK, b"Primeira frase.", ERROR], played(m.player))
-        self.assertTrue(ask.conn.hung_up.is_set(), "grog's turn stops too")
+        self.assertTrue(ask.conn.hung_up.is_set(), "sudox's turn stops too")
         self.assertEqual("Primeira frase.", turn.said)
-        self.assertTrue(turn.stopped and turn.unsaid, "grog hears how much was said")
+        self.assertTrue(turn.stopped and turn.unsaid, "sudox hears how much was said")
         self.assertEqual(["ack", "error"], turn.sounds)
         self.assertEqual("error", m.told[-1])
         self.assertTrue(str(turn).endswith("; unsaid"))
@@ -472,7 +472,7 @@ class StopTest(unittest.TestCase):
         ask = hanging("Primeira frase. ", "Segunda")
         m = mouth(ask=ask)
         turn = self.answer_until_stopped(m, ask.answered)
-        self.assertTrue(ask.conn.hung_up.is_set(), "grog's turn stops too")
+        self.assertTrue(ask.conn.hung_up.is_set(), "sudox's turn stops too")
         self.assertTrue(turn.stopped)
         self.assertNotIn(ERROR, played(m.player), "it's no error")
         self.assertNotIn("error", m.told + turn.sounds)
@@ -498,7 +498,7 @@ class StopTest(unittest.TestCase):
 
         players = Slow()
         m = mouth(ask=hanging("Primeira frase. Segunda frase."), players=players)
-        with self.assertNoLogs("grog_voice", "ERROR"):
+        with self.assertNoLogs("sudox_voice", "ERROR"):
             turn = self.answer_until_stopped(m, playing)
         self.assertTrue(turn.stopped)
         [player] = players.made
@@ -605,7 +605,7 @@ class CutOffTest(unittest.TestCase):
         self.assertIsNone(m.state)
         self.assertTrue(answering.done.is_set())
 
-    def test_grog_hears_how_much_of_its_last_answer_was_said(self):
+    def test_sudox_hears_how_much_of_its_last_answer_was_said(self):
         m = mouth(ask=answering("Dez e quinze."))
         m.answer(heard(), HEARD, cut_off="Amanhã faz sol.")
         m.answer(heard(), HEARD)
@@ -622,7 +622,7 @@ class CutOffTest(unittest.TestCase):
 
 
 class AnnounceTest(unittest.TestCase):
-    """Saying what grog asks to though no one asked: a timer going off."""
+    """Saying what sudox asks to though no one asked: a timer going off."""
 
     def announcing(self, m, *args):
         """Announces on a thread: what it returned goes in the list returned."""
@@ -634,16 +634,16 @@ class AnnounceTest(unittest.TestCase):
 
     def test_says_it_after_its_sound(self):
         m = mouth()
-        with self.assertLogs("grog_voice", "INFO") as logs:
+        with self.assertLogs("sudox_voice", "INFO") as logs:
             self.assertTrue(m.announce("O chá está pronto!", "alarm"))
         self.assertEqual([ALARM, "O chá está pronto.".encode()], played(m.player), "calmed")
-        self.assertEqual(["announcing"], m.told, "not an answer: grog's turns know nothing of it")
+        self.assertEqual(["announcing"], m.told, "not an answer: sudox's turns know nothing of it")
         self.assertIsNone(m.state)
-        self.assertEqual(["INFO:grog_voice:announcing"], logs.output, "never what it says")
+        self.assertEqual(["INFO:sudox_voice:announcing"], logs.output, "never what it says")
 
     def test_without_a_sound_it_knows(self):
         m = mouth()
-        with self.assertLogs("grog_voice", "INFO"):
+        with self.assertLogs("sudox_voice", "INFO"):
             m.announce("Hora do remédio.", "trumpet")
             m.announce("", "alarm")
         self.assertEqual(["Hora do remédio.".encode(), ALARM], played(m.player))
@@ -661,7 +661,7 @@ class AnnounceTest(unittest.TestCase):
     def test_stopped_like_an_answer(self):
         players = Speaking()
         m = Mouth(tts=OneSecond(), player=players, ask=answering())
-        with self.assertLogs("grog_voice", "INFO"):
+        with self.assertLogs("sudox_voice", "INFO"):
             result = self.announcing(m, "Primeira frase. Segunda frase.", None)
             self.assertTrue(players.speaking.wait(5))
             self.assertEqual("announcing", m.state)
@@ -673,7 +673,7 @@ class AnnounceTest(unittest.TestCase):
     def test_an_answer_stops_it_first(self):
         players = Speaking()
         m = Mouth(tts=OneSecond(), player=players, ask=answering("Dez e quinze."))
-        with self.assertLogs("grog_voice", "INFO"):
+        with self.assertLogs("sudox_voice", "INFO"):
             result = self.announcing(m, "Primeira frase. Segunda frase.", None)
             self.assertTrue(players.speaking.wait(5))
             turn = m.answer(heard(), HEARD)
@@ -698,7 +698,7 @@ class SoundsTest(unittest.TestCase):
         m = mouth(players=Players(failing=True))
         with self.assertRaises(BrokenPipeError):
             m.play("ack")
-        with self.assertLogs("grog_voice", "ERROR") as logs:
+        with self.assertLogs("sudox_voice", "ERROR") as logs:
             m.chime("listening")
             m.quiet()
         self.assertRegex(logs.output[0], r"playing failed: BrokenPipeError at ")
@@ -714,7 +714,7 @@ class SoundsTest(unittest.TestCase):
             yield ("text", "Terceira.")
 
         m = mouth(ask=ask, players=players)
-        with self.assertLogs("grog_voice", "ERROR"):
+        with self.assertLogs("sudox_voice", "ERROR"):
             turn = m.answer(heard(), HEARD)
         self.assertEqual([], m.tts.texts)
         self.assertEqual("Primeira frase. Segunda frase. Terceira.", turn.answer, "it waited for the end")

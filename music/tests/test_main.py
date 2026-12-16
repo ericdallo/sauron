@@ -6,15 +6,15 @@ from unittest import mock
 
 from fakes import SECRET_ARTIST, SECRET_QUERY, SECRET_TITLE, FakeClients, FakeSpawn, temp_dir
 
-from grog_music import config, main
-from grog_music.server import ask
+from sudox_music import config, main
+from sudox_music.server import ask
 
 
 class MpvSocketTest(unittest.TestCase):
     def test_private_in_the_runtime_dir(self):
         runtime = temp_dir(self)
         path = main.mpv_socket({"mpvSocket": None}, {"XDG_RUNTIME_DIR": runtime})
-        self.assertEqual(os.path.join(runtime, "grog-music", "mpv.sock"), path)
+        self.assertEqual(os.path.join(runtime, "sudox-music", "mpv.sock"), path)
         self.assertEqual(0o700, stat.S_IMODE(os.stat(os.path.dirname(path)).st_mode))
 
     def test_set(self):
@@ -22,7 +22,7 @@ class MpvSocketTest(unittest.TestCase):
 
 
 class ServeTest(unittest.TestCase):
-    """grog-music as a whole, with a fake mpv and fake YouTube Music."""
+    """sudox-music as a whole, with a fake mpv and fake YouTube Music."""
 
     def setUp(self):
         d = temp_dir(self)
@@ -53,7 +53,7 @@ class ServeTest(unittest.TestCase):
         return ask(self.settings["socket"], request)
 
     def test_plays_what_youtube_music_finds_and_logs_none_of_it(self):
-        with self.assertLogs("grog_music", "INFO") as logs:
+        with self.assertLogs("sudox_music", "INFO") as logs:
             reply = self.ask(command="youtube-music.play", query=SECRET_QUERY, kind="song")
             status = self.ask(command="status")
             self.ask(command="duck")

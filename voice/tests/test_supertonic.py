@@ -2,7 +2,7 @@ import os
 import unittest
 from unicodedata import normalize
 
-from grog_voice import supertonic
+from sudox_voice import supertonic
 
 
 class PrepareTest(unittest.TestCase):

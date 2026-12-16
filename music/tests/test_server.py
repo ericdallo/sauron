@@ -6,9 +6,9 @@ import unittest
 
 from fakes import SECRET_QUERY, temp_dir
 
-from grog_music import Refused
-from grog_music.mpv import MpvError
-from grog_music.server import MAX_LINE, Server, ask, handle
+from sudox_music import Refused
+from sudox_music.mpv import MpvError
+from sudox_music.server import MAX_LINE, Server, ask, handle
 
 
 def boom(_):
@@ -66,7 +66,7 @@ class HandleTest(unittest.TestCase):
             handle(b'{"command":"broken"}', COMMANDS)[0],
         )
         reply, (_, outcome) = handle(b'{"command":"boom"}', COMMANDS)
-        self.assertEqual({"ok": False, "error": "grog-music failed doing that"}, reply)
+        self.assertEqual({"ok": False, "error": "sudox-music failed doing that"}, reply)
         self.assertEqual("failed (KeyError)", outcome)
 
 
@@ -100,7 +100,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual({"ok": True, "state": "idle"}, json.loads(raw(self.path, b'{"command": "status"}')))
 
     def test_logs_commands_and_outcomes_never_what_was_asked(self):
-        with self.assertLogs("grog_music", "INFO") as logs:
+        with self.assertLogs("sudox_music", "INFO") as logs:
             ask(self.path, {"command": "echo", "query": SECRET_QUERY})
             ask(self.path, {"command": "boom", "query": SECRET_QUERY})
             raw(self.path, SECRET_QUERY.encode() + b"\n")

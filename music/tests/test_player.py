@@ -3,9 +3,9 @@ import unittest
 
 from fakes import FakeSpawn, temp_dir
 
-from grog_music import Refused
-from grog_music.mpv import Mpv
-from grog_music.player import FAILED, YOUTUBE_FAILED, Player, artwork, failure, mpv_url, playable
+from sudox_music import Refused
+from sudox_music.mpv import Mpv
+from sudox_music.player import FAILED, YOUTUBE_FAILED, Player, artwork, failure, mpv_url, playable
 
 SONGS = [
     {
@@ -208,7 +208,7 @@ class PlayerTest(unittest.TestCase):
 
     def test_an_entry_that_couldnt_play_is_in_the_status_until_one_plays(self):
         self.player.play(SONGS)
-        with self.assertLogs("grog_music", "WARNING") as logs:
+        with self.assertLogs("sudox_music", "WARNING") as logs:
             self.failed(1)
             status = self.player.status()
         self.assertEqual(YOUTUBE_FAILED, status["error"])

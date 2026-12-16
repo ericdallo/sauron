@@ -6,8 +6,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from fakes import AUTH
 
-from grog_music import Refused
-from grog_music.google import (
+from sudox_music import Refused
+from sudox_music.google import (
     MAX_PAGES,
     AccountError,
     Google,

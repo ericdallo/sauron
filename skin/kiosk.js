@@ -1,8 +1,8 @@
-// grog-skin: grog's skin fullscreen, in a window of its own (GTK 4 and
+// sudox-skin: sudox's skin fullscreen, in a window of its own (GTK 4 and
 // WebKitGTK, which GNOME brings). Run it with `gjs -m kiosk.js [URL]`, URL
-// being grog's (http://127.0.0.1:8484/ by default).
+// being sudox's (http://127.0.0.1:8484/ by default).
 //
-// It shows nothing but grog's page, tries again while grog isn't up, and, as
+// It shows nothing but sudox's page, tries again while sudox isn't up, and, as
 // GNOME starts in its overview, closes it: the skin is what the screen
 // shows. The screen stays on while something happens, and goes off once
 // nothing did for a while, as the page says (`skin.screenOffMinutes`), to
@@ -270,7 +270,7 @@ function makeView() {
   // CPU draws it all then, which costs more.
   if (!hasGpu()) view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER);
   view.set_background_color(new Gdk.RGBA({ red: 0.184, green: 0.208, blue: 0.259, alpha: 1 }));
-  // grog's page only: nothing it links to opens.
+  // sudox's page only: nothing it links to opens.
   view.connect("decide-policy", (_view, decision, type) => {
     const navigation =
       type === WebKit.PolicyDecisionType.NAVIGATION_ACTION || type === WebKit.PolicyDecisionType.NEW_WINDOW_ACTION;
@@ -281,7 +281,7 @@ function makeView() {
     return false;
   });
   view.connect("context-menu", () => true);
-  // grog isn't up yet, or restarts: again in a moment.
+  // sudox isn't up yet, or restarts: again in a moment.
   view.connect("load-failed", () => {
     later(RETRY_S, () => view.load_uri(url));
     return true;
@@ -296,7 +296,7 @@ function makeView() {
   return view;
 }
 
-const app = new Gtk.Application({ application_id: "io.github.ericdallo.grog.Skin" });
+const app = new Gtk.Application({ application_id: "io.github.ericdallo.sudox.Skin" });
 
 // Failing, so that whoever runs it (systemd, cage's service) starts it again.
 const gpu = onGpuReset(() => {
@@ -313,13 +313,13 @@ app.connect("activate", () => {
   const view = makeView();
   const window = new Gtk.ApplicationWindow({
     application: app,
-    title: "grog-skin",
+    title: "sudox-skin",
     child: view,
     default_width: 1280,
     default_height: 720,
   });
-  // The page's title: grog's name.
-  view.connect("notify::title", () => window.set_title(view.get_title() || "grog-skin"));
+  // The page's title: sudox's name.
+  view.connect("notify::title", () => window.set_title(view.get_title() || "sudox-skin"));
 
   const keys = new Gtk.EventControllerKey();
   keys.connect("key-pressed", (_keys, keyval, _code, modifiers) => {
@@ -367,7 +367,7 @@ app.connect("activate", () => {
   // Once more, in case it was still opening when GNOME started.
   later(3, hideOverview);
   // GNOME doesn't turn the screen off itself while the skin shows: only it does.
-  app.inhibit(window, Gtk.ApplicationInhibitFlags.IDLE, "Showing what grog is up to");
+  app.inhibit(window, Gtk.ApplicationInhibitFlags.IDLE, "Showing what sudox is up to");
   view.load_uri(url);
 });
 

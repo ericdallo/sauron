@@ -6,7 +6,7 @@ import tempfile
 import time
 import unittest
 
-from grog_voice.audio import FRAME_BYTES, Mic, Player, _pw_cat, duration, peak_dbfs, stt_gain_db
+from sudox_voice.audio import FRAME_BYTES, Mic, Player, _pw_cat, duration, peak_dbfs, stt_gain_db
 
 
 class MicTest(unittest.TestCase):
@@ -20,7 +20,7 @@ class MicTest(unittest.TestCase):
             f'else echo "stream error: no target node available" >&2; exit 1; fi'
         )
         reported = []
-        with self.assertLogs("grog_voice", "INFO") as logs:
+        with self.assertLogs("sudox_voice", "INFO") as logs:
             mic = Mic(argv=["sh", "-c", script], retry_min_s=0.02, retry_max_s=0.05)
             self.addCleanup(mic.close)
             mic.watch(reported.append)
@@ -30,13 +30,13 @@ class MicTest(unittest.TestCase):
             _, frame = mic.frames.get(timeout=5)
         self.assertEqual(bytes(FRAME_BYTES), frame)
         warning = (
-            "WARNING:grog_voice:no mic to record from (pw-cat exited with 1: "
+            "WARNING:sudox_voice:no mic to record from (pw-cat exited with 1: "
             "stream error: no target node available): trying again until there's one"
         )
         self.assertEqual(
-            [warning, "INFO:grog_voice:recording again"], logs.output, "says it once, not at every try"
+            [warning, "INFO:sudox_voice:recording again"], logs.output, "says it once, not at every try"
         )
-        self.assertEqual(["no-mic", "listening"], reported, "and tells grog, once")
+        self.assertEqual(["no-mic", "listening"], reported, "and tells sudox, once")
 
     def test_switched_off_it_records_nothing(self):
         # Like pw-cat: a frame every 10 ms, until it's stopped.

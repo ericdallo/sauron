@@ -1,12 +1,12 @@
-"""Fakes of the mic, the models, the speaker and grog, for the tests of the
+"""Fakes of the mic, the models, the speaker and sudox, for the tests of the
 ears, the mouth and the loop."""
 
 import threading
 import time
 
-from grog_voice import sounds
-from grog_voice.audio import MicError, Silence
-from grog_voice.grog import GrogError
+from sudox_voice import sounds
+from sudox_voice.audio import MicError, Silence
+from sudox_voice.sudox import SudoxError
 
 FRAME = 4  # bytes per frame
 FRAME_S = 0.032
@@ -38,13 +38,13 @@ def frames(*parts, silence=SILENCE):
     ]
 
 
-# What the mic hears of grog's own voice, from its speaker: speech to the
+# What the mic hears of sudox's own voice, from its speaker: speech to the
 # VAD (see FakeVad), at -52 dBFS. And silence as a mic hears it, quiet.
 ECHO, HUSH = b"S\x00S\x00", bytes(FRAME)
 
 
 def quiet(*parts):
-    """frames(*parts), its silence quiet (HUSH): what grog's echo is told
+    """frames(*parts), its silence quiet (HUSH): what sudox's echo is told
     apart from (see echo.py)."""
     return frames(*parts, silence=HUSH)
 
@@ -262,7 +262,7 @@ def played(players):
 
 
 def answering(*pieces):
-    """A fake grog answering `pieces`: text, ("tool", name) or an exception
+    """A fake sudox answering `pieces`: text, ("tool", name) or an exception
     to raise. It keeps what it was asked in .asked, what was said in .said,
     and how much of its last answer was said before it was cut off in
     .cut_offs."""
@@ -281,7 +281,7 @@ def answering(*pieces):
 
 
 def answers(*asks):
-    """A fake grog answering each time as the next of `asks` (the last one
+    """A fake sudox answering each time as the next of `asks` (the last one
     over and over), keeping what it was asked in .asked and how much of its
     last answer was said before it was cut off in .cut_offs."""
 
@@ -303,7 +303,7 @@ class OneSecond(FakeTts):
 
 
 class Speaking(Players):
-    """Players playing as grog speaks: its earcons and an answer's first
+    """Players playing as sudox speaks: its earcons and an answer's first
     second (SOUND) at once, then, the first time, its next second until
     stopped or `done` is set, `speaking` meanwhile."""
 
@@ -331,7 +331,7 @@ class Speaking(Players):
 
 
 class FakeConnection:
-    """A connection to grog, as grog.ask gives it: `hung_up` once its socket
+    """A connection to sudox, as sudox.ask gives it: `hung_up` once its socket
     was shut down."""
 
     def __init__(self):
@@ -343,7 +343,7 @@ class FakeConnection:
 
 
 def hanging(*pieces):
-    """A fake grog answering `pieces`, then nothing more until it's hung up
+    """A fake sudox answering `pieces`, then nothing more until it's hung up
     on (see FakeConnection): it stops answering then. `.answered` once it
     gave them all."""
     conn, answered = FakeConnection(), threading.Event()
@@ -355,7 +355,7 @@ def hanging(*pieces):
         answered.set()
         if not conn.hung_up.wait(5):
             raise AssertionError("never hung up on")
-        raise GrogError("grog stopped answering: the connection was reset")
+        raise SudoxError("sudox stopped answering: the connection was reset")
 
     ask.conn, ask.answered = conn, answered
     return ask

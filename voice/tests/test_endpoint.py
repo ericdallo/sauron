@@ -1,6 +1,6 @@
 import unittest
 
-from grog_voice.endpoint import End, Endpointer, Pause, Resume
+from sudox_voice.endpoint import End, Endpointer, Pause, Resume
 
 SPEECH, SILENCE = 0.9, 0.1
 

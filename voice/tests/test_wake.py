@@ -1,6 +1,6 @@
 import unittest
 
-from grog_voice.wake import WakeWords, sound
+from sudox_voice.wake import WakeWords, sound
 
 
 class SoundTest(unittest.TestCase):

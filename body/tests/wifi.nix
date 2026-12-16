@@ -1,4 +1,4 @@
-# grog's Wi-Fi, through its hands and NetworkManager (grog.wifi), as its
+# sudox's Wi-Fi, through its hands and NetworkManager (sudox.wifi), as its
 # skin asks: against radios the kernel simulates (mac80211_hwsim), hostapd
 # serving two networks on one, a password-protected one and an open one,
 # and NetworkManager managing the other. What it sees, a wrong password
@@ -8,10 +8,10 @@
 { pkgs, module }:
 
 let
-  password = "grog's secret 123";
+  password = "sudox's secret 123";
 in
 pkgs.testers.runNixOSTest {
-  name = "grog-wifi";
+  name = "sudox-wifi";
 
   nodes.machine = { lib, ... }: {
     imports = [ module ];
@@ -26,7 +26,7 @@ pkgs.testers.runNixOSTest {
         countryCode = "US";
         networks = {
           wlan0 = {
-            ssid = "grog-test";
+            ssid = "sudox-test";
             authentication = {
               mode = "wpa2-sha1";
               wpaPassword = password;
@@ -34,7 +34,7 @@ pkgs.testers.runNixOSTest {
             bssid = "02:00:00:00:00:00";
           };
           wlan0-1 = {
-            ssid = "grog-open";
+            ssid = "sudox-open";
             authentication.mode = "none";
             bssid = "02:00:00:00:00:01";
           };
@@ -54,15 +54,15 @@ pkgs.testers.runNixOSTest {
     environment.systemPackages = [ pkgs.dnsmasq ];
     networking.firewall.trustedInterfaces = [ "wlan0" "wlan0-1" ];
 
-    services.grog = {
+    services.sudox = {
       enable = true;
       settings.name = "Test";
-      user = "grog";
+      user = "sudox";
       hands.enable = true;
     };
     # A login user named like the service, its hands' user: no one logs in,
     # its systemd starts at boot.
-    users.users.grog = {
+    users.users.sudox = {
       isNormalUser = true;
       linger = true;
     };
@@ -83,13 +83,13 @@ pkgs.testers.runNixOSTest {
         " --dhcp-range=10.42.0.10,10.42.0.99,1h --dhcp-range=10.43.0.10,10.43.0.99,1h",
     )
     machine.wait_for_unit("NetworkManager.service")
-    machine.wait_for_unit("grog.service")
+    machine.wait_for_unit("sudox.service")
     machine.wait_for_open_port(8484)
-    machine.wait_until_succeeds("systemctl --user -M grog@ is-active grog-hands.service")
-    machine.wait_until_succeeds("test -S /run/grog-hands/hands.sock")
+    machine.wait_until_succeeds("systemctl --user -M sudox@ is-active sudox-hands.service")
+    machine.wait_until_succeeds("test -S /run/sudox-hands/hands.sock")
 
     def wifi(body):
-        """grog's answer to its screen asking `body` of its Wi-Fi: (status, JSON)."""
+        """sudox's answer to its screen asking `body` of its Wi-Fi: (status, JSON)."""
         status = machine.succeed(
             "curl -s -o /tmp/wifi.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "
             + shlex.quote(json.dumps(body))
@@ -103,47 +103,47 @@ pkgs.testers.runNixOSTest {
     def saved():
         return machine.succeed("nmcli -t -g NAME connection show").split()
 
-    with subtest("grog sees the networks around, through its hands"):
+    with subtest("sudox sees the networks around, through its hands"):
         def both_seen(last):
             status, answer = wifi({"rescan": True})
             if last:
-                print("what grog last said:", status, answer)
+                print("what sudox last said:", status, answer)
                 print(machine.succeed("nmcli device status; nmcli -t device wifi list --rescan no || true"))
-            return status == 200 and {"grog-test", "grog-open"} <= set(networks(answer))
+            return status == 200 and {"sudox-test", "sudox-open"} <= set(networks(answer))
         retry(both_seen, timeout_seconds=90)
         status, answer = wifi({})
         seen = networks(answer)
         assert (status, answer["radio"]) == (200, "on"), (status, answer)
         assert [d["device"] for d in answer["devices"]] == ["wlan1"], answer
-        protected, open_one = seen["grog-test"], seen["grog-open"]
+        protected, open_one = seen["sudox-test"], seen["sudox-open"]
         assert (protected["security"], protected["saved"], protected["active"]) == ("password", False, False), protected
         assert (open_one["security"], open_one["device"]) == ("open", "wlan1"), open_one
 
     with subtest("without its password, it asks for it"):
-        status, answer = wifi({"connect": "grog-test"})
+        status, answer = wifi({"connect": "sudox-test"})
         assert status == 400 and answer["error"] == "that network needs its password", (status, answer)
 
     with subtest("a wrong password: said plainly, nothing kept, never logged"):
-        status, answer = wifi({"connect": "grog-test", "password": "not the one"})
+        status, answer = wifi({"connect": "sudox-test", "password": "not the one"})
         assert status == 400 and answer["error"] == "the password didn't work", (status, answer)
-        assert "grog-test" not in saved(), saved()
+        assert "sudox-test" not in saved(), saved()
         machine.fail("journalctl --no-pager | grep -F 'not the one'")
 
     with subtest("the right one joins it, kept for any Wi-Fi device"):
-        status, answer = wifi({"connect": "grog-test", "password": "${password}"})
-        assert status == 200 and answer["joined"] == "grog-test", (status, answer)
-        joined = networks(answer)["grog-test"]
+        status, answer = wifi({"connect": "sudox-test", "password": "${password}"})
+        assert status == 200 and answer["joined"] == "sudox-test", (status, answer)
+        joined = networks(answer)["sudox-test"]
         assert joined["active"] and joined["saved"], joined
         machine.succeed("nmcli -t -f GENERAL.STATE device show wlan1 | grep -q '(connected)'")
-        bound = machine.succeed("nmcli -g connection.interface-name connection show grog-test").strip()
+        bound = machine.succeed("nmcli -g connection.interface-name connection show sudox-test").strip()
         assert bound == "", bound
         machine.fail("journalctl --no-pager | grep -F \"${password}\"")
 
     with subtest("an open network, then the saved one again, without its password"):
-        status, answer = wifi({"connect": "grog-open"})
-        assert status == 200 and networks(answer)["grog-open"]["active"], (status, answer)
-        status, answer = wifi({"connect": "grog-test"})
-        assert status == 200 and networks(answer)["grog-test"]["active"], (status, answer)
-        assert not networks(answer)["grog-open"]["active"], answer
+        status, answer = wifi({"connect": "sudox-open"})
+        assert status == 200 and networks(answer)["sudox-open"]["active"], (status, answer)
+        status, answer = wifi({"connect": "sudox-test"})
+        assert status == 200 and networks(answer)["sudox-test"]["active"], (status, answer)
+        assert not networks(answer)["sudox-open"]["active"], answer
   '';
 }

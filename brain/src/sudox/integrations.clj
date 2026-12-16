@@ -1,0 +1,96 @@
+(ns sudox.integrations
+  "What sudox can connect to (plans/integrations.md): its own, signing in
+  to the provider's subscription (sudox.signin), the user's computers
+  (sudox.pairing) and YouTube Music (sudox.youtube-music), and the MCP servers of its catalog (sudox.catalog,
+  sudox.mcp-connect). Each connects the same way (sudox.connect), and
+  has its connections, which `summary` tells whoever watches sudox and the
+  API.
+
+  An integration, besides what sudox.connect takes of it (:id :title :heading
+  :ways :network? :start! :handle):
+
+    :about        what it's for, in a few words
+    :icon         its icon on sudox's skin
+    :multiple?    whether it can have more than one connection
+    :connections  (fn [config]): what's connected, [{:id :name :detail
+                  :status :added-at}] (sudox.connections)
+    :disconnect!  (fn [ctx id]): disconnects connection `id`: what to answer"
+  (:require [clojure.string :as str]
+            [sudox.connect :as connect]
+            [sudox.mcp-connect :as mcp-connect]
+            [sudox.pairing :as pairing]
+            [sudox.signin :as signin]
+            [sudox.youtube-music :as youtube-music]))
+
+(defn all
+  "The integrations sudox has with `config`: its own (YouTube Music with a
+  player to play it), then the MCP servers of its catalog
+  (sudox.mcp-connect)."
+  [config]
+  (into (vec (remove nil? [(signin/integration (:provider config))
+                           pairing/integration
+                           (when (youtube-music/offered? config) (youtube-music/integration))]))
+        (mcp-connect/integrations config)))
+
+(defn by-id
+  "Integration `id`. Throws ex-info saying which there are, when there's
+  none."
+  [config id]
+  (or (some #(when (= id (:id %)) %) (all config))
+      (throw (ex-info (format "There's no integration called %s (there's %s)."
+                              (pr-str id) (str/join ", " (map :id (all config))))
+                      {:type ::unknown}))))
+
+(defn summary
+  "What can be connected, and what is, for whoever watches sudox and the API:
+  [{:id :title :heading :about :icon :ways :multiple :connections}], no
+  secrets; MCP servers' also with :mcp true, :added (the user added it,
+  sudox didn't check it) and :cloud (what sudox sends it leaves home)."
+  [config]
+  (mapv (fn [{:keys [connections multiple? mcp? added? cloud?] :as integration}]
+          (cond-> (assoc (select-keys integration [:id :title :heading :about :icon :ways])
+                         :multiple (boolean multiple?)
+                         :connections (connections config))
+            mcp? (assoc :mcp true :added (boolean added?) :cloud (boolean cloud?))))
+        (all config)))
+
+(defn open!
+  "Opens a session connecting integration `id` `way` (its usual way when
+  nil): what sudox.connect/open! returns."
+  [ctx id way]
+  (connect/open! ctx (by-id @(:config ctx) id) way))
+
+(defn disconnect!
+  "Disconnects connection `id`, whichever integration's it is: what that
+  says. Throws ex-info when there's none."
+  [ctx id]
+  (let [config @(:config ctx)
+        owner (some (fn [{:keys [connections] :as integration}]
+                      (when (some #(= id (:id %)) (connections config)) integration))
+                    (all config))]
+    (when-not owner
+      (throw (ex-info (format "There's no connection called %s (sudox integrations lists them)." (pr-str id))
+                      {:type ::unknown-connection})))
+    ((:disconnect! owner) ctx id)))
+
+(defn tool
+  "The `connect` tool: the model opens a session when the user asks to
+  connect something."
+  [config]
+  (let [integrations (all config)]
+    {:name "connect"
+     :description (str "Opens a window, for 10 minutes, for the user to connect something to you, when they ask: "
+                       (str/join ", " (for [{:keys [id about]} integrations] (str id " (" about ")")))
+                       ". Your screen then shows a link and its QR code to open on their phone or computer, and "
+                       "what to do there.")
+     :parameters {:type "object"
+                  :properties {:integration {:type "string" :enum (mapv :id integrations)}}
+                  :required ["integration"]
+                  :additionalProperties false}
+     :detail :integration
+     :run (fn [ctx {:keys [integration]} _]
+            (let [{:keys [heading link]} (open! ctx integration nil)]
+              (str heading ": a window is open for 10 minutes, "
+                   (if link
+                     "and your screen shows its link and QR code. Tell the user to open it on their phone or computer; don't read the link aloud."
+                     "and your screen shows what to do. Tell the user to follow it."))))}))

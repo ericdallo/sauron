@@ -4,11 +4,11 @@ import os
 import subprocess
 import unittest
 
-from grog_voice import speakers
+from sudox_voice import speakers
 
 # What pw-dump said on a laptop with a Bluetooth speaker (trimmed to what
 # matters, the speaker renamed): its built-in speaker, three HDMI ports (a
-# screen on the first), its mics, grog's echo canceller, and the Bluetooth
+# screen on the first), its mics, sudox's echo canceller, and the Bluetooth
 # speaker, the default.
 with open(os.path.join(os.path.dirname(__file__), "pw-dump.json"), encoding="utf-8") as f:
     LAPTOP = json.load(f)
@@ -55,7 +55,7 @@ class ListedTest(unittest.TestCase):
                 {"name": HDMI, "label": "HDMI / DisplayPort 1 Output", "kind": "hdmi", "default": False},
             ],
             speakers.listed(LAPTOP),
-            "neither the HDMI ports without a screen, nor grog's echo canceller, nor the mics",
+            "neither the HDMI ports without a screen, nor sudox's echo canceller, nor the mics",
         )
 
     def test_a_speaker_without_a_device(self):
@@ -109,7 +109,7 @@ class AnswerTest(unittest.TestCase):
 
     def test_making_one_the_music_s(self):
         run = FakeRun(LAPTOP, LAPTOP, with_default(LAPTOP, BUILT_IN))
-        with self.assertLogs("grog_voice", "INFO") as logs:
+        with self.assertLogs("sudox_voice", "INFO") as logs:
             answer = speakers.answer({"id": 8, "music": BUILT_IN}, run=run, sleep=lambda s: None)
         self.assertEqual(8, answer["id"])
         self.assertEqual([BUILT_IN], [s["name"] for s in answer["speakers"] if s["default"]])
@@ -125,18 +125,18 @@ class AnswerTest(unittest.TestCase):
             ],
             run.ran,
         )
-        self.assertEqual([f"INFO:grog_voice:music on {BUILT_IN}"], logs.output)
+        self.assertEqual([f"INFO:sudox_voice:music on {BUILT_IN}"], logs.output)
 
     def test_not_a_speaker_there_is(self):
         run = FakeRun(LAPTOP)
-        with self.assertLogs("grog_voice", "WARNING"):
+        with self.assertLogs("sudox_voice", "WARNING"):
             answer = speakers.answer({"id": 9, "music": "gone"}, run=run)
         self.assertEqual({"id": 9, "error": "there's no such speaker now"}, answer)
         self.assertEqual(["pw-dump"], [argv[0] for argv in run.ran], "nothing changed")
 
     def test_wireplumber_not_taking_it(self):
         run = FakeRun(LAPTOP)
-        with self.assertLogs("grog_voice", "WARNING"):
+        with self.assertLogs("sudox_voice", "WARNING"):
             answer = speakers.answer(
                 {"id": 10, "music": HDMI}, run=run, sleep=lambda s: None, wait_s=0.3, poll_s=0.1
             )
@@ -156,17 +156,17 @@ class AnswerTest(unittest.TestCase):
                 "pw-dump said something else than a list",
             ),
         ):
-            with self.subTest(error), self.assertLogs("grog_voice", "WARNING") as logs:
+            with self.subTest(error), self.assertLogs("sudox_voice", "WARNING") as logs:
                 self.assertEqual(
                     {"id": 1, "error": error}, speakers.answer({"id": 1, "music": BUILT_IN}, run=run)
                 )
-            self.assertEqual([f"WARNING:grog_voice:speakers: {error}"], logs.output)
+            self.assertEqual([f"WARNING:sudox_voice:speakers: {error}"], logs.output)
 
     def test_without_pipewire(self):
         def missing(argv, **_):
             raise FileNotFoundError(argv[0])
 
-        with self.assertLogs("grog_voice", "WARNING"):
+        with self.assertLogs("sudox_voice", "WARNING"):
             answer = speakers.answer({"id": 2}, run=missing)
         self.assertEqual({"id": 2, "error": "pw-dump didn't run (FileNotFoundError)"}, answer)
 

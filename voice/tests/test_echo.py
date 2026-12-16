@@ -1,8 +1,8 @@
 import unittest
 
-from grog_voice import echo as echo_module
-from grog_voice.audio import rms_dbfs
-from grog_voice.echo import Echo
+from sudox_voice import echo as echo_module
+from sudox_voice.audio import rms_dbfs
+from sudox_voice.echo import Echo
 
 FRAME_S = 0.032
 
@@ -25,7 +25,7 @@ class EchoTest(unittest.TestCase):
         self.now = 100.0
         self.echo = Echo(FRAME_S, clock=lambda: self.now)
 
-    def test_it_knows_when_grog_played(self):
+    def test_it_knows_when_sudox_played(self):
         self.assertFalse(self.echo.playing(self.now))
         self.echo.played(2.0)
         self.now += 1.0
@@ -39,11 +39,11 @@ class EchoTest(unittest.TestCase):
         self.assertFalse(self.echo.playing(105.0))
         self.assertTrue(self.echo.playing(110.05))
 
-    def test_what_isnt_heard_over_grog_is_as_is(self):
+    def test_what_isnt_heard_over_sudox_is_as_is(self):
         self.assertEqual(0.9, self.echo.gate(self.now, level(-40), 0.9))
         self.assertIsNone(self.echo.limit, "nothing learned")
 
-    def test_it_knows_when_grog_spoke(self):
+    def test_it_knows_when_sudox_spoke(self):
         self.echo.played(0.5)  # an earcon
         self.echo.played(2.0, speech=True)  # after it
         self.assertFalse(self.echo.speaking(100.2))
@@ -101,7 +101,7 @@ class EchoTest(unittest.TestCase):
         self.assertAlmostEqual(-40.0, self.echo.limit, delta=0.1)
         self.assertEqual(0.9, self.echo.gate(self.now, level(-30), 0.9))
 
-    def test_grog_clipping_the_mic_leaves_nobody_heard_over_it(self):
+    def test_sudox_clipping_the_mic_leaves_nobody_heard_over_it(self):
         # Its speaker right next to its mic, as on a laptop: its voice at -8
         # to -15 dBFS there, someone 1 to 2 m away at -30 or so (plans/voice.md).
         self.echo.played(20.0, speech=True)

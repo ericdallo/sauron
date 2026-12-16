@@ -1,4 +1,4 @@
-# The speech models grog-voice uses by default, pinned (services.grog.voice).
+# The speech models sudox-voice uses by default, pinned (services.sudox.voice).
 { lib, fetchurl, fetchzip, runCommand }:
 
 let
@@ -57,7 +57,7 @@ in
   };
 
   # The same in fp32, ~2.5 GB: it hears more, for twice the memory
-  # (services.grog.voice.sttPrecision = "fp32").
+  # (services.sudox.voice.sttPrecision = "fp32").
   parakeetFp32 = huggingFaceFiles {
     name = "parakeet-tdt-0.6b-v3";
     repo = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3";
@@ -80,7 +80,7 @@ in
   # 6-layer one: 3 times as fast, a third of the RAM, less natural.)
   pocket = gitHubReleaseFiles {
     name = "pocket-tts-pt-24l";
-    repo = "ericdallo/grog";
+    repo = "ericdallo/sudox";
     tag = "pocket-tts-pt-24l-v1";
     files = {
       "flow_lm.onnx" = "sha256-MyreuGz4EY3DZz7Wu55ZzorEuKRXqlyoq5r0XArr31E=";
@@ -121,7 +121,7 @@ in
   };
 
   # Piper's pt_BR "faber" voice, medium quality: lighter and faster, and
-  # flatter (services.grog.voice.ttsEngine = "piper").
+  # flatter (services.sudox.voice.ttsEngine = "piper").
   faber = piperVoice {
     rev = "375a0fe641dea077c2a47b4e9a056d6da521eed3";
     dir = "pt/pt_BR/faber/medium";
@@ -130,8 +130,8 @@ in
     configHash = "sha256-fmlN4ZWuP8Nt1zLEResE+0m2SYVIk8tVBrl48NUKHW8=";
   };
 
-  # Another one, "jeff" (trained on CC0 data): it asks grog the module test's
-  # question (body/tests/module.nix), as someone other than grog.
+  # Another one, "jeff" (trained on CC0 data): it asks sudox the module test's
+  # question (body/tests/module.nix), as someone other than sudox.
   jeff = piperVoice {
     rev = "c10ece1aade47bb51c153c893d14e5bf8e5b7117";
     dir = "pt/pt_BR/jeff/medium";

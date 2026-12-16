@@ -1,4 +1,4 @@
-// grog's face: Lid, a ring with a pupil and soft, arched lids, on its block
+// sudox's face: Lid, a ring with a pupil and soft, arched lids, on its block
 // of color. Each of its states is a pose of the same parts (skin.css); this
 // draws it once, makes it do what it does in each state, and plays what goes
 // on the way from one to the next (view.js says which). Only transform and
@@ -46,7 +46,7 @@ const BLINK = [
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
 
-/** grog's face, drawn in `slot`, set to a state at a time. */
+/** sudox's face, drawn in `slot`, set to a state at a time. */
 export class Face {
   constructor(slot) {
     slot.innerHTML = SVG;
@@ -55,7 +55,7 @@ export class Face {
     this.timers = [];
     this.state = null;
     this.icon = null;
-    // How far it looks to the right, at who talks to grog (px).
+    // How far it looks to the right, at who talks to sudox (px).
     this.look = 0;
     // Until when a reaction plays (performance.now()): no blinks meanwhile.
     this.busy = 0;
@@ -64,7 +64,7 @@ export class Face {
 
   /**
    * Goes to `state` (view.js's face()), its pupil turned into `icon` if any,
-   * looking `look` px to the right (at who talks to grog), with what plays
+   * looking `look` px to the right (at who talks to sudox), with what plays
    * on the way. The pupil and an icon swap behind a blink.
    */
   set(state, icon = null, look = 0) {
@@ -95,7 +95,7 @@ export class Face {
     if (!this.quiet && (this.state === "idle" || this.state === "sleepy")) MOVES.clock(this);
   }
 
-  /** Touched: a quick squash, before grog does what that asks. */
+  /** Touched: a quick squash, before sudox does what that asks. */
   poke() {
     MOVES.poke(this);
   }
@@ -208,7 +208,7 @@ const GAZE = {
   offline: [0, 8],
 };
 
-/** What it does in `state`, besides its pose: it looks where it does, and at who talks to grog. */
+/** What it does in `state`, besides its pose: it looks where it does, and at who talks to sudox. */
 function act(face, state) {
   const [x, y] = GAZE[state] ?? [0, 0];
   face.gaze(x + face.look, y);

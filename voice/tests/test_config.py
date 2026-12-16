@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from grog_voice import config
+from sudox_voice import config
 
 PARAKEET_INT8 = ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
 
@@ -42,7 +42,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_defaults_need_the_models(self):
         settings = config.load(None)
-        self.assertEqual("http://127.0.0.1:8484", settings["grogUrl"])
+        self.assertEqual("http://127.0.0.1:8484", settings["sudoxUrl"])
         self.assertEqual(2, settings["stt"]["threads"])
         self.assertEqual(300, settings["partialMs"])
         self.assertEqual(4, settings["musicUtteranceSeconds"])
@@ -134,7 +134,7 @@ class ConfigTest(unittest.TestCase):
                     {
                         "stt": {"model": self.model, "threads": True, "beam": 2},
                         "tts": {"engine": "piper", "voice": os.path.join(self.dir.name, "missing.onnx")},
-                        "grogUrl": "localhost:8484",
+                        "sudoxUrl": "localhost:8484",
                         "speculateMs": 0,
                         "endSilenceMs": "600",
                         "partialMs": -1,
@@ -147,7 +147,7 @@ class ConfigTest(unittest.TestCase):
             [
                 "unknown setting: stt.beam",
                 "unknown setting: hotword",
-                'grogUrl: expected a URL, like "http://127.0.0.1:8484", got "localhost:8484"',
+                'sudoxUrl: expected a URL, like "http://127.0.0.1:8484", got "localhost:8484"',
                 "stt.threads: expected a positive integer, got true",
                 f"tts.voice: expected a Piper voice (.onnx, with its .onnx.json next to it), "
                 f"got {json.dumps(os.path.join(self.dir.name, 'missing.onnx'))}",
@@ -330,9 +330,9 @@ class ConfigTest(unittest.TestCase):
             )
             return config.problems(settings)
 
-        for ok in [None, False, "Grog", ["Grog", "Ei Grog"]]:
+        for ok in [None, False, "Sudox", ["Sudox", "Ei Sudox"]]:
             self.assertEqual([], problems(ok), ok)
-        for bad in [True, "", " ", [], ["Grog", ""], 3]:
+        for bad in [True, "", " ", [], ["Sudox", ""], 3]:
             self.assertEqual(
                 [f"wakeWord: expected a phrase, a list of phrases, false or null, got {json.dumps(bad)}"],
                 problems(bad),

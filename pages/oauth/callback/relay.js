@@ -1,5 +1,5 @@
-// grog's OAuth relay: an authorization server sends the browser here with a
-// code; the state says where grog is on the home network
+// sudox's OAuth relay: an authorization server sends the browser here with a
+// code; the state says where sudox is on the home network
 // (<address>~<random>), and the page sends the browser on to it, the query
 // untouched. It only goes to private addresses. The logic is pure and
 // exported, for the tests; the page's part is at the end.
@@ -94,15 +94,15 @@ export function isPrivate(address) {
 }
 
 // Where to send the browser for the query `search` (location.search):
-// {url, address} on grog's page, or {url: null, reason} saying why not.
+// {url, address} on sudox's page, or {url: null, reason} saying why not.
 export function target(search) {
   const query = typeof search === "string" ? search.replace(/^\?/, "") : "";
   const refuse = (reason) => ({ url: null, address: null, reason });
   const state = new URLSearchParams(query).get("state");
-  if (!state) return refuse("There's no state in this address: it didn't come from grog.");
+  if (!state) return refuse("There's no state in this address: it didn't come from sudox.");
   const address = addressOf(state);
-  if (address === null) return refuse("The state in this address isn't one grog makes.");
-  if (!isPrivate(address)) return refuse(`${address} isn't on a home network: this page only sends you to grog there.`);
+  if (address === null) return refuse("The state in this address isn't one sudox makes.");
+  if (!isPrivate(address)) return refuse(`${address} isn't on a home network: this page only sends you to sudox there.`);
   return { url: `http://${address}/c/callback?${query}`, address, reason: null };
 }
 
@@ -140,7 +140,7 @@ function start(document, location) {
   const wrong = problem(location.search);
   if (wrong) show(document, "problem", `The sign-in said: ${wrong}`);
   if (url) {
-    show(document, "status", `Taking you back to grog at ${address}…`);
+    show(document, "status", `Taking you back to sudox at ${address}…`);
     location.replace(url);
   } else {
     show(document, "status", reason);

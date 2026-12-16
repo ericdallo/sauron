@@ -1,9 +1,9 @@
-/* grog's skin: a block of color by what grog does (body[data-mode], see
+/* sudox's skin: a block of color by what sudox does (body[data-mode], see
    view.js), with its face, its name and what it's up to, and the rest next to
    it; dark at night (body.night). Flat: solid colors, no shadows nor
    gradients. Whatever moves animates
    transform and opacity only, and only while something happens: each frame
-   costs CPU, and grog-voice needs it. Colors change at once, never through a
+   costs CPU, and sudox-voice needs it. Colors change at once, never through a
    transition (a repaint per frame). Sizes in vmin: it fills any screen. On a
    small one (a 7" one, 800x480), the smallest text and buttons keep to a
    least size, in px (--tiny, --small, --finger). */
@@ -47,7 +47,7 @@
   --finger: 44px;
 }
 
-/* What grog does, by color (--mode): red when it went wrong just now, which
+/* What sudox does, by color (--mode): red when it went wrong just now, which
    passes, amber when someone needs to do something. On the ground (--tint),
    the same color, but lighter when it's too dark to show there. */
 body {
@@ -131,7 +131,7 @@ body[data-mode="offline"] { --mode: #57606f; --on: #a4b0be; }
 }
 
 /* Kept on and dimmed while nothing happens (.dimmed, view.js screenDim,
-   with skin.screenOff "dim"): grog as ever under a veil, which fades in
+   with skin.screenOff "dim"): sudox as ever under a veil, which fades in
    slowly and lifts at once, touches going through it. Only the screen's
    own brightness would save energy: this is for the light. */
 .dimmed::after {
@@ -266,7 +266,7 @@ ol {
   display: none;
 }
 
-/* grog's face (face.js), as big as the block lets it be, across its padding
+/* sudox's face (face.js), as big as the block lets it be, across its padding
    too: its drawing has room enough around the eye. */
 .avatar {
   position: relative;
@@ -310,7 +310,7 @@ ol {
   opacity: 0.75;
 }
 
-/* What grog says and does, and over it, when they show, its actions: its
+/* What sudox says and does, and over it, when they show, its actions: its
    face keeps showing what it's up to, next to them. */
 .content,
 .sheet {
@@ -448,7 +448,7 @@ ol {
   font-weight: 800;
 }
 
-/* Connecting something to grog (view.js card), in place of what was said and
+/* Connecting something to sudox (view.js card), in place of what was said and
    done: the link to its page, with its QR code, dark on white as phones read
    them best; what to do; a code, amber like what needs someone; Allow and
    Deny when it's asked, and Cancel. */
@@ -496,7 +496,7 @@ ol {
   opacity: 0.75;
 }
 
-/* What's asked at grog, to allow or not, or why a link is to be opened. */
+/* What's asked at sudox, to allow or not, or why a link is to be opened. */
 .card .question {
   margin-bottom: 1.6vmin;
   font: 700 4.6vmin/1.2 var(--text);
@@ -644,7 +644,7 @@ ol {
   margin-top: 3vmin;
 }
 
-/* What was said to grog, quoted, then what it answers and does. */
+/* What was said to sudox, quoted, then what it answers and does. */
 .said {
   color: var(--muted);
   font-size: 2.6vmin;
@@ -659,7 +659,7 @@ ol {
   content: "”";
 }
 
-/* What's being said to grog, as it comes: as big as an answer. */
+/* What's being said to sudox, as it comes: as big as an answer. */
 .said.live {
   color: var(--ink);
   font-size: 3.2vmin;
@@ -668,7 +668,7 @@ ol {
 }
 
 /* Each new word fades in after the one before (--i, from skin.js). It moves
-   while someone talks, when grog-voice needs the CPU most: captions are
+   while someone talks, when sudox-voice needs the CPU most: captions are
    opt-in, and the words are small. */
 .said .word {
   display: inline-block;
@@ -802,7 +802,7 @@ ol {
   color: var(--red);
 }
 
-/* What grog's player plays (view.js nowPlaying), under the rest, in place
+/* What sudox's player plays (view.js nowPlaying), under the rest, in place
    of the steps of the last turn (body.music): choosing what plays, the song
    and its time, and its buttons, big enough for a finger. Out of the way of
    a card, under the sheets. Nothing in it moves but its progress line (by
@@ -1192,7 +1192,7 @@ ol {
   display: none;
 }
 
-/* What can be connected to grog, and what is, under a title of their own. */
+/* What can be connected to sudox, and what is, under a title of their own. */
 .items .group-title {
   margin: 0 0 -1.6vmin;
   color: var(--muted);
@@ -1315,7 +1315,7 @@ ol {
   text-align: right;
 }
 
-/* Waiting for grog to play what was chosen. */
+/* Waiting for sudox to play what was chosen. */
 .item .row.busy {
   opacity: 0.5;
 }
@@ -1349,7 +1349,7 @@ ol {
   font-weight: 600;
 }
 
-/* What it asked of grog on its way, or nothing to ask now (joining). */
+/* What it asked of sudox on its way, or nothing to ask now (joining). */
 .text-button.busy,
 .text-button:disabled {
   opacity: 0.5;
@@ -1523,20 +1523,20 @@ ol {
   font-size: max(2.2vmin, var(--small));
 }
 
-/* Which version of grog this is, at the bottom. */
+/* Which version of sudox this is, at the bottom. */
 .sheet-version {
   margin-top: auto;
   color: var(--muted);
   font: 400 max(1.9vmin, var(--tiny)) var(--mono);
 }
 
-/* grog's face (face.js): Lid, drawn in the block's ink (--on) on its color
+/* sudox's face (face.js): Lid, drawn in the block's ink (--on) on its color
    (--accent). Each state (data-state) is a pose of the same parts, through
    custom properties (--lid, --pupil...): from one state to the next, each part
    makes its own transition, so faces change smoothly. face.js sets where it
    looks (--gx, --gy), its bounce while it speaks (--talk), and how much it
-   relaxes (--relax) and peeks (--peek). Still while someone talks to grog,
-   but for its pose: grog-voice transcribes what they said so far over and
+   relaxes (--relax) and peeks (--peek). Still while someone talks to sudox,
+   but for its pose: sudox-voice transcribes what they said so far over and
    over then, and needs the CPU. */
 .face {
   display: block;

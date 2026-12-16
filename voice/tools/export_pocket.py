@@ -1,4 +1,4 @@
-"""Exports Pocket TTS (Kyutai, CC-BY-4.0) to what grog-voice runs on OpenVINO
+"""Exports Pocket TTS (Kyutai, CC-BY-4.0) to what sudox-voice runs on OpenVINO
 (speech.Pocket), without torch, and voices cloned from recordings for it.
 
   python export_pocket.py model CONFIG.yaml LANGUAGE OUT_DIR
@@ -14,7 +14,7 @@ writes to OUT_DIR:
                      [1, 1920 N] at 24 kHz, state_out [S]
   tokenizer.model    the model's SentencePiece tokenizer
   pocket.json        how to run them: sampling, end of speech, text, and the
-                     language it reads (LANGUAGE, like "pt": grog-voice spells
+                     language it reads (LANGUAGE, like "pt": sudox-voice spells
                      out Portuguese numbers)
   README.md          where it all comes from, and its license
 
@@ -207,7 +207,7 @@ def voice_cache(model, state):
 
 # What a voice says to set its gain by.
 SAMPLE = (
-    "Oi, eu sou o Grog. Posso ver a previsão do tempo, tocar uma música ou responder suas perguntas. "
+    "Oi, eu sou o Sudox. Posso ver a previsão do tempo, tocar uma música ou responder suas perguntas. "
     "Amanhã deve fazer vinte e oito graus em São Paulo, com chance de chuva no fim da tarde."
 )
 
@@ -235,11 +235,11 @@ def readme(config, language):
         )
         if path
     ]
-    return f"""# Pocket TTS ({language}) for grog-voice
+    return f"""# Pocket TTS ({language}) for sudox-voice
 
 [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), by Kyutai, as
-[grog-voice](https://github.com/ericdallo/grog) runs it on OpenVINO, without
-torch: converted to ONNX by grog's `voice/tools/export_pocket.py` (its FlowLM a
+[sudox-voice](https://github.com/ericdallo/sudox) runs it on OpenVINO, without
+torch: converted to ONNX by sudox's `voice/tools/export_pocket.py` (its FlowLM a
 step at a time, with its KV cache, and Mimi's decoder streaming), from:
 
 {chr(10).join(f"- `{path}`" for path in sources)}

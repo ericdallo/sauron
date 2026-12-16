@@ -1,8 +1,8 @@
-# grog's packages, built with `pkgs`: the flake's packages and overlay, and
+# sudox's packages, built with `pkgs`: the flake's packages and overlay, and
 # the NixOS module's defaults.
 pkgs: {
-  grog = pkgs.callPackage ./grog.nix { };
-  grog-voice = pkgs.callPackage ./grog-voice.nix { };
-  grog-music = pkgs.callPackage ./grog-music.nix { };
-  grog-skin = pkgs.callPackage ./grog-skin.nix { };
+  sudox = pkgs.callPackage ./sudox.nix { };
+  sudox-voice = pkgs.callPackage ./sudox-voice.nix { };
+  sudox-music = pkgs.callPackage ./sudox-music.nix { };
+  sudox-skin = pkgs.callPackage ./sudox-skin.nix { };
 }

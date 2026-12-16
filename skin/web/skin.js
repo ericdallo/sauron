@@ -1,6 +1,6 @@
-// grog's skin: watches what grog is up to (GET /v1/events, server-sent
+// sudox's skin: watches what sudox is up to (GET /v1/events, server-sent
 // events, each with the whole state) and shows it. What to show comes from
-// view.js; this only draws it, and asks grog what someone touched: its face
+// view.js; this only draws it, and asks sudox what someone touched: its face
 // (to talk to it, or stop it), its actions (POST /v1/actions/<name>, its
 // speakers too), and its music (POST /v1/music, and what to play from GET
 // /v1/music/library). With ?kiosk (the fullscreen window), there's no
@@ -48,7 +48,7 @@ import {
   wordChanges,
 } from "./view.js";
 
-// The event types grog sends: see brain/src/grog/events.clj.
+// The event types sudox sends: see brain/src/sudox/events.clj.
 const EVENTS = ["snapshot", "voice", "turn", "tool", "tool-detail", "text", "done", "failed", "status"].concat([
   "usage",
   "restarting",
@@ -71,7 +71,7 @@ const TOUCHED_MS = 1_000;
 const DRIFT_MS = 5 * 60_000;
 // Untouched this long, the actions close.
 const SHEET_MS = 20_000;
-// How long what went wrong asking grog shows.
+// How long what went wrong asking sudox shows.
 const SHEET_ERROR_MS = 5_000;
 
 const $ = (id) => document.getElementById(id);
@@ -90,22 +90,22 @@ const els = Object.fromEntries(
     .concat(["wifi-sheet", "close-wifi", "wifi-note", "wifi-items", "wifi-error"])
     .map((id) => [id, $(id)]),
 );
-// grog's face, in its block.
+// sudox's face, in its block.
 const eye = new Face(els.avatar);
 
 let state = null;
-// The turns before the last, as grog last sent them: not with every event.
+// The turns before the last, as sudox last sent them: not with every event.
 let history = [];
 // Whether the chat keeps to its end, as what's new comes, and when someone
 // last touched it.
 let following = true;
 let touchedAt = 0;
 let offline = true;
-// Lost grog since the page loaded: once back, reload.
+// Lost sudox since the page loaded: once back, reload.
 let lost = false;
-// grog's clock minus ours: times in the state are grog's.
+// sudox's clock minus ours: times in the state are sudox's.
 let skew = 0;
-// Formats for grog's time zone, made again only when it changes.
+// Formats for sudox's time zone, made again only when it changes.
 let formats = { timezone: undefined, ...timeFormats(undefined) };
 // Draws the time of the turn under way, finer, while there's one.
 let fine = null;
@@ -117,36 +117,36 @@ const drawn = {};
 let sheetOpen = false;
 let armed = null;
 const timers = {};
-// The music sheet: whether it shows, what grog answered for it (null while
+// The music sheet: whether it shows, what sudox answered for it (null while
 // it's on its way), and how many times it was asked, the last answer
 // winning.
 let musicOpen = false;
 let library = null;
 let libraryAsks = 0;
-// The speakers sheet: whether it shows, what grog last answered for it
+// The speakers sheet: whether it shows, what sudox last answered for it
 // (null while it's on its way), and how many times it was asked, the last
 // answer winning.
 let speakersOpen = false;
 let speakers = null;
 let speakersAsks = 0;
-// The Wi-Fi sheet: whether it shows, what grog last answered for it (null
+// The Wi-Fi sheet: whether it shows, what sudox last answered for it (null
 // while it's on its way), how many times it was asked, the last answer
 // winning, the password being typed for a network (view.js typed()),
-// which only ever goes to grog, when joining, and the network it joins
+// which only ever goes to sudox, when joining, and the network it joins
 // without one (saved, or open), if any.
 let wifiOpen = false;
 let wifi = null;
 let wifiAsks = 0;
 let form = null;
 let joining = null;
-// When someone last touched the screen (grog's clock), and whether the
+// When someone last touched the screen (sudox's clock), and whether the
 // kiosk was last told to have it on: null before it was told anything.
 let touchedScreenAt = 0;
 let screenTold = null;
 
 const now = () => Date.now() + skew;
 
-/** The formats for grog's time zone (view.js timeFormats). */
+/** The formats for sudox's time zone (view.js timeFormats). */
 function zoned() {
   const timezone = state?.timezone;
   if (formats.timezone !== timezone) formats = { timezone, ...timeFormats(timezone) };
@@ -181,7 +181,7 @@ function once(key, data, draw) {
 }
 
 /**
- * What grog does, by its color and its words, and its face, by day or by
+ * What sudox does, by its color and its words, and its face, by day or by
  * night, with what touching it does.
  */
 function drawMode(t) {
@@ -208,7 +208,7 @@ function drawBrand(t) {
   setText(els.account, state ? account(state) : "");
   setText(els.clock, format("clock", t));
   setText(els.date, format("date", t));
-  // On the hour, grog looks at the clock.
+  // On the hour, sudox looks at the clock.
   const hour = format("hour", t);
   if (hourShown !== null && hour !== hourShown) eye.lookAtClock();
   hourShown = hour;
@@ -236,7 +236,7 @@ function drawWords(e, text) {
   }
 }
 
-/** A tool grog uses, or used: what with, once known. */
+/** A tool sudox uses, or used: what with, once known. */
 function toolRow(item) {
   const row = el("div", `tool${item.running ? " running" : ""}`);
   row.innerHTML = icon(item.icon);
@@ -291,7 +291,7 @@ function drawTurn(li, turn, quiet) {
 /**
  * What was said and done, a turn per item: only those that changed are
  * drawn again, and those already there stay in the page (moving one would
- * play its animations again). What grog-voice heard becomes the turn it's
+ * play its animations again). What sudox-voice heard becomes the turn it's
  * for. It keeps to its end, unless someone scrolled back.
  */
 function drawChat(t) {
@@ -345,7 +345,7 @@ function showQr(img, src) {
 }
 
 /**
- * Connecting something to grog (view.js card): the link to its page and its
+ * Connecting something to sudox (view.js card): the link to its page and its
  * QR code, what to do now, a code when there's one, Allow and Deny when it's
  * asked, Cancel; in place of what was said and done, while it shows.
  */
@@ -383,7 +383,7 @@ function drawCard(t) {
   });
 }
 
-/** How an update goes, under the time; while grog restarts into it, its block says so. */
+/** How an update goes, under the time; while sudox restarts into it, its block says so. */
 function drawNotice(t) {
   once("notice", offline ? null : updateNotice(state, t), (n) => {
     els.notice.hidden = !n;
@@ -537,7 +537,7 @@ function drawSheet() {
 }
 
 /**
- * What grog's player plays (view.js nowPlaying), in a bar under the rest,
+ * What sudox's player plays (view.js nowPlaying), in a bar under the rest,
  * in place of the steps of the last turn: the song, its time, and its
  * buttons. Its time changes once a second while it plays, and nothing else
  * moves.
@@ -644,7 +644,7 @@ function drawProgress(progress, playing) {
   if (els["player-progress"].style.transform !== transform) els["player-progress"].style.transform = transform;
 }
 
-/** What to play (view.js musicSheet), when it shows: grog's player has to be there. */
+/** What to play (view.js musicSheet), when it shows: sudox's player has to be there. */
 function drawMusic() {
   if (musicOpen && (offline || !state?.music)) shutMusic();
   els["music-sheet"].classList.toggle("open", musicOpen);
@@ -656,7 +656,7 @@ function drawMusic() {
   });
 }
 
-/** Which speakers the music and grog's voice play on (view.js speakersSheet), when it shows. */
+/** Which speakers the music and sudox's voice play on (view.js speakersSheet), when it shows. */
 function drawSpeakers() {
   if (speakersOpen && offline) shutSpeakers();
   els["speakers-sheet"].classList.toggle("open", speakersOpen);
@@ -750,7 +750,7 @@ function drawWifi() {
 
 /**
  * Tells the kiosk (the fullscreen window, kiosk.js) whether the screen is to
- * be on (view.js screenOn), when that changes, once grog said how long it
+ * be on (view.js screenOn), when that changes, once sudox said how long it
  * stays on, and goes dark or dims while it's kept on at rest (view.js
  * screenDark, screenDim). Elsewhere, in a browser, nothing.
  */
@@ -792,7 +792,7 @@ function draw() {
 }
 
 /**
- * Asks grog for `action` (see view.js request): its answer, or null after
+ * Asks sudox for `action` (see view.js request): its answer, or null after
  * showing what went wrong (`failed`, in the actions by default).
  */
 async function ask(action, step = null, failed = showError) {
@@ -804,7 +804,7 @@ async function ask(action, step = null, failed = showError) {
       body: JSON.stringify(body),
     });
     const answer = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw new Error(answer.error ?? `grog answered ${resp.status}`);
+    if (!resp.ok) throw new Error(answer.error ?? `sudox answered ${resp.status}`);
     return answer;
   } catch (e) {
     failed(e.message);
@@ -812,7 +812,7 @@ async function ask(action, step = null, failed = showError) {
   }
 }
 
-/** What went wrong asking grog from the card, for a moment. */
+/** What went wrong asking sudox from the card, for a moment. */
 function showCardError(message) {
   setText(els["card-asked"], message);
   later("card-asked", SHEET_ERROR_MS, () => setText(els["card-asked"], ""));
@@ -840,7 +840,7 @@ function openSheet() {
   sheetOpen = true;
   armed = null;
   touched();
-  // How loud it is now: grog only knows once it asked.
+  // How loud it is now: sudox only knows once it asked.
   if (state?.actions?.includes("volume")) ask("volume");
   draw();
 }
@@ -867,7 +867,7 @@ function arm(action) {
   draw();
 }
 
-/** What went wrong asking grog from the music's bar, there, red, for a moment. */
+/** What went wrong asking sudox from the music's bar, there, red, for a moment. */
 function showPlayerError(message) {
   setText(els["player-error"], message);
   els.player.classList.add("failed");
@@ -882,13 +882,13 @@ function showMusicError(message) {
   later("music-error", SHEET_ERROR_MS, () => setText(els["music-error"], ""));
 }
 
-/** What grog answers for the user's playlists: {items}, or {error, connect}. */
+/** What sudox answers for the user's playlists: {items}, or {error, connect}. */
 async function askLibrary() {
   try {
     const resp = await fetch("/v1/music/library?kind=playlists");
     const answer = await resp.json().catch(() => ({}));
     if (resp.ok) return answer;
-    return { error: answer.error ?? `grog answered ${resp.status}`, connect: answer.connect };
+    return { error: answer.error ?? `sudox answered ${resp.status}`, connect: answer.connect };
   } catch (e) {
     return { error: e.message };
   }
@@ -945,9 +945,9 @@ function touchedSpeakers() {
 }
 
 /**
- * Asks grog for `action` (speakers, or picking one: see view.js request),
+ * Asks sudox for `action` (speakers, or picking one: see view.js request),
  * which answers which speakers there are: the sheet shows them, or why
- * grog couldn't say.
+ * sudox couldn't say.
  */
 async function askSpeakers(action) {
   const asked = ++speakersAsks;
@@ -982,7 +982,7 @@ function closeSpeakers() {
   draw();
 }
 
-/** Picks a speaker: the sheet stays, showing it picked once grog did. */
+/** Picks a speaker: the sheet stays, showing it picked once sudox did. */
 async function chooseSpeaker(button) {
   touchedSpeakers();
   button.classList.add("busy");
@@ -1001,8 +1001,8 @@ function touchedWifi() {
 }
 
 /**
- * Asks grog of its Wi-Fi (`req`, see view.js request and joinRequest):
- * which networks there are, the sheet shows them, or why grog couldn't
+ * Asks sudox of its Wi-Fi (`req`, see view.js request and joinRequest):
+ * which networks there are, the sheet shows them, or why sudox couldn't
  * say; null when it failed, `failed` saying why.
  */
 async function askWifi(req, failed) {
@@ -1017,7 +1017,7 @@ async function askWifi(req, failed) {
     });
     answer = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      why = answer.error ?? `grog answered ${resp.status}`;
+      why = answer.error ?? `sudox answered ${resp.status}`;
       answer = null;
     }
   } catch (e) {
@@ -1161,7 +1161,7 @@ function receive(event) {
 function connect() {
   const source = new EventSource("/v1/events");
   for (const type of EVENTS) source.addEventListener(type, receive);
-  // Back after grog restarted, a deploy say: the skin may be new too.
+  // Back after sudox restarted, a deploy say: the skin may be new too.
   source.onopen = () => {
     if (lost) location.reload();
   };
@@ -1211,7 +1211,7 @@ new ResizeObserver(() => {
 }).observe(els.chat);
 els["chat-end"].innerHTML = icon("down");
 els["chat-end"].addEventListener("click", follow);
-// Touching grog's face talks to it, or stops it.
+// Touching sudox's face talks to it, or stops it.
 els.avatar.addEventListener("click", () => {
   const touch = tap(state, now(), offline);
   if (!touch) return;
@@ -1254,7 +1254,7 @@ els["music-items"].addEventListener("click", (e) => {
   const button = e.target.closest("button[data-action]");
   if (button) chooseMusic(button);
 });
-// The speakers: which the music and grog's voice play on.
+// The speakers: which the music and sudox's voice play on.
 els["close-speakers"].innerHTML = icon("close");
 els["close-speakers"].addEventListener("click", closeSpeakers);
 els["speakers-sheet"].addEventListener("scroll", () => speakersOpen && touchedSpeakers(), { passive: true });
