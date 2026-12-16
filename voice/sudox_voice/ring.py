@@ -7,7 +7,7 @@ At rest the ring is off. While someone talks to sudox, or it waits for them
 (called, or asking), it points at them, as the XVF3800 knows where speech
 comes from, and dimmer while it may hear more from them after an answer
 (following); while sudox thinks it spins, while it speaks it stays lit green,
-in the skin's colors (skin/web/skin.css); it breathes amber while it says
+in the skin's colors (skins/station/station.css); it breathes amber while it says
 a timer going off; red a moment when something went wrong, dim red while
 sudox's mic is off, amber without a mic. While someone talks to sudox, it
 also says where they are, for sudox's face to look at them. sudox's

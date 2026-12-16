@@ -4,7 +4,7 @@ What sudox runs on, all in Nix: how it's built, a NixOS module to run it on
 any machine, and sudonix, a PC set up just for it.
 
 ```
-packages/        how sudox, sudox-voice, sudox-music and sudox-skin are built, and the speech models
+packages/        how sudox, sudox-voice, sudox-music and sudox-skins are built, and the speech models
 modules/sudox.nix services.sudox, for any NixOS machine
 modules/computer.nix  services.sudox.computer, for a computer sudox acts on
 sudonix/         sudonix
@@ -15,13 +15,13 @@ tests/           VM tests (make check-vm)
 ## sudonix
 
 A PC that only runs sudox: NixOS with a GNOME desktop where `sudox` is logged
-in at boot, its voice listening and its skin fullscreen. It answers SSH as
+in at boot, its voice listening and its station skin fullscreen. It answers SSH as
 `sudonix.local`, and every sudonix is the same ([`sudonix/`](sudonix)):
 
 - It never sleeps, and the power button shuts it down cleanly.
 - Its screen goes off once nothing happened for 10 minutes, and back on
   when sudox is talked to or the screen touched
-  ([its screen](../skin/README.md#its-screen)).
+  ([its screen](../skins/station/README.md#its-screen)).
 - SSH with keys only. The `sudox` user has no password and doesn't need one
   for sudo, so the screen never locks.
 - Ethernet or Wi-Fi, and Bluetooth for speakers.
@@ -276,7 +276,7 @@ default, and maybe another for sudox's voice), in GNOME's sound settings, or
 with `wpctl set-default <id>` as sudox. To pin one by name, set
 `services.sudox.voice.settings.mic` or `.speaker` in `machine.nix`. A
 screen's own speakers only play while the screen is on
-([its screen](../skin/README.md#its-screen)).
+([its screen](../skins/station/README.md#its-screen)).
 
 `sudox-voice listen`, as sudox, shows what the mic hears and how loud. From
 where you usually talk, speech should peak between -30 and -10 dBFS, and

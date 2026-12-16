@@ -68,8 +68,8 @@ import {
   VOLUME_STEP,
   wifiSheet,
   wordChanges,
-} from "../web/view.js";
-import { ICONS } from "../web/icons.js";
+} from "../shared/view.js";
+import { ICONS } from "../shared/icons.js";
 
 const NOW = 1_000_000;
 

@@ -1,6 +1,6 @@
-// sudox-skin: sudox's skin fullscreen, in a window of its own (GTK 4 and
-// WebKitGTK, which GNOME brings). Run it with `gjs -m kiosk.js [URL]`, URL
-// being sudox's (http://127.0.0.1:8484/ by default).
+// sudox-station: the station's skin fullscreen, in a window of its own (GTK 4
+// and WebKitGTK, which GNOME brings). Run it with `gjs -m kiosk.js [URL]`, URL
+// being sudox's (http://127.0.0.1:8484/ by default): it opens its station/.
 //
 // It shows nothing but sudox's page, tries again while sudox isn't up, and, as
 // GNOME starts in its overview, closes it: the skin is what the screen
@@ -26,7 +26,7 @@ Gio._promisify(Gio.Subprocess.prototype, "communicate_utf8_async");
 const GUdev = await import("gi://GUdev?version=1.0").then((m) => m.default).catch(() => null);
 
 const base = (ARGV[0] ?? "http://127.0.0.1:8484/").replace(/\/?$/, "/");
-const url = `${base}?kiosk`;
+const url = `${base}station/?kiosk`;
 const RETRY_S = 2;
 
 function later(seconds, f) {
@@ -296,7 +296,7 @@ function makeView() {
   return view;
 }
 
-const app = new Gtk.Application({ application_id: "io.github.ericdallo.sudox.Skin" });
+const app = new Gtk.Application({ application_id: "io.github.ericdallo.sudox.Station" });
 
 // Failing, so that whoever runs it (systemd, cage's service) starts it again.
 const gpu = onGpuReset(() => {
@@ -313,13 +313,13 @@ app.connect("activate", () => {
   const view = makeView();
   const window = new Gtk.ApplicationWindow({
     application: app,
-    title: "sudox-skin",
+    title: "sudox-station",
     child: view,
     default_width: 1280,
     default_height: 720,
   });
   // The page's title: sudox's name.
-  view.connect("notify::title", () => window.set_title(view.get_title() || "sudox-skin"));
+  view.connect("notify::title", () => window.set_title(view.get_title() || "sudox-station"));
 
   const keys = new Gtk.EventControllerKey();
   keys.connect("key-pressed", (_keys, keyval, _code, modifiers) => {
@@ -338,7 +338,7 @@ app.connect("activate", () => {
   });
   window.add_controller(keys);
 
-  // The page says when the screen is to be on (skin.js), and hears when a
+  // The page says when the screen is to be on (station.js), and hears when a
   // touch woke it, which goes no further.
   const screen = new Screen(() =>
     view.evaluate_javascript('dispatchEvent(new Event("screen-touched"))', -1, null, null, null, null),

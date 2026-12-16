@@ -1,6 +1,6 @@
-# skin
+# station
 
-sudox's skin: a page showing what sudox is up to, for a screen next to it.
+The station's skin: a page showing what sudox is up to, for a screen next to it.
 
 - Nearly a third of the screen takes a color, and sudox's face, for what
   it's doing: listening, hearing you, thinking, using a tool, speaking,
@@ -103,17 +103,18 @@ music's (`/v1/music`).
 
 ## Running it
 
-The [brain](../brain/README.md) serves it at `http://127.0.0.1:8484/`, from
-`skin.dir`. The page follows it through `GET /v1/events`.
+The [brain](../../brain/README.md) serves it at `http://127.0.0.1:8484/station/`
+(where `/` sends), from `skin.dir`. The page follows it through `GET
+/v1/events`.
 
-On NixOS, `services.sudox.skin.enable` also opens it fullscreen when
-`services.sudox.user` logs in, in a window of its own (`kiosk.js`, GTK and
-WebKit) that keeps the screen on while something happens ([its
-screen](#its-screen)). F11 toggles fullscreen, Ctrl+R reloads,
+On NixOS, `services.sudox.skins.station.enable` also opens it fullscreen when
+`services.sudox.user` logs in, in a window of its own (`kiosk.js`,
+`sudox-station`, GTK and WebKit) that keeps the screen on while something
+happens ([its screen](#its-screen)). F11 toggles fullscreen, Ctrl+R reloads,
 and Ctrl+Q closes it until the next login. When the GPU hangs and the
 kernel resets it (i915 says so), the window can't draw anymore: it exits,
 and its service starts it again. With
-`services.sudox.skin.user = null`, it's only served.
+`services.sudox.skins.station.user = null`, it's only served.
 
 To see it from another machine, `ssh -L 8484:127.0.0.1:8484 <server>` and
 open `http://localhost:8484/`.
@@ -151,15 +152,16 @@ window: a key, or sudox, still wakes it.
 
 ## Development
 
-Plain HTML, CSS and JS in `web/`, with no build and no dependencies.
-`view.js` decides what to show and is tested with `node --test`, `skin.js`
-draws it, and `face.js` draws sudox's face and makes it move.
+Plain HTML, CSS and JS, with no build and no dependencies. `view.js`
+(in `../shared`, with sudox's face) decides what to show and is tested with
+`node --test`, `station.js` draws it, and `face.js` draws sudox's face and
+makes it move.
 
 Sizes go by the screen (vmin), but on a small one, like a 7" one at
 800x480, the smallest text and the buttons keep to a least size in px
-(`--tiny`, `--small` and `--finger`, in `skin.css`).
+(`--tiny`, `--small` and `--finger`, in `station.css`).
 
-Point a local sudox's `skin.dir` at `skin/web` and open
+Point a local sudox's `skin.dir` at `skins` and open
 `http://localhost:8484/`. The fonts come with the Nix package; without them
 it falls back to the system's.
 

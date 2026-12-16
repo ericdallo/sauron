@@ -527,31 +527,39 @@
             (close!)
             (server/stop! srv)))))))
 
-(deftest serves-the-skin
+(deftest serves-the-skins
   (let [dir (h/temp-dir)]
-    (spit (str (fs/path dir "index.html")) "<!doctype html><title>skin</title>")
-    (spit (str (fs/path dir "skin.js")) "export const x = 1;")
-    (fs/create-dirs (fs/path dir "fonts"))
-    (spit (str (fs/path dir "fonts" "Inter.ttf")) "font")
+    (fs/create-dirs (fs/path dir "station"))
+    (spit (str (fs/path dir "station" "index.html")) "<!doctype html><title>station</title>")
+    (spit (str (fs/path dir "station" "station.js")) "export const x = 1;")
+    (fs/create-dirs (fs/path dir "shared" "fonts"))
+    (spit (str (fs/path dir "shared" "fonts" "Inter.ttf")) "font")
     (spit (str (fs/path dir ".secret.js")) "no")
     (spit (str (fs/path dir "notes.txt")) "no")
     (spit (str (fs/path dir "x.png")) "no")
     (let [srv (start-server-at "http://127.0.0.1:1" (h/temp-dir) #(assoc-in % [:skin :dir] dir))
           url (str "http://127.0.0.1:" (:port srv))
-          get* #(http-client/get (str url %) {:throw false})]
+          client (http-client/client {:follow-redirects :never})
+          get* #(http-client/get (str url %) {:throw false :client client})]
       (try
-        (testing "the page at /, under a policy keeping it to sudox"
-          (let [{:keys [status headers body]} (get* "/")]
+        (testing "/ sends to the station's page, as it was asked"
+          (is (= [302 "/station/"] ((juxt :status #(get-in % [:headers "location"])) (get* "/"))))
+          (is (= "/station/?kiosk" (get-in (get* "/?kiosk") [:headers "location"])))
+          (is (= "/station/" (get-in (get* "/?a%0d%0aX:%20y") [:headers "location"]))
+              "a query that isn't plain stays behind"))
+        (testing "a skin's page at its folder, under a policy keeping it to sudox"
+          (let [{:keys [status headers body]} (get* "/station/")]
             (is (= [200 "text/html; charset=utf-8"] [status (get headers "content-type")]))
-            (is (str/includes? body "<title>skin</title>"))
+            (is (str/includes? body "<title>station</title>"))
             (is (= "default-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
                    (get headers "content-security-policy")))))
-        (testing "and the files next to it"
-          (is (= "text/javascript; charset=utf-8" (get-in (get* "/skin.js") [:headers "content-type"])))
-          (is (= [200 "font/ttf"] ((juxt :status #(get-in % [:headers "content-type"])) (get* "/fonts/Inter.ttf")))))
+        (testing "and the files next to it, and those the skins share"
+          (is (= "text/javascript; charset=utf-8" (get-in (get* "/station/station.js") [:headers "content-type"])))
+          (is (= [200 "font/ttf"]
+                 ((juxt :status #(get-in % [:headers "content-type"])) (get* "/shared/fonts/Inter.ttf")))))
         (testing "nothing else"
-          (doseq [path ["/.secret.js" "/notes.txt" "/x.png" "/../index.html" "/fonts/../index.html" "/%2e%2e/x.js"
-                        "/fonts" "/nope.js"]]
+          (doseq [path ["/.secret.js" "/notes.txt" "/x.png" "/../index.html" "/shared/../station/index.html"
+                        "/%2e%2e/x.js" "/shared" "/shared/" "/station" "/nope.js" "//"]]
             (is (= 404 (:status (get* path))) path)))
         (finally
           (server/stop! srv))))

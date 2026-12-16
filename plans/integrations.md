@@ -749,7 +749,7 @@ sudox works but sudox may hear its name less over loud music.
 ### QR codes
 
 The skin's QR codes are made when it's built, for the pages it knows
-(`body/packages/sudox-skin.nix`, `qrencode`), and its CSP only lets it load
+(`body/packages/sudox-skins.nix`, `qrencode`), and its CSP only lets it load
 its own files. A session's link changes every time, so sudox makes the
 codes itself, as SVG at `/v1/qr`: a small QR encoder in Babashka (byte
 mode, error correction M, versions 1 to 10 hold a short link), checked

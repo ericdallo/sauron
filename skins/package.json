@@ -1,0 +1,7 @@
+{
+  "name": "sudox-skins",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "sudox's skins: what shows what sudox is up to, on a screen next to it and on a desktop. No dependencies: tests run with `node --test`."
+}

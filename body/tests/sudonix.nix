@@ -160,7 +160,7 @@ pkgs.testers.runNixOSTest {
         assert out.startswith("Nothing is playing"), out
 
     with subtest("sudox's skin fills the screen once logged in, over the overview, keeping it on"):
-        machine.wait_until_succeeds("systemctl --user -M sudox@ is-active sudox-skin.service")
+        machine.wait_until_succeeds("systemctl --user -M sudox@ is-active sudox-station.service")
         session = "su - sudox -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus gdbus call --session {}'"
         machine.wait_until_succeeds(
             session.format(
@@ -213,7 +213,7 @@ pkgs.testers.runNixOSTest {
 
         machine.succeed(screen(0))
         machine.succeed(
-            "journalctl -o cat _SYSTEMD_USER_UNIT=sudox-skin.service"
+            "journalctl -o cat _SYSTEMD_USER_UNIT=sudox-station.service"
             " | grep -qx 'Turning the screen off when nothing happens, with GNOME'"
         )
         machine.succeed(
@@ -242,7 +242,7 @@ pkgs.testers.runNixOSTest {
     with subtest("headless: sudox's skin is served, for a screen elsewhere"):
         headless.wait_for_open_port(8484)
         # Whole, first: grep -q stops reading at the first match, failing curl.
-        headless.succeed("curl -sf -o /tmp/index.html http://127.0.0.1:8484/ && grep -q skin.js /tmp/index.html")
-        headless.fail("systemctl --user -M sudox@ is-active sudox-skin.service")
+        headless.succeed("curl -sfL -o /tmp/index.html http://127.0.0.1:8484/ && grep -q station.js /tmp/index.html")
+        headless.fail("systemctl --user -M sudox@ is-active sudox-station.service")
   '';
 }

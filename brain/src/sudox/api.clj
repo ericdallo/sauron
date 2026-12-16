@@ -450,7 +450,7 @@
 
 (defn route
   "Answers `req`, with what the context `ctx` holds (sudox.assistant)."
-  [ctx {:keys [request-method uri] :as req}]
+  [ctx {:keys [request-method uri query-string] :as req}]
   (let [config @(:config ctx)
         [_ action-name] (re-matches #"/v1/actions/([a-z-]+)" uri)
         [_ integration] (re-matches #"/v1/integrations/([a-z0-9-]+)/connect" uri)
@@ -552,5 +552,5 @@
 
        :else
        (or (when (= :get request-method)
-             (skin/response (get-in config [:skin :dir]) uri))
+             (skin/response (get-in config [:skin :dir]) uri query-string))
            (json-response 404 {:error "Not found."}))))))

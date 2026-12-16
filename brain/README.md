@@ -582,15 +582,15 @@ says which one.
 | `instructions` | `null` | Added to the prompt |
 | `provider` | `"openai"` | The only one for now |
 | `maxHistoryMessages` | `20` | Messages kept per conversation |
-| `conversationTtlMinutes` | `10` | Idle time before a conversation is forgotten: sudox's last turns leave its [skin](../skin/README.md) then, once nobody talks to it |
+| `conversationTtlMinutes` | `10` | Idle time before a conversation is forgotten: sudox's last turns leave its [skins](../skins/README.md) then, once nobody talks to it |
 | `memory.learn` | `true` | Whether it also [remembers by itself](#changing-it-by-asking) what's worth it, from conversations once they go quiet: a request to the model each |
 | `server.host`, `server.port` | `"127.0.0.1"`, `8484` | |
 | `server.allowedHosts` | `["localhost", "127.0.0.1", "[::1]"]` | Names clients may reach it by (the `Host` header) |
 | `nrepl.enable`, `.host`, `.port` | `false`, `"127.0.0.1"`, `1667` | For development: any local user can run code in sudox |
 | `hands.socket` | `null` | Unix socket of its [hands](#hands) |
-| `skin.dir` | `null` | Files of its [skin](../skin/README.md), served at `/` |
-| `skin.captions` | `false` | Whether the skin shows what's said |
-| `skin.screenOffMinutes` | `10` | How long the skin's screen stays on once nothing happens: then it [turns off](../skin/README.md#its-screen), to save energy, or goes dark or dims (`skin.screenOff`). `null`: it stays on |
+| `skin.dir` | `null` | Files of its [skins](../skins/README.md), each skin's page served at its folder (`/station/`, where `/` sends) |
+| `skin.captions` | `false` | Whether the skins show what's said |
+| `skin.screenOffMinutes` | `10` | How long the station's screen stays on once nothing happens: then it [turns off](../skins/station/README.md#its-screen), to save energy, or goes dark or dims (`skin.screenOff`). `null`: it stays on |
 | `skin.screenOff` | `"auto"` | How it turns off: `"auto"`, dark (a dim clock, its signal and its own speakers kept) while sudox's voice plays through them (HDMI, DisplayPort), else off; `"dark"`; `"dim"` (sudox as ever, dimmed, its signal kept); or `"off"` |
 | `update.status` | `null` | Where the update service says how an update goes: with it and hands, sudox can [update itself](#updating) |
 | `music.socket` | `null` | Unix socket of sudox-music, the player it plays [music](#music) with. `null`: it plays nothing itself |
@@ -650,7 +650,7 @@ JSON keys are lowerCamelCase.
 | `POST /v1/music` `{"action", "query", "kind", "shuffle", "level", "change", "id"}` | Does it through what plays [music](#music), as the `music` tool takes them: `{"provider", "text"}`, `text` saying what it did. `id`, with its `kind` (`song`, `album`, `playlist` or `my-playlist`), plays exactly that, like one from the library. A 400 without a known `action`, with a bad `id`, or saying why it can't |
 | `GET /v1/music/library?kind=playlists` | The user's playlists (or `kind=liked`, their liked songs) through what plays [music](#music), with their account: `{"items": [{"kind", "id", "title", "artist", "count"}]}`. A 409 without it (`{"error", "connect": "youtube-music"}`), or without a player; a 502 when YouTube doesn't answer |
 | `POST /v1/actions/<name>` | Does it now: `listen` and `stop` (sudox-voice; both stop the [timers](#timers) going off, `stop` also pauses the music), `mic` `{"on"}`, `speakers` (`{}` tells which there are, `{"music": name}` plays the music on one, `{"voice": name}` sudox's voice, `null` back with the music: `{"speakers", "voice"}`, see [Speakers](#speakers)), `volume` (of the speaker sudox speaks on: `{"level"}`, `{"change"}`, `{"mute"}`, or `{}` to tell it), `wifi` (with hands: `{}` tells it, `{"rescan": true}` after looking again, `{"on": true}` after turning it on, `{"connect": a network's name, "password"}` after joining it: `{"radio": "on" or "off", "devices": [{"device", "state", "connection"}], "networks": [{"ssid", "signal", "security", "device", "active", "saved"}], "joined"}`, `security` being `open`, `password` or `enterprise`, see [Wi-Fi](#wi-fi)), `new-conversation` (forgets them all), `connect` `{"integration", "way"}` (opens a session, like `POST /v1/integrations/<id>/connect`), `update` (starts [updating](#updating), unless it is: `{"started"}`), `restart` (sudox, as a systemd service), `reboot` or `power-off` (the machine). Answers `{"ok": true}` or what changed, or a 400 saying why it can't here. `/v1/events` has the ones it can (`actions`) |
-| `GET /` | The skin, with `skin.dir` |
+| `GET /`, `GET /<skin>/` | With `skin.dir`, the [skins](../skins/README.md): `/` sends to `/station/` |
 | `GET /health` | `ok` |
 
 An error before the answer starts is a 502 with `{"error"}`. One in the

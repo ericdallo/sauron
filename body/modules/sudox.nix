@@ -153,8 +153,8 @@ in
       example = "alice";
       description = ''
         The user whose session has the microphone, the speaker and the
-        screen: whose user services run sudox-voice, its hands and its skin
-        (the default of `voice.user`, `hands.user` and `skin.user`).
+        screen: whose user services run sudox-voice, its hands and its skins
+        (the default of `voice.user`, `hands.user` and `skins.*.user`).
       '';
     };
 
@@ -529,32 +529,37 @@ in
       };
     };
 
-    skin = {
-      enable = lib.mkEnableOption ''
-        sudox's skin: a page showing what sudox is up to (what it hears, the
-        steps and tools of its turns, what it consumed), served at sudox's
-        address (skin/ in the repo). What's said only shows with
-        `settings.skin.captions`'';
-
+    skins = {
       package = lib.mkOption {
         type = lib.types.package;
-        default = packages.sudox-skin;
-        defaultText = lib.literalMD "sudox-skin, built from this repo (`body/packages`)";
-        description = "The sudox-skin package.";
+        default = packages.sudox-skins;
+        defaultText = lib.literalMD "sudox-skins, built from this repo (`body/packages`)";
+        description = ''
+          The sudox-skins package: the skins' pages, which sudox serves
+          (`settings.skin.dir`) once one is enabled, and their windows.
+        '';
       };
 
-      user = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = cfg.user;
-        defaultText = lib.literalExpression "config.services.sudox.user";
-        example = "alice";
-        description = ''
-          Whose graphical session shows the skin fullscreen as soon as it
-          starts (a systemd user service of theirs; on GNOME, it closes the
-          overview), turning the screen off once nothing happened for a
-          while (`settings.skin.screenOffMinutes`). null: it's only served,
-          at sudox's address.
-        '';
+      station = {
+        enable = lib.mkEnableOption ''
+          the station's skin: a page showing what sudox is up to (what it
+          hears, the steps and tools of its turns, what it consumed), for a
+          screen next to it, served at sudox's address (skins/station/ in the
+          repo). What's said only shows with `settings.skin.captions`'';
+
+        user = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = cfg.user;
+          defaultText = lib.literalExpression "config.services.sudox.user";
+          example = "alice";
+          description = ''
+            Whose graphical session shows the station's skin fullscreen as
+            soon as it starts (a systemd user service of theirs; on GNOME, it
+            closes the overview), turning the screen off once nothing happened
+            for a while (`settings.skin.screenOffMinutes`). null: it's only
+            served, at sudox's address.
+          '';
+        };
       };
     };
   };
@@ -563,8 +568,8 @@ in
     {
       assertions = [
         {
-          assertion = cfg.voice.enable || cfg.hands.enable || cfg.skin.enable || cfg.update.enable -> cfg.enable;
-          message = "services.sudox.voice, .hands, .skin and .update go with sudox: enable services.sudox.";
+          assertion = cfg.voice.enable || cfg.hands.enable || cfg.skins.station.enable || cfg.update.enable -> cfg.enable;
+          message = "services.sudox.voice, .hands, .skins and .update go with sudox: enable services.sudox.";
         }
         {
           assertion = cfg.voice.enable -> cfg.voice.user != null;
@@ -988,22 +993,22 @@ in
       };
     })
 
-    (lib.mkIf cfg.skin.enable {
-      services.sudox.settings.skin.dir = lib.mkDefault "${cfg.skin.package}/share/sudox-skin/web";
+    (lib.mkIf cfg.skins.station.enable {
+      services.sudox.settings.skin.dir = lib.mkDefault "${cfg.skins.package}/share/sudox-skins";
     })
 
-    (lib.mkIf (cfg.skin.enable && cfg.skin.user != null) {
-      environment.systemPackages = [ cfg.skin.package ];
+    (lib.mkIf (cfg.skins.station.enable && cfg.skins.station.user != null) {
+      environment.systemPackages = [ cfg.skins.package ];
 
       # As soon as the user's graphical session starts.
-      systemd.user.services.sudox-skin = {
-        description = "sudox's skin, fullscreen";
+      systemd.user.services.sudox-station = {
+        description = "sudox's station skin, fullscreen";
         wantedBy = [ "graphical-session.target" ];
         partOf = [ "graphical-session.target" ];
         after = [ "graphical-session.target" ];
-        unitConfig.ConditionUser = cfg.skin.user;
+        unitConfig.ConditionUser = cfg.skins.station.user;
         serviceConfig = {
-          ExecStart = "${lib.getExe cfg.skin.package} ${sudoxUrl}";
+          ExecStart = "${cfg.skins.package}/bin/sudox-station ${sudoxUrl}";
           # Closed on purpose (Ctrl+Q), it stays closed until the next login.
           Restart = "on-failure";
           RestartSec = 2;

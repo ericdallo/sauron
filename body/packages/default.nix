@@ -4,5 +4,5 @@ pkgs: {
   sudox = pkgs.callPackage ./sudox.nix { };
   sudox-voice = pkgs.callPackage ./sudox-voice.nix { };
   sudox-music = pkgs.callPackage ./sudox-music.nix { };
-  sudox-skin = pkgs.callPackage ./sudox-skin.nix { };
+  sudox-skins = pkgs.callPackage ./sudox-skins.nix { };
 }

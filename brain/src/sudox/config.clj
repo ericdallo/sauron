@@ -42,11 +42,12 @@
    ;; The unix socket of sudox's hands (`sudox hands`), which run what its tools
    ;; do on the machine: the volume, a shell... nil: it doesn't touch it.
    :hands {:socket nil}
-   ;; sudox's skin, a page showing what it's up to (skin/ in the repo), served
-   ;; at /: the directory with its files (nil: none). Captions: whether it
-   ;; also shows what's said, questions and answers, to anyone who can reach
-   ;; sudox. Screen off minutes: how long its screen (the skin's fullscreen
-   ;; window) stays on once nothing happens, to save energy (nil: for good).
+   ;; sudox's skins, pages showing what it's up to (skins/ in the repo): the
+   ;; directory with their files (nil: none), each skin's at /<its folder>/,
+   ;; / sending to the station's. Captions: whether they also show what's
+   ;; said, questions and answers, to anyone who can reach sudox. Screen off
+   ;; minutes: how long the station's screen (its skin's fullscreen window)
+   ;; stays on once nothing happens, to save energy (nil: for good).
    ;; Screen off: how it goes off then, as its own speakers (HDMI,
    ;; DisplayPort) go quiet without a signal: "auto", dark (a dim clock,
    ;; the signal kept) while sudox speaks through them, else off; "dark";

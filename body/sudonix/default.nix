@@ -103,7 +103,7 @@
   # with, as does `sudox login`) or an API key in /etc/sudox/secrets.env.
   services.sudox = {
     enable = true;
-    # Its voice, hands and skin run in sudox's session.
+    # Its voice, hands and station skin run in sudox's session.
     user = "sudox";
     # Hands-free, through the default mic and speaker of sudox's session
     # (GNOME's sound settings, or wpctl). In Supertonic's voice: Pocket TTS,
@@ -123,12 +123,12 @@
     # MCP servers from npm and PyPI, installed when sudox first needs them,
     # run apart from it.
     mcp.enable = true;
-    # What it's up to, at its address, and on the desktop fullscreen, over
-    # GNOME's overview, the screen off once nothing happened for 10 minutes
+    # What it's up to, at its address (the station's skin), and on the
+    # desktop fullscreen, over GNOME's overview, the screen off once nothing happened for 10 minutes
     # (settings.skin.screenOffMinutes): Super still opens the overview, F11
     # leaves fullscreen, Ctrl+Q closes it. With what's said: sudox is the
     # only user here, and whoever is in the room hears it anyway.
-    skin.enable = true;
+    skins.station.enable = true;
     settings.skin.captions = lib.mkDefault true;
     # When asked (by voice, on its skin, or `sudox update`), to the latest
     # sudox that /etc/nixos follows.

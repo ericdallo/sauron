@@ -4,13 +4,13 @@ SERVER ?= sudox@sudonix.local
 .PHONY: test lint check check-vm build vm install-sudonix deploy login
 
 # Unit tests, no Nix needed: the brain's (Babashka), the voice's and the
-# music player's (Python, standard library only), the skin's and the relay
+# music player's (Python, standard library only), the skins' and the relay
 # page's (Node, no dependencies).
 test:
 	cd brain && bb test
 	cd voice && python3 -m unittest discover -s tests
 	cd music && python3 -m unittest discover -s tests
-	cd skin && node --test
+	cd skins && node --test
 	cd pages && node --test
 
 # clj-kondo, ruff and node --check (all in `nix develop`).
@@ -18,7 +18,7 @@ lint:
 	cd brain && clj-kondo --lint src test
 	cd voice && ruff check . && ruff format --check .
 	cd music && ruff check . && ruff format --check .
-	cd skin && for f in kiosk.js web/*.js test/*.js; do node --check "$$f" || exit 1; done
+	cd skins && for f in shared/*.js station/*.js test/*.js; do node --check "$$f" || exit 1; done
 	cd pages && for f in oauth/callback/*.js test/*.js; do node --check "$$f" || exit 1; done
 
 # The package builds, which run the unit tests in the sandbox (and
@@ -26,7 +26,7 @@ lint:
 check:
 	system=$$($(NIX) eval --impure --raw --expr builtins.currentSystem) && \
 	$(NIX) build --no-link -L ".#checks.$$system.sudox" ".#checks.$$system.sudox-voice" \
-	  ".#checks.$$system.sudox-music" ".#checks.$$system.sudox-skin" ".#checks.$$system.install"
+	  ".#checks.$$system.sudox-music" ".#checks.$$system.sudox-skins" ".#checks.$$system.install"
 
 # The VM tests, one at a time (each takes 4 to 7 GB of RAM; `nix flake check`
 # runs everything at once): the NixOS module, its Wi-Fi, sudonix, and

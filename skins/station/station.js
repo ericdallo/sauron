@@ -1,4 +1,4 @@
-// sudox's skin: watches what sudox is up to (GET /v1/events, server-sent
+// The station's skin: watches what sudox is up to (GET /v1/events, server-sent
 // events, each with the whole state) and shows it. What to show comes from
 // view.js; this only draws it, and asks sudox what someone touched: its face
 // (to talk to it, or stop it), its actions (POST /v1/actions/<name>, its
@@ -7,8 +7,8 @@
 // mouse pointer. In the kiosk, it also says when the screen is to be on or
 // off (view.js screenOn).
 
-import { Face } from "./face.js";
-import { ICONS } from "./icons.js";
+import { Face } from "../shared/face.js";
+import { ICONS } from "../shared/icons.js";
 import {
   account,
   activeTurn,
@@ -46,7 +46,7 @@ import {
   weatherCard,
   wifiSheet,
   wordChanges,
-} from "./view.js";
+} from "../shared/view.js";
 
 // The event types sudox sends: see brain/src/sudox/events.clj.
 const EVENTS = ["snapshot", "voice", "turn", "tool", "tool-detail", "text", "done", "failed", "status"].concat([

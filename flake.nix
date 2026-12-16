@@ -43,7 +43,7 @@
           services.sudox.package = lib.mkDefault packages.sudox;
           services.sudox.voice.package = lib.mkDefault packages.sudox-voice;
           services.sudox.music.package = lib.mkDefault packages.sudox-music;
-          services.sudox.skin.package = lib.mkDefault packages.sudox-skin;
+          services.sudox.skins.package = lib.mkDefault packages.sudox-skins;
         };
 
       # A computer sudox acts on, once paired with it: see body/README.md.
@@ -69,7 +69,7 @@
       checks = forAllSystems (pkgs: {
         # Building the packages runs the unit tests (and shellcheck, for the
         # installer).
-        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) sudox sudox-voice sudox-music sudox-skin install;
+        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) sudox sudox-voice sudox-music sudox-skins install;
         # The NixOS module in a minimal VM, against a fake OpenAI.
         module = import ./body/tests/module.nix {
           inherit pkgs;

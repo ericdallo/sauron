@@ -95,7 +95,7 @@ pkgs.testers.runNixOSTest {
     services.sudox.hands.enable = true;
     services.sudox.music.enable = true;
     # Served only: no one's desktop shows it.
-    services.sudox.skin = {
+    services.sudox.skins.station = {
       enable = true;
       user = null;
     };
@@ -350,10 +350,10 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds("systemctl --user -M sudox@ is-active sudox-voice.service")
         machine.wait_until_succeeds("journalctl -o cat _SYSTEMD_USER_UNIT=sudox-voice.service | grep -qx 'INFO listening'")
 
-    with subtest("its skin is served at its address, and nothing else"):
-        page = machine.succeed("curl -sf http://127.0.0.1:8484/")
-        assert "skin.js" in page, page
-        machine.succeed("curl -sf -o /dev/null http://127.0.0.1:8484/fonts/Inter.ttf")
+    with subtest("its skins are served at its address, and nothing else"):
+        page = machine.succeed("curl -sfL http://127.0.0.1:8484/")
+        assert "station.js" in page, page
+        machine.succeed("curl -sf -o /dev/null http://127.0.0.1:8484/shared/fonts/Inter.ttf")
         status = machine.succeed(
             "curl -s --path-as-is -o /dev/null -w '%{http_code}' http://127.0.0.1:8484/../../etc/passwd"
         )

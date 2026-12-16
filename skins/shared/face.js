@@ -1,5 +1,5 @@
 // sudox's face: Lid, a ring with a pupil and soft, arched lids, on its block
-// of color. Each of its states is a pose of the same parts (skin.css); this
+// of color. Each of its states is a pose of the same parts (face.css); this
 // draws it once, makes it do what it does in each state, and plays what goes
 // on the way from one to the next (view.js says which). Only transform and
 // opacity move: at rest, short things now and then (blinks, glances); loops

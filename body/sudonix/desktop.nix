@@ -63,7 +63,7 @@
     (lib.mkIf (!config.sudonix.desktop.enable) {
       users.users.sudox.linger = true;
       # No screen to fill: the skin is only served, at sudox's address.
-      services.sudox.skin.user = null;
+      services.sudox.skins.station.user = null;
     })
   ];
 }
