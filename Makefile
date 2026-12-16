@@ -18,7 +18,7 @@ lint:
 	cd brain && clj-kondo --lint src test
 	cd voice && ruff check . && ruff format --check .
 	cd music && ruff check . && ruff format --check .
-	cd skins && for f in shared/*.js station/*.js test/*.js; do node --check "$$f" || exit 1; done
+	cd skins && for f in shared/*.js station/*.js desktop/*.js test/*.js; do node --check "$$f" || exit 1; done
 	cd pages && for f in oauth/callback/*.js test/*.js; do node --check "$$f" || exit 1; done
 
 # The package builds, which run the unit tests in the sandbox (and

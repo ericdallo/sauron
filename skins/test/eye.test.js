@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { easing, Eye, keyframes, parseTransform, sample } from "../desktop/eye.js";
+import { BLINK } from "../shared/moves.js";
+
+/** A clock whose timers run as it's moved on. */
+function clock() {
+  let t = 1000;
+  let timers = [];
+  let id = 0;
+  return {
+    now: () => t,
+    after(ms, f) {
+      timers.push({ at: t + ms, f, id: ++id });
+      return id;
+    },
+    cancel(i) {
+      timers = timers.filter((x) => x.id !== i);
+    },
+    pending: () => timers.length,
+    advance(ms) {
+      const end = t + ms;
+      for (;;) {
+        timers.sort((a, b) => a.at - b.at);
+        if (!timers.length || timers[0].at > end) break;
+        const next = timers.shift();
+        t = next.at;
+        next.f();
+      }
+      t = end;
+    },
+  };
+}
+
+/** Whether `svg`'s tags close as they open. */
+function wellFormed(svg) {
+  const open = [];
+  for (const [, close, name, self] of svg.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
+    if (self) continue;
+    if (!close) open.push(name);
+    else if (open.pop() !== name) return false;
+  }
+  return open.length === 0;
+}
+
+describe("easing", () => {
+  it("is CSS's", () => {
+    for (const name of ["linear", "ease", "ease-in", "ease-out", "ease-in-out", "cubic-bezier(0.3, 1.2, 0.5, 1)"]) {
+      assert.equal(easing(name)(0), 0, name);
+      assert.equal(easing(name)(1), 1, name);
+    }
+    assert.equal(easing("linear")(0.3), 0.3);
+    assert.ok(Math.abs(easing("ease")(0.5) - 0.8024) < 0.001);
+    assert.ok(Math.abs(easing("ease-in-out")(0.5) - 0.5) < 0.001);
+    // The face's bounce goes a little past where it goes.
+    const bounce = easing("cubic-bezier(0.3, 1.2, 0.5, 1)");
+    assert.ok([0.5, 0.6, 0.7, 0.8].some((p) => bounce(p) > 1));
+  });
+});
+
+describe("transforms and keyframes", () => {
+  it("reads moves.js's transforms", () => {
+    assert.deepEqual(parseTransform("translateY(130px)"), { tx: 0, ty: 130, sx: 1, sy: 1, r: 0 });
+    assert.deepEqual(parseTransform("translate(-7px, 3px) scale(1.07, 0.86)"), { tx: -7, ty: 3, sx: 1.07, sy: 0.86, r: 0 });
+    assert.deepEqual(parseTransform("scale(0.92)"), { tx: 0, ty: 0, sx: 0.92, sy: 0.92, r: 0 });
+    assert.deepEqual(parseTransform("rotate(-8deg)"), { tx: 0, ty: 0, sx: 1, sy: 1, r: -8 });
+  });
+
+  it("spaces out the offsets missing, as the Web Animations API does", () => {
+    assert.deepEqual(
+      keyframes(BLINK).map((k) => k.at),
+      [0, 0.45, 1],
+    );
+    const frames = [{ transform: "scale(1)" }, { transform: "scale(2)" }, { transform: "scale(3)" }, { transform: "scale(4)", offset: 0.9 }, { transform: "scale(1)" }];
+    assert.deepEqual(
+      keyframes(frames).map((k) => Number(k.at.toFixed(2))),
+      [0, 0.3, 0.6, 0.9, 1],
+    );
+  });
+
+  it("samples between keyframes", () => {
+    const kf = keyframes(BLINK);
+    assert.equal(sample(kf, 0).ty, 0);
+    assert.equal(sample(kf, 0.45).ty, 130);
+    assert.equal(sample(kf, 1).ty, 0);
+    assert.ok(Math.abs(sample(kf, 0.225).ty - 65) < 0.001);
+  });
+});
+
+describe("Eye", () => {
+  it("goes to a state's pose as face.css does, and stops moving there", () => {
+    const c = clock();
+    const eye = new Eye({ ...c, quiet: false });
+    eye.set("offline");
+    assert.ok(eye.moving(c.now()));
+    c.advance(1300);
+    const svg = eye.svg();
+    assert.ok(wellFormed(svg), svg);
+    // Its upper lid halfway, its pupil and the lid's line gone, dimmed.
+    assert.match(svg, /<g transform="translate\(0 66\)">/);
+    assert.doesNotMatch(svg, /fill-rule="evenodd"/);
+    assert.match(svg, /opacity="0.55"/);
+    assert.equal(eye.moving(c.now()), false);
+  });
+
+  it("turns the gaps of its ring while it thinks, and they fade once it's done", () => {
+    const c = clock();
+    const eye = new Eye({ ...c });
+    eye.set("thinking");
+    c.advance(1000);
+    const a = eye.svg();
+    assert.match(a, /stroke-dasharray="8 27.19"/);
+    c.advance(400);
+    const turned = (svg) => Number(/transform="rotate\(([-\d.]+)\)"\/><\/mask>/.exec(svg)[1]);
+    assert.ok(Math.abs(turned(eye.svg()) - turned(a) - 45) < 0.5, "an eighth of a turn in 400 ms");
+    assert.ok(eye.moving(c.now()));
+    eye.set("writing");
+    c.advance(150);
+    assert.match(eye.svg(), /stroke-dasharray/, "fading where they stopped");
+    c.advance(200);
+    assert.doesNotMatch(eye.svg(), /stroke-dasharray/);
+  });
+
+  it("swaps its pupil for an icon behind a blink", () => {
+    const c = clock();
+    const eye = new Eye({ ...c });
+    eye.set("thinking");
+    c.advance(1000);
+    eye.set("tool", "shell");
+    c.advance(60);
+    assert.doesNotMatch(eye.svg(), /<rect x="3" y="5"/, "not yet: its lid is coming down");
+    c.advance(200);
+    const svg = eye.svg();
+    assert.match(svg, /<rect x="3" y="5"/);
+    assert.doesNotMatch(svg, /fill-rule="evenodd"/, "and its pupil is gone at once");
+  });
+
+  it("says when it starts moving, for frames to be drawn", () => {
+    const c = clock();
+    let changes = 0;
+    const eye = new Eye({ ...c, onchange: () => changes++ });
+    const before = changes;
+    eye.set("hearing");
+    assert.ok(changes > before);
+    c.advance(1000);
+    assert.equal(eye.moving(c.now()), false);
+    const again = changes;
+    eye.blink();
+    assert.ok(changes > again);
+    assert.ok(eye.moving(c.now()));
+  });
+
+  it("stops what a state was doing when it changes", () => {
+    const c = clock();
+    const eye = new Eye({ ...c });
+    eye.set("speaking");
+    c.advance(500);
+    assert.ok(eye.timers.length > 0);
+    eye.set("idle");
+    // Speaking's bounce settles.
+    c.advance(400);
+    assert.doesNotMatch(eye.svg(), /scale\(1 0\.9/);
+    assert.equal(eye.props.talk, 0);
+  });
+
+  it("without motion, takes its pose at once, and does nothing else", () => {
+    const c = clock();
+    const eye = new Eye({ ...c, quiet: true });
+    eye.set("error");
+    assert.equal(eye.moving(c.now()), false);
+    assert.equal(c.pending(), 0);
+    assert.match(eye.svg(), /rotate\(-12 0 -66\)/);
+  });
+
+  it("is drawn in its text's color, or one given", () => {
+    const eye = new Eye({ ...clock(), quiet: true });
+    eye.set("idle");
+    assert.match(eye.svg(), /fill="currentColor" stroke="currentColor"/);
+    assert.match(eye.svg(undefined, { color: "#50fa7b" }), /^<svg [^>]*color="#50fa7b"/);
+  });
+});

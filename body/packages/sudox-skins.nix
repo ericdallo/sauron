@@ -24,6 +24,7 @@ stdenvNoCC.mkDerivation {
       ../../skins/package.json
       ../../skins/shared
       ../../skins/station
+      ../../skins/desktop
       ../../skins/test
     ];
   };
