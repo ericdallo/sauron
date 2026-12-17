@@ -4,12 +4,13 @@
 // small interface: gaze(x, y), prop(name, value) for --talk, --relax and
 // --peek, later(ms, f) and loop(min, max, f), which stop when its state
 // changes, play(selector, frames, ms, easing) and react(...) on its .blinkT
-// (the upper lid, blinking) and .fx (the whole eye), blink(ms), and state,
-// look, quiet and busy. At rest, short things now and then (blinks, glances);
+// (the upper lid, blinking) and .fx (the whole eye), and in a page its .halo
+// (a ring calling someone: the bar has none), blink(ms), and state, look,
+// quiet and busy. At rest, short things now and then (blinks, glances);
 // loops only while something happens.
 
 // How far down the upper lid goes to close the eye, whatever its pose.
-export const CLOSED = 130;
+export const CLOSED = 100;
 // When, in a 260 ms blink, the pupil is out of sight: it swaps with an icon
 // then.
 export const SWAP_MS = 125;
@@ -91,12 +92,17 @@ export function act(face, state) {
       break;
     case "deaf":
       face.loop(3500, 7000, () => glance(face, 14));
+      call(face);
+      break;
+    case "no-mic":
+    case "login":
+      call(face);
       break;
     case "thinking":
-      sway(face, 14, -13, 1500, 2600);
+      sway(face, 17, -6, 1500, 2300);
       break;
     case "still":
-      sway(face, 18, -15, 2200, 3400);
+      sway(face, 20, -8, 2000, 2900);
       break;
     case "writing":
       write(face);
@@ -108,10 +114,23 @@ export function act(face, state) {
       peeks(face);
       break;
     case "ringing":
-      face.react(".fx", JINGLE, 640);
-      face.loop(1500, 2000, () => face.react(".fx", JINGLE, 640));
+      jingle(face);
+      face.loop(1500, 2000, () => jingle(face));
       break;
   }
+}
+
+/** A timer going off: it shakes like an alarm clock, a ring going out. */
+function jingle(face) {
+  face.react(".fx", JINGLE, 640);
+  face.play(".halo", HALO, 1200);
+}
+
+/** Someone's needed: a ring goes out from the eye now and then, calling them. */
+function call(face) {
+  const ring = () => face.play(".halo", HALO, 1800);
+  face.later(400, ring);
+  face.loop(3000, 4500, ring);
 }
 
 /** Looks somewhere for a moment, `d` away, then back. */
@@ -127,7 +146,7 @@ function glance(face, d) {
   face.later(rand(700, 1700), () => face.gaze(0, 0));
 }
 
-/** Looks from one side to the other, again and again. */
+/** Searches from one side to the other, again and again: slowly, as its state makes it look (face.css). */
 function sway(face, x, y, min, max) {
   let side = 1;
   face.gaze(x, y);
@@ -154,7 +173,7 @@ function write(face) {
   face.loop(380, 560, step);
 }
 
-/** Speaking: --talk keeps changing, and the face bounces with it. */
+/** Speaking: --talk keeps changing, and the eye swells with it, its slit opening and closing. */
 function talk(face) {
   const go = () => face.prop("--talk", rand(0, 1).toFixed(2));
   go();
@@ -174,12 +193,12 @@ function peeks(face) {
 // Dozing: its lid sinks slowly, its head with it, until it catches itself.
 const SINK = [
   { transform: "translateY(0)", easing: "ease-in" },
-  { transform: "translateY(28px)", offset: 0.8, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)" },
+  { transform: "translateY(20px)", offset: 0.8, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)" },
   { transform: "translateY(0)" },
 ];
 const DIP = [
   { transform: "translateY(0)", easing: "ease-in" },
-  { transform: "translateY(7px)", offset: 0.8, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)" },
+  { transform: "translateY(3.5px)", offset: 0.8, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)" },
   { transform: "translateY(0)" },
 ];
 // Called: a quick squash and stretch.
@@ -189,21 +208,21 @@ const POP = [
   { transform: "scale(0.97, 1.06)", offset: 0.55 },
   { transform: "scale(1)" },
 ];
-// Something failed: it flinches.
+// Something failed: it flinches. Its moves are small: it sits on a tower.
 const FLINCH = [
   { transform: "translate(0, 0) scale(1, 1)" },
-  { transform: "translate(-7px, 3px) scale(1.07, 0.86)", offset: 0.18 },
-  { transform: "translate(6px, 0) scale(0.97, 1.03)", offset: 0.4 },
-  { transform: "translate(-4px, 0) scale(1, 1)", offset: 0.6 },
-  { transform: "translate(2px, 0) scale(1, 1)", offset: 0.8 },
+  { transform: "translate(-3.5px, 1.5px) scale(1.07, 0.86)", offset: 0.18 },
+  { transform: "translate(3px, 0) scale(0.97, 1.03)", offset: 0.4 },
+  { transform: "translate(-2px, 0) scale(1, 1)", offset: 0.6 },
+  { transform: "translate(1px, 0) scale(1, 1)", offset: 0.8 },
   { transform: "translate(0, 0) scale(1, 1)" },
 ];
 // It went well: a little hop.
 const HOP = [
   { transform: "translateY(0) scale(1, 1)" },
-  { transform: "translateY(3px) scale(1.05, 0.93)", offset: 0.16 },
-  { transform: "translateY(-11px) scale(0.97, 1.04)", offset: 0.46 },
-  { transform: "translateY(2px) scale(1.03, 0.97)", offset: 0.76 },
+  { transform: "translateY(1.5px) scale(1.05, 0.93)", offset: 0.16 },
+  { transform: "translateY(-5.5px) scale(0.97, 1.04)", offset: 0.46 },
+  { transform: "translateY(1px) scale(1.03, 0.97)", offset: 0.76 },
   { transform: "translateY(0) scale(1, 1)" },
 ];
 // A timer going off: it shakes like an alarm clock.
@@ -225,9 +244,14 @@ const POKE = [
 // Got it: a nod.
 const NOD = [
   { transform: "translateY(0)" },
-  { transform: "translateY(9px)", offset: 0.4 },
-  { transform: "translateY(-2px)", offset: 0.75 },
+  { transform: "translateY(4.5px)", offset: 0.4 },
+  { transform: "translateY(-1px)", offset: 0.75 },
   { transform: "translateY(0)" },
+];
+// Someone's needed: a ring goes out from the eye, fading.
+const HALO = [
+  { transform: "scale(0.84)", opacity: 0.75 },
+  { transform: "scale(1.12)", opacity: 0 },
 ];
 // Back: it tries to open its eye, gives up, then opens it (the upper lid, from
 // closed).

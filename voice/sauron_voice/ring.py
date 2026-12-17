@@ -6,10 +6,10 @@ nothing happens at all: sauron works with any mic.
 At rest the ring is off. While someone talks to sauron, or it waits for them
 (called, or asking), it points at them, as the XVF3800 knows where speech
 comes from, and dimmer while it may hear more from them after an answer
-(following); while sauron thinks it spins, while it speaks it stays lit green,
-in the skin's colors (skins/station/station.css); it breathes amber while it says
-a timer going off; red a moment when something went wrong, dim red while
-sauron's mic is off, amber without a mic. While someone talks to sauron, it
+(following); while sauron thinks it spins, while it speaks it stays lit gold,
+in the skin's colors (skins/station/station.css); it breathes bone white while
+it says a timer going off; red a moment when something went wrong, dim red
+while sauron's mic is off, bone white without a mic. While someone talks to sauron, it
 also says where they are, for sauron's face to look at them. sauron's
 mic off mutes its mics in hardware (its red LED lights), and its button
 switches sauron's mic off or on through sauron (POST /v1/actions/mic), which
@@ -67,11 +67,12 @@ MUTE_PIN = 30
 # own mute off.
 RING_MODE, BUTTON = (2, 0, 7), (2, 1, 1)
 
-# The skin's colors: hearing, awake or asked, thinking, red, amber. sauron
-# speaks in the green of awake or asked: the user found the skin's coral
-# red on the ring.
-HEARING, CALLED, THINKING, RED, AMBER = 0x7BED9F, 0x2ED573, 0x5352ED, 0xFF4757, 0xFFA502
-SPEAKING = CALLED
+# The skin's colors: hearing (its eye's), called, thinking, speaking, red,
+# bone white (what needs someone). Called in the orange of its eye at rest,
+# lighter than its block's when called: the ring shows warmer oranges as
+# red, as it did the coral sauron once spoke in.
+HEARING, CALLED, THINKING, SPEAKING = 0xFFA94D, 0xFF922B, 0x6741D9, 0xFCC419
+RED, BONE = 0xE03131, 0xE9E4DC
 # Its spinner's frames a second.
 FPS = 12
 # How often it looks for presses of its button (they wait for it), and how
@@ -259,13 +260,13 @@ def look(state, frame=0, spins=True):
     if state == "speaking":
         return solid(scaled(SPEAKING, 0.6))
     if state == "announcing":
-        return breathing(AMBER)
+        return breathing(BONE)
     if state == "error":
         return solid(scaled(RED, 0.6))
     if state == "muted":
         return solid(scaled(RED, 0.35))
     if state == "no-mic":
-        return solid(scaled(AMBER, 0.35))
+        return solid(scaled(BONE, 0.35))
     return (("LED_EFFECT", (OFF,)),)
 
 

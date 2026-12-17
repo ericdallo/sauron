@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { easing, Eye, keyframes, parseTransform, sample } from "../desktop/eye.js";
-import { BLINK } from "../shared/moves.js";
+import { SLIT } from "../shared/face.js";
+import { BLINK, CLOSED } from "../shared/moves.js";
 
 /** A clock whose timers run as it's moved on. */
 function clock() {
@@ -82,9 +83,9 @@ describe("transforms and keyframes", () => {
   it("samples between keyframes", () => {
     const kf = keyframes(BLINK);
     assert.equal(sample(kf, 0).ty, 0);
-    assert.equal(sample(kf, 0.45).ty, 130);
+    assert.equal(sample(kf, 0.45).ty, CLOSED);
     assert.equal(sample(kf, 1).ty, 0);
-    assert.ok(Math.abs(sample(kf, 0.225).ty - 65) < 0.001);
+    assert.ok(Math.abs(sample(kf, 0.225).ty - CLOSED / 2) < 0.001);
   });
 });
 
@@ -98,28 +99,39 @@ describe("Eye", () => {
     const svg = eye.svg();
     assert.ok(wellFormed(svg), svg);
     // Its upper lid halfway, its pupil and the lid's line gone, dimmed.
-    assert.match(svg, /<g transform="translate\(0 66\)">/);
-    assert.doesNotMatch(svg, /fill-rule="evenodd"/);
+    assert.match(svg, /<g transform="translate\(0 46\)">/);
+    assert.ok(!svg.includes(SLIT));
     assert.match(svg, /opacity="0.55"/);
     assert.equal(eye.moving(c.now()), false);
   });
 
-  it("turns the gaps of its ring while it thinks, and they fade once it's done", () => {
+  it("searches from side to side while it thinks, slowly, as face.css has it", () => {
     const c = clock();
     const eye = new Eye({ ...c });
     eye.set("thinking");
+    const x = () => Number(/<g transform="translate\(([-\d.]+) [-\d.]+\)"><g transform="scale/.exec(eye.svg())[1]);
+    c.advance(360);
+    // Elsewhere it would be there by now (360 ms): thinking, it takes 1.3 s.
+    assert.ok(x() > 0 && x() < 10, `on its way: ${x()}`);
     c.advance(1000);
-    const a = eye.svg();
-    assert.match(a, /stroke-dasharray="8 27.19"/);
-    c.advance(400);
-    const turned = (svg) => Number(/transform="rotate\(([-\d.]+)\)"\/><\/mask>/.exec(svg)[1]);
-    assert.ok(Math.abs(turned(eye.svg()) - turned(a) - 45) < 0.5, "an eighth of a turn in 400 ms");
-    assert.ok(eye.moving(c.now()));
-    eye.set("writing");
-    c.advance(150);
-    assert.match(eye.svg(), /stroke-dasharray/, "fading where they stopped");
-    c.advance(200);
-    assert.doesNotMatch(eye.svg(), /stroke-dasharray/);
+    assert.equal(x(), 17);
+    c.advance(2400);
+    assert.ok(x() < 17, "and back the other way");
+  });
+
+  it("opens and closes its slit while it speaks, and swells", () => {
+    const eye = new Eye({ ...clock(), quiet: true });
+    eye.set("awake");
+    // As wide as its pose says when it doesn't speak.
+    assert.ok(Math.abs(eye.targets()["pupil.sx"] - 1.3 * 1.3) < 1e-9);
+    assert.equal(eye.targets()["talk.k"], 0);
+    eye.set("speaking");
+    eye.prop("--talk", "1");
+    assert.ok(Math.abs(eye.targets()["pupil.sx"] - 0.82) < 1e-9);
+    assert.equal(eye.targets()["talk.k"], 1);
+    assert.match(eye.svg(), /<g transform="scale\(1\.0\d*\)"><g opacity/);
+    eye.prop("--talk", "0");
+    assert.ok(Math.abs(eye.targets()["pupil.sx"] - 1.12) < 1e-9);
   });
 
   it("swaps its pupil for an icon behind a blink", () => {
@@ -133,7 +145,7 @@ describe("Eye", () => {
     c.advance(200);
     const svg = eye.svg();
     assert.match(svg, /<rect x="3" y="5"/);
-    assert.doesNotMatch(svg, /fill-rule="evenodd"/, "and its pupil is gone at once");
+    assert.ok(!svg.includes(SLIT), "and its pupil is gone at once");
   });
 
   it("says when it starts moving, for frames to be drawn", () => {
@@ -158,10 +170,10 @@ describe("Eye", () => {
     c.advance(500);
     assert.ok(eye.timers.length > 0);
     eye.set("idle");
-    // Speaking's bounce settles.
+    // Speaking's swell settles.
     c.advance(400);
-    assert.doesNotMatch(eye.svg(), /scale\(1 0\.9/);
-    assert.equal(eye.props.talk, 0);
+    assert.doesNotMatch(eye.svg(), /<g transform="scale\(1\.0\d*\)"><g opacity/);
+    assert.equal(eye.props.talk, null);
   });
 
   it("without motion, takes its pose at once, and does nothing else", () => {
@@ -170,7 +182,7 @@ describe("Eye", () => {
     eye.set("error");
     assert.equal(eye.moving(c.now()), false);
     assert.equal(c.pending(), 0);
-    assert.match(eye.svg(), /rotate\(-12 0 -66\)/);
+    assert.match(eye.svg(), /rotate\(-12 0 -51\)/);
   });
 
   it("is drawn in its text's color, or one given", () => {

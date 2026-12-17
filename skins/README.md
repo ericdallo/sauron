@@ -9,10 +9,11 @@ it is: they all follow the [brain](../brain/README.md) through `GET
 | [station](station/README.md)   | A page, fullscreen on a screen next to sauron                           |
 | [desktop](desktop/README.md)   | Its eye on waybar, a bubble and a panel under it, and notifications    |
 
-What they share, in `shared/`: sauron's face (`face.js`, `face.css`), its
-icons (`icons.js`), its fonts (`fonts.css`, the files from the Nix package),
-and `view.js`, which decides what to show from what sauron says it's up to:
-pure, and tested with `node --test` (`test/`).
+What they share, in `shared/`: sauron's face (`face.js`, `face.css`: an
+eye, an almond with a slit), its icons (`icons.js`), its fonts (`fonts.css`,
+the files from the Nix package), and `view.js`, which decides what to show
+from what sauron says it's up to: pure, and tested with `node --test`
+(`test/`).
 
 The brain serves them from `skin.dir` (`body/packages/sauron-skins.nix`
 builds it): each skin's page at its folder (`/station/`, where `/` sends,

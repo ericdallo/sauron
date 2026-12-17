@@ -381,7 +381,7 @@ describe("timers, alarms and reminders", () => {
     assert.deepEqual(timerList(state({ timers: [{ id: "x", kind: "timer" }] }), NOW, formats), [], "nor without a time");
   });
 
-  it("one going off shows, amber, and stops at a touch", () => {
+  it("one going off shows, as what needs someone, and stops at a touch", () => {
     assert.deepEqual(mode(state({ timers: [going] }), NOW), {
       mode: "ringing",
       label: "Chá",

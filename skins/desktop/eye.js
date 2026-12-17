@@ -1,20 +1,24 @@
 // sauron's face on a desktop's bar: the same face as in a page (face.js),
 // doing the same (../shared/moves.js) in the same poses (../shared/poses.js),
 // but drawn as frames of SVG for the waybar plugin (waybar/sauron.c), which
-// draws them in its text's color: its lids, its glint and the gaps of its
-// ring are holes (masks), so it needs no background color. Its parts move
-// as face.css makes them (transitions, with their easings), and play what
-// moves.js plays as the Web Animations API would. Times come from `now()`
-// and `after()`: the desktop's clock and timers, or a test's. Frames are only
-// needed while something moves (moving()).
+// draws them in its text's color: its lids are holes (masks), so it needs
+// no background color. Its parts move as face.css makes them (transitions,
+// with their easings), and play what moves.js plays as the Web Animations
+// API would. Times come from `now()` and `after()`: the desktop's clock and
+// timers, or a test's. Frames are only needed while something moves
+// (moving()).
 
+import { ALMOND, COVER_B, COVER_T, EDGE, LINE_B, LINE_T, PAST_EDGE, SLIT } from "../shared/face.js";
 import { ICONS } from "../shared/icons.js";
 import { act, BLINK, blinking, GAZE, MOVES, SWAP_MS } from "../shared/moves.js";
-import { BEHIND_ICON, ICONIC, MOVE, PARTS, PEEK, pose, SHUT, SLOW, SPIN_MS, SPINNING } from "../shared/poses.js";
+import { BEHIND_ICON, ICONIC, MOVE, PARTS, PEEK, pose, SHUT, SLOW } from "../shared/poses.js";
 import { reaction } from "../shared/view.js";
 
-/** How much of the face a frame shows, in its units: the eye, and room for it to move. */
-export const VIEW_BOX = "-76 -76 152 152";
+/**
+ * How much of the face a frame shows, in its units: the eye, a third wider
+ * than high as the plugin's drawing is, and room for it to move.
+ */
+export const VIEW_BOX = "-100 -75 200 150";
 
 const NAMED = {
   ease: [0.25, 0.1, 0.25, 1],
@@ -165,22 +169,18 @@ const PARTS_OF = [
   "look.x",
   "look.y",
   "talk.k",
-  "pupil.s",
+  "pupil.sx",
+  "pupil.sy",
   "pupil.o",
   "sym.s",
   "sym.o",
-  "cuts.o",
 ];
 
 // What the props moves.js sets (--talk, --relax, --peek) are called here.
 const PROPS = { "--talk": "talk", "--relax": "relax", "--peek": "peek" };
-
-const DOT =
-  "M-23 0A23 23 0 1 0 23 0A23 23 0 1 0 -23 0ZM2 -9A7 7 0 1 0 16 -9A7 7 0 1 0 2 -9Z";
-const COVER_T = "M-90 -260H90V-36Q0 -96 -90 -36Z";
-const COVER_B = "M-90 280H90V100Q0 30 -90 100Z";
-const LINE_T = "M-90 -36Q0 -96 90 -36";
-const LINE_B = "M-90 100Q0 30 90 100";
+// Unset, as face.js leaves them when a state stops: --talk isn't 0 then
+// (the slit is as wide as its pose says, face.css).
+const UNSET = { talk: null, relax: 0, peek: 0 };
 
 const n = (x) => {
   const r = Math.round(x * 100) / 100;
@@ -212,15 +212,12 @@ export class Eye {
     this.symbol = null;
     this.look = 0;
     this.busy = 0;
-    this.props = { talk: 0, relax: 0, peek: 0 };
+    this.props = UNSET;
     this.gx = 0;
     this.gy = 0;
     this.tweens = Object.fromEntries(PARTS_OF.map((k) => [k, new Tween(0)]));
     this.retarget(true);
     this.animations = [];
-    // The angle of the ring's gaps, turning only in some states.
-    this.spun = 0;
-    this.spinSince = null;
     if (!quiet) blinking(this, this.after, this.now);
   }
 
@@ -260,13 +257,6 @@ export class Eye {
 
   /** Its state's pose, and what it does there. `swap`: the pupil and the icon change at once. */
   pose(swap) {
-    const now = this.now();
-    const spins = SPINNING.includes(this.state);
-    if (spins && this.spinSince === null) this.spinSince = now;
-    if (!spins && this.spinSince !== null) {
-      this.spun = this.angle(now);
-      this.spinSince = null;
-    }
     this.posed = this.state;
     if (this.icon) this.symbol = this.icon;
     this.retarget(false, swap);
@@ -277,7 +267,7 @@ export class Eye {
   stop() {
     this.timers.forEach((t) => this.cancel(t));
     this.timers = [];
-    this.props = { talk: 0, relax: 0, peek: 0 };
+    this.props = UNSET;
     this.retarget();
   }
 
@@ -308,7 +298,7 @@ export class Eye {
     this.retarget();
   }
 
-  /** Plays a one-off animation on its .fx or .blinkT, `ms` long. */
+  /** Plays a one-off animation on its .fx or .blinkT, `ms` long (it has no .halo). */
   play(selector, frames, ms, ease = "ease-out") {
     if (this.quiet) return;
     const target = { ".fx": "fx", ".blinkT": "blinkT" }[selector];
@@ -327,13 +317,18 @@ export class Eye {
     this.play(".blinkT", BLINK, ms, "ease-in-out");
   }
 
-  /** Where each part is going, for its pose, where it looks and its props. */
+  /**
+   * Where each part is going, for its pose, where it looks and its props:
+   * the slit wider as the pupil grows, taller a little, and while it speaks
+   * opening and closing with its words, as face.css has it.
+   */
   targets() {
     const p = pose(this.posed);
     const iconic = ICONIC.includes(this.posed);
     const shut = SHUT[this.posed];
     const { talk, relax, peek } = this.props;
     const open = shut === undefined ? 1 : shut === "peek" ? peek : shut;
+    const size = iconic ? BEHIND_ICON : p.pupil;
     return {
       "lidT.ty": (this.posed === "loading" ? p.lid - peek * PEEK : p.lid) + relax,
       "lidT.rot": p.tilt,
@@ -343,20 +338,23 @@ export class Eye {
       "eye.o": p.dim,
       "look.x": this.gx,
       "look.y": this.gy + p.restY,
-      "talk.k": talk,
-      "pupil.s": iconic ? BEHIND_ICON : p.pupil,
+      "talk.k": talk ?? 0,
+      "pupil.sx": size * size * (1.12 - (talk ?? 0.4) * 0.3),
+      "pupil.sy": 0.5 + size * 0.5,
       "pupil.o": iconic ? 0 : open,
       "sym.s": iconic ? 1 : 0.5,
       "sym.o": iconic ? 1 : 0,
-      "cuts.o": SPINNING.includes(this.posed) ? 1 : 0,
     };
   }
 
-  /** How long `part` takes to change its `kind` (transform or opacity) now: [ms, easing]. */
+  /**
+   * How long `part` takes to change its `kind` (transform or opacity) now:
+   * [ms, easing]. As in face.css, what a state says wins over what the part
+   * says, which wins over what every part does.
+   */
   timing(part, kind) {
-    if (PARTS[part]) return PARTS[part][kind];
     const slow = SLOW[this.posed]?.[part === "line" ? "lidT" : part];
-    return slow?.[kind] ?? MOVE[kind];
+    return slow?.[kind] ?? PARTS[part]?.[kind] ?? MOVE[kind];
   }
 
   /** Sets each part going where it goes now: at once when `instant`, the pupil and icon too when `swap`. */
@@ -372,11 +370,6 @@ export class Eye {
     if (moved) this.onchange();
   }
 
-  /** The angle of the ring's gaps at `now`. */
-  angle(now) {
-    return this.spinSince === null ? this.spun : this.spun + ((now - this.spinSince) / SPIN_MS) * 360;
-  }
-
   /** The transform an animation gives `target` at `now`, the last one started winning, or null. */
   animated(target, now) {
     this.animations = this.animations.filter((a) => now < a.start + a.ms);
@@ -386,42 +379,44 @@ export class Eye {
 
   /** Whether frames are needed at `now`: something moves. */
   moving(now = this.now()) {
-    if (this.spinSince !== null) return true;
     if (this.animations.some((a) => now < a.start + a.ms)) return true;
     return Object.values(this.tweens).some((t) => t.moving(now));
   }
 
-  /** The face at `now`, as an SVG document drawn in `color` (by default, the color of whoever draws it). */
+  /**
+   * The face at `now`, as an SVG document drawn in `color` (by default, the
+   * color of whoever draws it): its slit clipped to the almond, an icon in
+   * its place, the almond, all three with holes where its lids are down
+   * (their covers, clipped just past the almond's edge, as face.js's), and
+   * their lines, clipped just short of it.
+   */
   svg(now = this.now(), { color = null, viewBox = VIEW_BOX } = {}) {
     const v = (key) => this.tweens[key].value(now);
     const fx = this.animated("fx", now);
     const blink = this.animated("blinkT", now);
-    const lidT = `translate(0 ${n(v("lidT.ty"))})${near(v("lidT.rot"), 0) ? "" : ` rotate(${n(v("lidT.rot"))} 0 -66)`}`;
+    const lidT = `translate(0 ${n(v("lidT.ty"))})${near(v("lidT.rot"), 0) ? "" : ` rotate(${n(v("lidT.rot"))} 0 -51)`}`;
     const blinkT = blink && !near(blink.ty, 0) ? ` transform="translate(0 ${n(blink.ty)})"` : "";
     const lidB = `translate(0 ${n(v("lidB.ty"))})`;
-    const cuts = v("cuts.o");
-    const ringMask = cuts > 0.005
-      ? `<mask id="r" maskUnits="userSpaceOnUse" x="-80" y="-80" width="160" height="160"><rect x="-80" y="-80" width="160" height="160" fill="#fff"/><circle r="56" fill="none" stroke="#000" stroke-width="15" stroke-dasharray="8 27.19" stroke-opacity="${n(cuts)}" transform="rotate(${n(this.angle(now) % 360)})"/></mask>`
-      : "";
     const sym = v("sym.o") > 0.005 && this.symbol
-      ? `<g transform="scale(${n(v("sym.s"))})" opacity="${n(v("sym.o"))}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="scale(2.3) translate(-12 -12)">${ICONS[this.symbol] ?? ICONS.tool}</g></g>`
+      ? `<g transform="scale(${n(v("sym.s"))})" opacity="${n(v("sym.o"))}" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="scale(2.1) translate(-12 -12)">${ICONS[this.symbol] ?? ICONS.tool}</g></g>`
       : "";
     const pupil = v("pupil.o") > 0.005
-      ? `<g transform="translate(${n(v("look.x"))} ${n(v("look.y"))})"><g transform="scale(${n(v("pupil.s"))})" opacity="${n(v("pupil.o"))}"><path fill-rule="evenodd" stroke="none" d="${DOT}"/></g></g>`
+      ? `<g clip-path="url(#a)"><g transform="translate(${n(v("look.x"))} ${n(v("look.y"))})"><g transform="scale(${n(v("pupil.sx"))} ${n(v("pupil.sy"))})" opacity="${n(v("pupil.o"))}"><path stroke="none" d="${SLIT}"/></g></g></g>`
       : "";
     const line = v("line.o");
+    const talk = v("talk.k");
     return [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${color ? ` color="${color}"` : ""}>`,
-      `<defs><clipPath id="c"><circle r="64"/></clipPath><clipPath id="l"><circle r="62.5"/></clipPath>`,
+      `<defs><clipPath id="a"><path d="${ALMOND}"/></clipPath><clipPath id="p"><path d="${PAST_EDGE}"/></clipPath>`,
+      `<clipPath id="e"><path d="${EDGE}"/></clipPath>`,
       `<mask id="m" maskUnits="userSpaceOnUse" x="-300" y="-300" width="600" height="600"><rect x="-300" y="-300" width="600" height="600" fill="#fff"/>`,
-      `<g clip-path="url(#c)"><g transform="${lidT}"><g${blinkT}><path d="${COVER_T}"/></g></g><g transform="${lidB}"><path d="${COVER_B}"/></g></g></mask>`,
-      `${ringMask}</defs>`,
-      `<g${near(v("head.rot"), 0) ? "" : ` transform="rotate(${n(v("head.rot"))} 0 80)"`}>`,
+      `<g clip-path="url(#p)"><g transform="${lidT}"><g${blinkT}><path d="${COVER_T}"/></g></g><g transform="${lidB}"><path d="${COVER_B}"/></g></g></mask></defs>`,
+      `<g${near(v("head.rot"), 0) ? "" : ` transform="rotate(${n(v("head.rot"))})"`}>`,
       `<g${fx ? ` transform="${transform(fx)}"` : ""}>`,
-      `<g${near(v("talk.k"), 0) ? "" : ` transform="translate(0 ${n(-5 * v("talk.k"))}) scale(1 ${n(1 - 0.05 * v("talk.k"))})"`}>`,
+      `<g${near(talk, 0) ? "" : ` transform="scale(${n(1 + 0.045 * talk)})"`}>`,
       `<g opacity="${n(v("eye.o"))}" fill="currentColor" stroke="currentColor">`,
-      `<g mask="url(#m)">${pupil}${sym}<circle r="56" fill="none" stroke-width="13"${ringMask ? ' mask="url(#r)"' : ""}/></g>`,
-      `<g clip-path="url(#l)" fill="none" stroke-width="13" stroke-linecap="round">`,
+      `<g mask="url(#m)">${pupil}${sym}<path d="${ALMOND}" fill="none" stroke-width="13" stroke-linejoin="round"/></g>`,
+      `<g clip-path="url(#e)" fill="none" stroke-width="13" stroke-linecap="round">`,
       line > 0.005 ? `<g transform="${lidT}"><g${blinkT}><path d="${LINE_T}" opacity="${n(line)}"/></g></g>` : "",
       `<g transform="${lidB}"><path d="${LINE_B}"/></g></g>`,
       `</g></g></g></g></svg>`,

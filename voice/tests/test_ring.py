@@ -87,7 +87,7 @@ class LookTest(unittest.TestCase):
         for state in ("listening", "loading", "anything"):
             self.assertEqual((("LED_EFFECT", (ring.OFF,)),), look(state))
 
-    def test_pointing_at_who_talks_in_the_skins_greens(self):
+    def test_pointing_at_who_talks_in_the_skins_oranges(self):
         self.assertEqual(
             (
                 ("LED_DOA_COLOR", (scaled(ring.HEARING, 0.06), scaled(ring.HEARING, 0.6))),
@@ -116,17 +116,17 @@ class LookTest(unittest.TestCase):
         shown = dict(look("answering", spins=False))
         self.assertEqual(((ring.THINKING,), (ring.BREATH,)), (shown["LED_COLOR"], shown["LED_EFFECT"]))
 
-    def test_lit_green_while_speaking(self):
-        self.assertEqual(ring.solid(scaled(0x2ED573, 0.6)), look("speaking"), "steady, not breathing")
+    def test_lit_gold_while_speaking(self):
+        self.assertEqual(ring.solid(scaled(0xFCC419, 0.6)), look("speaking"), "steady, not breathing")
 
-    def test_breathing_amber_while_a_timer_goes_off(self):
+    def test_breathing_bone_white_while_a_timer_goes_off(self):
         shown = dict(look("announcing"))
-        self.assertEqual(((ring.AMBER,), (ring.BREATH,)), (shown["LED_COLOR"], shown["LED_EFFECT"]))
+        self.assertEqual(((ring.BONE,), (ring.BREATH,)), (shown["LED_COLOR"], shown["LED_EFFECT"]))
 
-    def test_red_and_amber(self):
+    def test_red_and_bone_white(self):
         self.assertEqual(ring.solid(scaled(ring.RED, 0.6)), look("error"))
         self.assertEqual(ring.solid(scaled(ring.RED, 0.35)), look("muted"))
-        self.assertEqual(ring.solid(scaled(ring.AMBER, 0.35)), look("no-mic"))
+        self.assertEqual(ring.solid(scaled(ring.BONE, 0.35)), look("no-mic"))
 
 
 class FakeDevice:

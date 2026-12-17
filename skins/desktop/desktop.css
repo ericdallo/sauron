@@ -126,6 +126,11 @@ button {
   height: 100%;
 }
 
+/* Too small for the ring calling someone: its color says so. */
+.avatar .halo {
+  display: none;
+}
+
 .panel,
 .bubble {
   border: 1px solid var(--line);

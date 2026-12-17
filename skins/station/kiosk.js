@@ -269,7 +269,7 @@ function makeView() {
   // Without one (a VM's screen, say), WebKit's GPU path shows nothing: the
   // CPU draws it all then, which costs more.
   if (!hasGpu()) view.get_settings().set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER);
-  view.set_background_color(new Gdk.RGBA({ red: 0.184, green: 0.208, blue: 0.259, alpha: 1 }));
+  view.set_background_color(new Gdk.RGBA({ red: 0.114, green: 0.122, blue: 0.149, alpha: 1 }));
   // sauron's page only: nothing it links to opens.
   view.connect("decide-policy", (_view, decision, type) => {
     const navigation =

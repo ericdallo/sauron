@@ -1,14 +1,15 @@
-/* sauron's face (face.js), for every skin drawing it in a page: Lid, drawn in
-   ink (--on) on its block's color (--accent), which each skin sets. Each
-   state (data-state) is a pose of the same parts, through custom properties
-   (--lid, --pupil...): from one state to the next, each part makes its own
-   transition, so faces change smoothly. face.js sets where it looks (--gx,
-   --gy), its bounce while it speaks (--talk), and how much it relaxes
-   (--relax) and peeks (--peek). Still while someone talks to sauron, but for
-   its pose: sauron-voice transcribes what they said so far over and over then,
-   and needs the CPU. */
+/* sauron's face (face.js), for every skin drawing it in a page: an eye, an
+   almond with a slit, drawn in ink (--on) on its block's color (--accent),
+   which each skin sets. Each state (data-state) is a pose of the same parts,
+   through custom properties (--lid, --pupil...): from one state to the
+   next, each part makes its own transition, so faces change smoothly.
+   face.js sets where it looks (--gx, --gy), how it swells while it speaks
+   (--talk), and how much it relaxes (--relax) and peeks (--peek). Still
+   while someone talks to sauron, but for its pose: sauron-voice transcribes
+   what they said so far over and over then, and needs the CPU. */
 .face {
   display: block;
+  overflow: visible;
   stroke: none;
 }
 
@@ -18,9 +19,10 @@
     opacity 0.3s ease;
 }
 
+/* A tilt of the eye alone, about its middle: it sits on a tower (station). */
 .face .head {
   transform: rotate(var(--head, 0deg));
-  transform-origin: 0 80px;
+  transform-origin: 0 0;
 }
 
 .face .eye {
@@ -32,8 +34,10 @@
   transition-duration: 0.36s;
 }
 
+/* Speaking, it swells a little with its words, rather than bouncing. */
 .face .talk {
-  transform: translateY(calc(var(--talk, 0) * -5px)) scale(1, calc(1 - var(--talk, 0) * 0.05));
+  transform: scale(calc(1 + var(--talk, 0) * 0.045));
+  transform-origin: 0 0;
   transition-duration: 0.13s;
   transition-timing-function: ease-out;
 }
@@ -42,19 +46,25 @@
   fill: none;
   stroke: var(--on);
   stroke-width: 13;
+  stroke-linejoin: round;
+}
+
+.face .iris {
+  fill: var(--accent);
 }
 
 .face .dot {
   fill: var(--on);
 }
 
-/* The glint is a hole, of the block's color: it shows on any pupil. */
-.face .glint {
-  fill: var(--accent);
-}
-
+/* The slit: wider and wider as the pupil grows (--pupil squared), taller a
+   little; while it speaks, it opens and closes with its words (--talk is
+   0.4 when unset: as wide as its pose says). */
 .face .pupil {
-  transform: scale(var(--pupil, 1));
+  transform: scale(
+    calc(var(--pupil, 1) * var(--pupil, 1) * (1.12 - var(--talk, 0.4) * 0.3)),
+    calc(0.5 + var(--pupil, 1) * 0.5)
+  );
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -72,11 +82,20 @@
 
 .face .lidT {
   transform: translateY(calc(var(--lid, 0px) + var(--relax, 0px))) rotate(var(--tilt, 0deg));
-  transform-origin: 0 -66px;
+  transform-origin: 0 -51px;
 }
 
 .face .lidB {
   transform: translateY(calc(var(--smile, 0px) - var(--relax, 0px) * 0.5));
+}
+
+/* Someone's needed: a ring goes out from the eye now and then (moves.js),
+   past its drawing; unseen but then. */
+.face .halo {
+  fill: none;
+  stroke: var(--on);
+  stroke-width: 5;
+  opacity: 0;
 }
 
 /* What the pupil turns into: a tool's icon, a key, a muted microphone. */
@@ -116,63 +135,43 @@
   transition: none;
 }
 
-/* While it thinks or wakes up, gaps cut the ring and turn. Paused rather than
-   removed when it stops: they fade out where they are. */
-.face .cuts {
-  opacity: 0;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 15;
-  stroke-dasharray: 8 27.19;
-  stroke-linecap: butt;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: spin 3.2s linear infinite paused;
-}
-
-.face[data-state="thinking"] .cuts,
-.face[data-state="still"] .cuts,
-.face[data-state="loading"] .cuts {
-  opacity: 1;
-  animation-play-state: running;
-}
-
 /* Each state's pose. --lid: how far down the upper lid is; --tilt: its slant;
    --smile: how far up the lower lid is (negative); --pupil: its size; --head:
-   a tilt; --rest-y: how far down it looks; --dim: the eye's opacity. At rest,
-   lids stay arched and clear of the pupil: a lid right on it looks mean, and
-   both lids in look suspicious. Its eye only closes when it can't hear. */
+   a tilt, 3° at most (it sits on a tower); --rest-y: how far down it looks;
+   --dim: the eye's opacity. At rest, lids stay arched and clear of the
+   pupil: a lid right on it looks mean, and both lids in look suspicious. Its
+   eye only closes when it can't hear. */
 .face[data-state="idle"] {
-  --lid: 4px;
+  --lid: 3px;
 }
 
 /* Done, and it went well: its eye smiles. */
 .face[data-state="pleased"] {
-  --lid: 6px;
-  --smile: -34px;
-  --head: -3deg;
+  --lid: 4px;
+  --smile: -24px;
+  --head: -2deg;
 }
 
 /* At night: heavy lids, looking a little down. */
 .face[data-state="sleepy"] {
-  --lid: 28px;
-  --smile: -4px;
+  --lid: 20px;
+  --smile: -3px;
   --pupil: 0.95;
-  --rest-y: 5px;
+  --rest-y: 4px;
 }
 
 /* Nobody talked to it in a long while: half closed, looking down, leaning. */
 .face[data-state="dozing"] {
-  --lid: 46px;
+  --lid: 32px;
   --pupil: 0.9;
-  --head: 5deg;
-  --rest-y: 10px;
+  --head: 3deg;
+  --rest-y: 7px;
 }
 
 .face[data-state="hearing"] {
-  --lid: 4px;
+  --lid: 3px;
   --pupil: 1.12;
-  --head: -5deg;
+  --head: -2deg;
 }
 
 .face[data-state="awake"] {
@@ -182,102 +181,114 @@
 /* After an answer, it may hear more from whoever asked: still on them,
    friendly. */
 .face[data-state="following"] {
-  --lid: 4px;
-  --smile: -18px;
+  --lid: 3px;
+  --smile: -13px;
   --pupil: 1.15;
-  --head: -3deg;
+  --head: -2deg;
 }
 
 /* It asked something: its head tilted, a side of its lid lower, a "hm?". */
 .face[data-state="asked"] {
-  --lid: 16px;
+  --lid: 11px;
   --tilt: -8deg;
   --pupil: 1.22;
-  --head: -9deg;
+  --head: -3deg;
 }
 
 .face[data-state="thinking"] {
-  --lid: 30px;
+  --lid: 21px;
   --tilt: 6deg;
   --pupil: 0.9;
-  --head: 3deg;
+  --head: 2deg;
 }
 
 /* Thinking for a while: harder. */
 .face[data-state="still"] {
-  --lid: 38px;
+  --lid: 27px;
   --tilt: 10deg;
-  --smile: -10px;
+  --smile: -7px;
   --pupil: 0.85;
-  --head: 6deg;
+  --head: 3deg;
+}
+
+/* Thinking, it searches from side to side (moves.js), slowly, as the Eye
+   from its tower. */
+.face[data-state="thinking"] .look {
+  transition-duration: 1.3s;
+  transition-timing-function: ease-in-out;
+}
+
+.face[data-state="still"] .look {
+  transition-duration: 1.7s;
+  transition-timing-function: ease-in-out;
 }
 
 .face[data-state="tool"] {
-  --lid: 26px;
+  --lid: 18px;
   --tilt: -3deg;
-  --smile: -8px;
+  --smile: -6px;
 }
 
 /* Writing an answer: it reads it as it goes, at its right. */
 .face[data-state="writing"] {
-  --lid: 16px;
-  --smile: -12px;
+  --lid: 11px;
+  --smile: -8px;
   --pupil: 0.95;
   --head: 2deg;
 }
 
 .face[data-state="speaking"] {
-  --smile: -38px;
+  --smile: -27px;
 }
 
 .face[data-state="error"] {
-  --lid: 22px;
+  --lid: 15px;
   --tilt: -12deg;
-  --smile: -10px;
+  --smile: -7px;
   --pupil: 0.75;
 }
 
 .face[data-state="no-mic"] {
-  --lid: 30px;
+  --lid: 21px;
   --tilt: 8deg;
-  --head: 6deg;
+  --head: 3deg;
 }
 
 /* Its mic off, on purpose: calm, its lid half down, its pupil a mic struck
    through. */
 .face[data-state="muted"] {
-  --lid: 36px;
-  --smile: -4px;
-  --rest-y: 4px;
+  --lid: 25px;
+  --smile: -3px;
+  --rest-y: 3px;
 }
 
 /* Its voice stopped: wide-eyed, its pupil small, it looks around now and then. */
 .face[data-state="deaf"] {
-  --lid: 8px;
-  --smile: -4px;
+  --lid: 6px;
+  --smile: -3px;
   --pupil: 0.62;
-  --head: -4deg;
+  --head: -2deg;
 }
 
 /* A timer going off: wide-eyed, its pupil the timer, shaking now and then
    like an alarm clock (face.js). */
 .face[data-state="ringing"] {
-  --lid: 2px;
-  --smile: -6px;
+  --lid: 1px;
+  --smile: -4px;
 }
 
 /* No credentials: puzzled, its pupil a key. */
 .face[data-state="login"] {
-  --lid: 22px;
+  --lid: 15px;
   --tilt: 9deg;
-  --smile: -6px;
-  --head: 7deg;
+  --smile: -4px;
+  --head: 3deg;
 }
 
 /* Waking up: asleep, it peeks now and then (--peek). */
 .face[data-state="loading"] {
-  --lid: calc(66px - var(--peek, 0) * 36px);
-  --rest-y: 6px;
+  --lid: calc(46px - var(--peek, 0) * 25px);
+  --rest-y: 4px;
 }
 
 .face[data-state="loading"] .lidT {
@@ -291,9 +302,9 @@
 }
 
 /* Asleep: the lid stops halfway and its line fades, as does the pupil; what's
-   left of the ring, its lower half, is a closed eye. Slowly. */
+   left of the almond, its lower half, is a closed eye. Slowly. */
 .face[data-state="offline"] {
-  --lid: 66px;
+  --lid: 46px;
   --dim: 0.55;
 }
 
@@ -314,10 +325,4 @@
 .face[data-state="dozing"] .head {
   transition-duration: 1.2s;
   transition-timing-function: ease-in-out;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }

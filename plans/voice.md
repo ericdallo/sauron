@@ -158,7 +158,7 @@ speaker were not used for either test.
   (`Mouth.announce`: calmed, its echo known), once it's done answering;
   stopped like an answer, and an answer starting stops it first. It tells
   sauron it's `announcing`, not `speaking`: no turn of sauron's is said then
-  (the ReSpeaker's ring breathes amber).
+  (the ReSpeaker's ring breathes bone white).
 - It listens while sauron answers: its name then cuts the answer off, and
   what follows it is answered instead. While sauron's sounds play, only what's
   louder than their echo is heard, which with the station's speaker at full
@@ -1081,13 +1081,17 @@ control.
   an event bit (GPI_EVENT_PENDING_ALL, read and cleared), and sends no key
   through its HID inputs, which GNOME could take for a mic mute key.
 - **Its ring** (`ring.py`), as the user picked on it: off at rest; pointing
-  at who talks (its DoA effect) in the skin's hearing green, at 6% around;
-  spinning in the thinking indigo while sauron thinks (the per-LED mode, 12
-  frames a second), picked over breathing; lit green while sauron speaks
-  (the skin's awake green at 60%: its coral looked red on the ring, and
-  breathing, the user wanted it steady); red a moment on errors, dim red
-  while sauron's mic is off, amber without a mic; breathing amber while it
-  says a timer going off.
+  at who talks (its DoA effect) in the skin's colors, at 6% around;
+  spinning while sauron thinks (the per-LED mode, 12 frames a second),
+  picked over breathing; lit while sauron speaks (at 60%, steady: breathing,
+  the user wanted it steady); red a moment on errors, dim red while sauron's
+  mic is off. Its colors were the skin's first palette's (greens, indigo,
+  amber; sauron spoke in awake's green, as the skin's coral looked red on
+  the ring); since the skin's Mordor palette (December 2026), its: the
+  hearing eye's light orange, the eye's orange at rest when called (the
+  orange of the block, warmer, would show red too), violet thinking, gold
+  speaking, bone white without a mic and breathing while it says a timer
+  going off. Not yet looked at on the ring itself.
 - **Where speech comes from** (`DOA_VALUE`, resource 20, command 18: an
   angle from 0 to 359 and whether it's speech) is read every 0.25 s, its
   angles kept 2 s. Seen from above, its LEDs up, 0 points at its USB port

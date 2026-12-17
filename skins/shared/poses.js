@@ -13,42 +13,38 @@ export const REST = { lid: 0, tilt: 0, smile: 0, pupil: 1, head: 0, restY: 0, di
  * looks; `dim`, the eye's opacity.
  */
 export const POSES = {
-  idle: { lid: 4 },
-  pleased: { lid: 6, smile: -34, head: -3 },
-  sleepy: { lid: 28, smile: -4, pupil: 0.95, restY: 5 },
-  dozing: { lid: 46, pupil: 0.9, head: 5, restY: 10 },
-  hearing: { lid: 4, pupil: 1.12, head: -5 },
+  idle: { lid: 3 },
+  pleased: { lid: 4, smile: -24, head: -2 },
+  sleepy: { lid: 20, smile: -3, pupil: 0.95, restY: 4 },
+  dozing: { lid: 32, pupil: 0.9, head: 3, restY: 7 },
+  hearing: { lid: 3, pupil: 1.12, head: -2 },
   awake: { pupil: 1.3 },
-  following: { lid: 4, smile: -18, pupil: 1.15, head: -3 },
-  asked: { lid: 16, tilt: -8, pupil: 1.22, head: -9 },
-  thinking: { lid: 30, tilt: 6, pupil: 0.9, head: 3 },
-  still: { lid: 38, tilt: 10, smile: -10, pupil: 0.85, head: 6 },
-  tool: { lid: 26, tilt: -3, smile: -8 },
-  writing: { lid: 16, smile: -12, pupil: 0.95, head: 2 },
-  speaking: { smile: -38 },
-  error: { lid: 22, tilt: -12, smile: -10, pupil: 0.75 },
-  "no-mic": { lid: 30, tilt: 8, head: 6 },
-  muted: { lid: 36, smile: -4, restY: 4 },
-  deaf: { lid: 8, smile: -4, pupil: 0.62, head: -4 },
-  ringing: { lid: 2, smile: -6 },
-  login: { lid: 22, tilt: 9, smile: -6, head: 7 },
+  following: { lid: 3, smile: -13, pupil: 1.15, head: -2 },
+  asked: { lid: 11, tilt: -8, pupil: 1.22, head: -3 },
+  thinking: { lid: 21, tilt: 6, pupil: 0.9, head: 2 },
+  still: { lid: 27, tilt: 10, smile: -7, pupil: 0.85, head: 3 },
+  tool: { lid: 18, tilt: -3, smile: -6 },
+  writing: { lid: 11, smile: -8, pupil: 0.95, head: 2 },
+  speaking: { smile: -27 },
+  error: { lid: 15, tilt: -12, smile: -7, pupil: 0.75 },
+  "no-mic": { lid: 21, tilt: 8, head: 3 },
+  muted: { lid: 25, smile: -3, restY: 3 },
+  deaf: { lid: 6, smile: -3, pupil: 0.62, head: -2 },
+  ringing: { lid: 1, smile: -4 },
+  login: { lid: 15, tilt: 9, smile: -4, head: 3 },
   // Its lid goes up PEEK as it peeks (--peek, 0 to 1).
-  loading: { lid: 66, restY: 6 },
-  offline: { lid: 66, dim: 0.55 },
+  loading: { lid: 46, restY: 4 },
+  offline: { lid: 46, dim: 0.55 },
 };
 
 /** How far up the lid goes while it peeks, waking up (loading). */
-export const PEEK = 36;
+export const PEEK = 25;
 
 /** The states whose pupil is an icon: it's small and gone then. */
 export const ICONIC = ["tool", "no-mic", "muted", "login", "ringing"];
 
 /** How small the pupil gets behind an icon. */
 export const BEHIND_ICON = 0.3;
-
-/** The states whose ring has gaps turning on it, once around in SPIN_MS. */
-export const SPINNING = ["thinking", "still", "loading"];
-export const SPIN_MS = 3200;
 
 /**
  * The states whose upper lid's line and pupil are gone: asleep (0), or
@@ -67,10 +63,13 @@ export const PARTS = {
 };
 
 /**
- * Parts moving slower on the way to some states: its upper lid (lidT, its
- * line with it), its head, the eye, its pupil.
+ * Parts moving slower in some states, or on the way to them: its upper lid
+ * (lidT, its line with it), its head, the eye, its pupil, where it looks
+ * (searching from side to side, thinking).
  */
 export const SLOW = {
+  thinking: { look: { transform: [1300, "ease-in-out"], opacity: [1300, "ease-in-out"] } },
+  still: { look: { transform: [1700, "ease-in-out"], opacity: [1700, "ease-in-out"] } },
   loading: {
     lidT: { transform: [900, BOUNCE], opacity: [900, "ease"] },
     pupil: { transform: [900, BOUNCE], opacity: [900, "ease"] },

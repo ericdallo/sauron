@@ -2,14 +2,21 @@
 
 The station's skin: a page showing what sauron is up to, for a screen next to it.
 
-- Nearly a third of the screen takes a color, and sauron's face, for what
-  it's doing: listening, hearing you, thinking, using a tool, speaking,
-  waiting a moment after its answer for more from you (no need to call it
-  then), its mic off, restarting, or something wrong. Big enough to read from across
-  the room. It looks pleased when a turn went well, dozes when nobody
-  talked to it for a while, and gets sleepy at night, when the screen goes
-  dark. With a ReSpeaker XVF3800 as its mic, it looks at whoever talks to
-  it, as the ReSpeaker hears where they are.
+- Nearly a third of the screen takes a color, and sauron's face, an eye on
+  top of its tower, fire at the tower's foot, for what it's doing: at rest,
+  dark, its eye of fire; hearing you; called, orange; thinking, violet, its
+  eye searching from side to side with its beam; using a tool; speaking,
+  gold; waiting a moment after its answer for more from you (no need to
+  call it then); its mic off; restarting; red when something went wrong;
+  bone white when someone has to do something (a microphone, a login, a
+  timer going off). Big enough to read from across the room. It looks
+  pleased when a turn went well, dozes when nobody talked to it for a
+  while, and gets sleepy at night, when the screen goes dark. The fire
+  goes with it: lower when something's wrong, embers with its mic off,
+  nearly out asleep, catching again when it's back, flaring when it's
+  called, swaying while it's busy, pulsing while it speaks. With a
+  ReSpeaker XVF3800 as its mic, it looks at whoever talks to it, as the
+  ReSpeaker hears where they are.
 - The time, and the steps of the last turn with how long each took.
 - Under the time, how an update goes while it does, and how it went.
 - The last turns, as a chat: with captions, what you say as you say it,
@@ -29,9 +36,9 @@ The station's skin: a page showing what sauron is up to, for a screen next to it
   and today, tomorrow and the day after (highs, lows, the chance of rain).
 - The timers, alarms and reminders set, on a line under the time: a timer
   counting down, the others at their time (with the day when it isn't
-  today), labeled with captions. One going off turns sauron amber, its face
-  shaking with the timer as its pupil, and keeps the screen on until it's
-  stopped.
+  today), labeled with captions. One going off turns sauron bone white, its
+  eye shaking with the timer as its pupil, and keeps the screen on until
+  it's stopped.
 - When a turn failed, why, in words, even without captions: no internet,
   the AI too slow, busy or out of its limits, signed out, or its own
   failure (the turn's `reason`, as sauron says it without its message).
@@ -154,8 +161,9 @@ window: a key, or sauron, still wakes it.
 
 Plain HTML, CSS and JS, with no build and no dependencies. `view.js`
 (in `../shared`, with sauron's face) decides what to show and is tested with
-`node --test`, `station.js` draws it, and `face.js` draws sauron's face and
-makes it move.
+`node --test`, `station.js` draws it, `face.js` draws sauron's face and
+makes it move, and `tower.js` draws the tower around its eye, its fire and
+its beam, which `station.css` moves by state.
 
 Sizes go by the screen (vmin), but on a small one, like a 7" one at
 800x480, the smallest text and the buttons keep to a least size in px
@@ -166,7 +174,9 @@ Point a local sauron's `skin.dir` at `skins` and open
 it falls back to the system's.
 
 It shares a small CPU with sauron-voice, so it only moves while something
-happens (at rest, the face only blinks or looks around now and then), keeps
-still while someone talks to sauron, and only animates transform and opacity.
+happens (at rest, the face only blinks or looks around now and then, and a
+tongue of fire licks up), keeps still while someone talks to sauron, and
+only animates transform and opacity: the fire's tongues, its rows and the
+beam are elements of their own, which the compositor moves.
 The sheets (actions, music) slide in and fade, and that's all: the music's
 time changes once a second, as text, and no bar moves with it.

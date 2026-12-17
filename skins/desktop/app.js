@@ -123,7 +123,7 @@ class Desktop {
     const icon = GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "eye.svg"]);
     const still = new Eye({ now: () => 0, after: () => 0, cancel: () => {}, quiet: true });
     still.set("idle");
-    GLib.file_set_contents(icon, still.svg(0, { color: "#1e90ff" }));
+    GLib.file_set_contents(icon, still.svg(0, { color: "#ff6b1a" }));
     this.notifier = new Notifier("sauron", icon, () => this.openPanel());
     this.update();
   }

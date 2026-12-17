@@ -57,7 +57,7 @@ In waybar's config, wherever its eye goes:
 "modules-left": ["...", "cffi/sauron"],
 "cffi/sauron": {
   "module_path": "/run/current-system/sw/lib/waybar/sauron.so",
-  "size": 24  // its eye, in px
+  "size": 24  // how high its eye is, in px (a third wider)
 }
 ```
 
@@ -97,8 +97,8 @@ opens the panel when its left click does the action:
   `$XDG_RUNTIME_DIR/sauron/desktop.sock` (`bar.js`). What a click or a key
   does, when the bubble shows and what a notification says are in `act.js`.
 - `eye.js` draws sauron's face as SVG frames, sent only while it moves (30
-  a second at most), in the color of whatever draws them: its lids, its
-  glint and the gaps of its ring are holes. `tooltip.js` writes its tooltip.
+  a second at most), in the color of whatever draws them: where its lids
+  are down are holes. `tooltip.js` writes its tooltip.
 - `waybar/sauron.c`, a cffi module (waybar's C ABI, GTK 3, librsvg), draws
   the last frame in its CSS color, and tells the app where it is and what
   was clicked. A line each way: from the app `frame <svg>`, `tooltip

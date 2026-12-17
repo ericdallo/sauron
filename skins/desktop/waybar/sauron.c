@@ -9,8 +9,9 @@
 // and `click <left|middle|right> <x> <width>`, in the bar's logical pixels.
 //
 // Its config (waybar's): module_path; socket, the app's (by default
-// $XDG_RUNTIME_DIR/sauron/desktop.sock); size, its eye's in px (24); name, its
-// CSS name (sauron); tooltip (true).
+// $XDG_RUNTIME_DIR/sauron/desktop.sock); size, how high its eye's drawing is
+// in px (24), a third wider than high, as the frames are; name, its CSS name
+// (sauron); tooltip (true).
 
 #include <gio/gio.h>
 #include <gio/gunixsocketaddress.h>
@@ -39,14 +40,21 @@ void wbcffi_deinit(void *instance);
 
 // Asleep: what it shows without the app (eye.js's offline pose).
 static const char OFFLINE[] =
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-76 -76 152 152\"><defs><clipPath id=\"c\"><circle "
-    "r=\"64\"/></clipPath><clipPath id=\"l\"><circle r=\"62.5\"/></clipPath><mask id=\"m\" "
-    "maskUnits=\"userSpaceOnUse\" x=\"-300\" y=\"-300\" width=\"600\" height=\"600\"><rect x=\"-300\" y=\"-300\" "
-    "width=\"600\" height=\"600\" fill=\"#fff\"/><g clip-path=\"url(#c)\"><g transform=\"translate(0 66)\"><path "
-    "d=\"M-90 -260H90V-36Q0 -96 -90 -36Z\"/></g><path d=\"M-90 280H90V100Q0 30 -90 100Z\"/></g></mask></defs><g "
-    "opacity=\"0.55\" fill=\"currentColor\" stroke=\"currentColor\"><g mask=\"url(#m)\"><circle r=\"56\" "
-    "fill=\"none\" stroke-width=\"13\"/></g><g clip-path=\"url(#l)\" fill=\"none\" stroke-width=\"13\" "
-    "stroke-linecap=\"round\"><path d=\"M-90 100Q0 30 90 100\"/></g></g></svg>";
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-100 -75 200 150\"><defs><clipPath id=\"a\"><path "
+    "d=\"M-84 0C-52-54 52-54 84 0C52 54-52 54-84 0Z\"/></clipPath><clipPath id=\"p\"><path d=\"M-91.7 "
+    "-4.6C-79.6 -25 -58.8 -38.2 -35.8 -44.7C-12.7 -51.1 12.7 -51.1 35.8 -44.7C58.8 -38.2 79.6 -25 91.7 -4.6A9 "
+    "9 0 0 1 91.7 4.6C79.6 25 58.8 38.2 35.8 44.7C12.7 51.1 -12.7 51.1 -35.8 44.7C-58.8 38.2 -79.6 25 -91.7 "
+    "4.6A9 9 0 0 1 -91.7 -4.6Z\"/></clipPath><clipPath id=\"e\"><path d=\"M-89.3 -3.2C-77.7 -22.9 -57.5 -35.6 "
+    "-35 -42C-12.5 -48.3 12.5 -48.3 35 -42C57.5 -35.6 77.7 -22.9 89.3 -3.2A6.2 6.2 0 0 1 89.3 3.2C77.7 22.9 "
+    "57.5 35.6 35 42C12.5 48.3 -12.5 48.3 -35 42C-57.5 35.6 -77.7 22.9 -89.3 3.2A6.2 6.2 0 0 1 -89.3 -3.2Z\"/>"
+    "</clipPath><mask id=\"m\" maskUnits=\"userSpaceOnUse\" x=\"-300\" y=\"-300\" width=\"600\" height=\"600\">"
+    "<rect x=\"-300\" y=\"-300\" width=\"600\" height=\"600\" fill=\"#fff\"/><g clip-path=\"url(#p)\"><g "
+    "transform=\"translate(0 46)\"><g><path d=\"M-100 -260H100V-22Q0 -80 -100 -22Z\"/></g></g><g "
+    "transform=\"translate(0 0)\"><path d=\"M-100 280H100V74Q0 26 -100 74Z\"/></g></g></mask></defs><g><g><g>"
+    "<g opacity=\"0.55\" fill=\"currentColor\" stroke=\"currentColor\"><g mask=\"url(#m)\"><path d=\"M-84 "
+    "0C-52-54 52-54 84 0C52 54-52 54-84 0Z\" fill=\"none\" stroke-width=\"13\" stroke-linejoin=\"round\"/></g>"
+    "<g clip-path=\"url(#e)\" fill=\"none\" stroke-width=\"13\" stroke-linecap=\"round\"><g "
+    "transform=\"translate(0 0)\"><path d=\"M-100 74Q0 26 100 74\"/></g></g></g></g></g></g></svg>";
 
 // How long it waits before trying the app's socket again.
 #define RETRY_S 2
@@ -289,10 +297,8 @@ static gboolean draw(GtkWidget *area, cairo_t *cr, gpointer data) {
     eye->drawn = parse(eye->frame ? eye->frame : OFFLINE, &ink);
   }
   if (!eye->drawn) return FALSE;
-  double w = gtk_widget_get_allocated_width(area);
-  double h = gtk_widget_get_allocated_height(area);
-  double side = MIN(w, h);
-  RsvgRectangle viewport = {(w - side) / 2, (h - side) / 2, side, side};
+  // The whole drawing: the frame fits in it, centered, as wide as it is.
+  RsvgRectangle viewport = {0, 0, gtk_widget_get_allocated_width(area), gtk_widget_get_allocated_height(area)};
   rsvg_handle_render_document(eye->drawn, cr, &viewport, NULL);
   return FALSE;
 }
@@ -351,7 +357,7 @@ void *wbcffi_init(const wbcffi_init_info *info, const wbcffi_config_entry *entri
   gtk_widget_set_name(eye->box, name);
   gtk_style_context_add_class(gtk_widget_get_style_context(eye->box), "module");
   eye->area = gtk_drawing_area_new();
-  gtk_widget_set_size_request(eye->area, eye->size, eye->size);
+  gtk_widget_set_size_request(eye->area, eye->size * 4 / 3, eye->size);
   gtk_widget_set_valign(eye->area, GTK_ALIGN_CENTER);
   gtk_box_pack_start(GTK_BOX(eye->box), eye->area, FALSE, FALSE, 0);
   gtk_container_add(GTK_CONTAINER(eye->events), eye->box);

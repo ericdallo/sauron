@@ -155,9 +155,9 @@ sauron works with any mic. With a ReSpeaker XVF3800 plugged in (Seeed's USB
 4-mic array), its ring also shows what sauron-voice does
 ([`ring.py`](sauron_voice/ring.py)): off at rest, pointing at whoever talks
 to sauron, or whoever it waits for (dimmer while it may hear more after an
-answer), spinning while sauron thinks, lit green
-while it speaks, breathing amber while it says a timer going off, in the
-skin's colors; red a moment when something went wrong, dim red while
+answer), spinning while sauron thinks, lit gold
+while it speaks, breathing bone white while it says a timer going off, in
+the skin's colors; red a moment when something went wrong, dim red while
 sauron's mic is off. It also tells the brain where whoever talks to sauron
 is, from where it hears speech (its direction of arrival), for sauron's face
 to look at them: straight ahead is where people talked to sauron from

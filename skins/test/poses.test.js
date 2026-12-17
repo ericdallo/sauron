@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { BEHIND_ICON, ICONIC, MOVE, PARTS, PEEK, POSES, SHUT, SLOW, SPIN_MS, SPINNING } from "../shared/poses.js";
+import { BEHIND_ICON, ICONIC, MOVE, PARTS, PEEK, POSES, SHUT, SLOW } from "../shared/poses.js";
 
 // face.css's rules, as [selectors, {property: value}], but its keyframes.
 const css = readFileSync(new URL("../shared/face.css", import.meta.url), "utf8")
@@ -53,12 +53,9 @@ describe("poses.js", () => {
     assert.deepEqual(poses, POSES);
   });
 
-  it("has the states whose pupil is an icon, the cuts turning, and the eye shut", () => {
+  it("has the states whose pupil is an icon, and the eye shut", () => {
     assert.deepEqual(Object.keys(byState(".sym", "opacity")).sort(), [...ICONIC].sort());
     for (const state of ICONIC) assert.equal(byState(".pupil", "--pupil")[state], String(BEHIND_ICON));
-    assert.deepEqual(Object.keys(byState(".cuts", "animation-play-state")).sort(), [...SPINNING].sort());
-    const spin = rules.find(([s]) => s.includes(".face .cuts"))[1].animation;
-    assert.match(spin, new RegExp(`^spin ${SPIN_MS / 1000}s linear infinite paused$`));
     const shut = byState(".lidT .line", "opacity");
     assert.deepEqual(byState(".pupil", "opacity").offline, "0");
     assert.deepEqual(
@@ -78,13 +75,13 @@ describe("poses.js", () => {
     const talk = rules.find(([s]) => s.includes(".face .talk"))[1];
     assert.equal(talk["transition-duration"], `${PARTS.talk.transform[0] / 1000}s`);
     assert.equal(talk["transition-timing-function"], PARTS.talk.transform[1]);
-    // Slower to some states: each part's time, and its easing when it says.
+    // Slower in some states: each part's time, and its easing when it says.
     const slow = {};
     for (const [selectors, decls] of rules) {
       const duration = decls["transition-duration"];
       if (!duration) continue;
       for (const s of selectors) {
-        const m = s.match(/^\.face\[data-state="([a-z-]+)"\] \.(lidT|eye|head|pupil)$/);
+        const m = s.match(/^\.face\[data-state="([a-z-]+)"\] \.(lidT|eye|head|pupil|look)$/);
         if (!m) continue;
         const ms = Number.parseFloat(duration) * 1000;
         const ease = decls["transition-timing-function"];

@@ -69,7 +69,7 @@ stdenv.mkDerivation {
     apps=$out/lib/sauron-skins
     mkdir -p $web/{shared,station,desktop} $apps/{shared,station,desktop}
     cp shared/*.js shared/*.css $web/shared/
-    cp station/index.html station/station.css station/station.js $web/station/
+    cp station/index.html station/station.css station/station.js station/tower.js $web/station/
     cp desktop/{index.html,desktop.css,desktop.js,markdown.js,show.js,tooltip.js} $web/desktop/
     cp shared/*.js $apps/shared/
     cp station/kiosk.js $apps/station/

@@ -9,6 +9,7 @@
 
 import { Face } from "../shared/face.js";
 import { ICONS } from "../shared/icons.js";
+import { Tower } from "./tower.js";
 import {
   account,
   activeTurn,
@@ -76,7 +77,7 @@ const SHEET_ERROR_MS = 5_000;
 
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(
-  ["name", "model", "account", "clock", "date", "avatar", "label", "detail", "timer"]
+  ["name", "model", "account", "clock", "date", "tower", "avatar", "label", "detail", "timer"]
     .concat(["chat", "chat-end", "pipeline", "usage"])
     .concat(["card", "card-title", "card-detail", "card-question", "card-qr", "card-hint", "card-link", "card-hint2", "card-code"])
     .concat(["card-command", "card-expires", "card-note", "card-error", "card-help", "card-help-text"])
@@ -90,8 +91,10 @@ const els = Object.fromEntries(
     .concat(["wifi-sheet", "close-wifi", "wifi-note", "wifi-items", "wifi-error"])
     .map((id) => [id, $(id)]),
 );
-// sauron's face, in its block.
-const eye = new Face(els.avatar);
+// The tower in sauron's block, and its face on top: the Eye's beam turns as
+// it looks.
+const tower = new Tower(els.tower, els.avatar);
+const eye = new Face(els.avatar, { ongaze: (x) => tower.look(x) });
 
 let state = null;
 // The turns before the last, as sauron last sent them: not with every event.
@@ -192,6 +195,7 @@ function drawMode(t) {
   setText(els.label, m.label);
   setText(els.detail, m.detail ?? "");
   const f = face(m, offline ? null : state, t, night);
+  tower.set(f.state);
   eye.set(f.state, f.icon, f.look);
   setText(els.timer, offline ? "" : elapsed(state, t));
   const touch = tap(state, t, offline);
