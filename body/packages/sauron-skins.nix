@@ -70,7 +70,7 @@ stdenv.mkDerivation {
     mkdir -p $web/{shared,station,desktop} $apps/{shared,station,desktop}
     cp shared/*.js shared/*.css $web/shared/
     cp station/index.html station/station.css station/station.js station/tower.js $web/station/
-    cp desktop/{index.html,desktop.css,desktop.js,markdown.js,show.js,tooltip.js} $web/desktop/
+    cp desktop/{index.html,desktop.css,desktop.js,act.js,markdown.js,show.js,tooltip.js} $web/desktop/
     cp shared/*.js $apps/shared/
     cp station/kiosk.js $apps/station/
     cp desktop/{app,act,bar,eye,notify,popups,sauron,tooltip}.js $apps/desktop/
@@ -83,6 +83,16 @@ stdenv.mkDerivation {
     cp ${inter}/share/fonts/truetype/InterVariable.ttf $fonts/Inter.ttf
     cp ${jetbrains-mono}/share/fonts/truetype/JetBrainsMono-{Light,Regular}.ttf $fonts/
     runHook postInstall
+  '';
+
+  # Everything the pages load is among what's served: only what's listed
+  # above is, and a page missing a module doesn't load at all.
+  doInstallCheck = true;
+  nativeInstallCheckInputs = [ nodejs-slim ];
+  installCheckPhase = ''
+    runHook preInstallCheck
+    SERVED=$out/share/sauron-skins node --test test/served.test.js
+    runHook postInstallCheck
   '';
 
   # wlr-randr: to turn the screen off and on with wlroots compositors, like
