@@ -143,7 +143,7 @@ in
   ];
 
   options.services.sudox = {
-    enable = lib.mkEnableOption "sudox, the home voice assistant (LLM chat server and `sudox` CLI)";
+    enable = lib.mkEnableOption "sudox, the personal AI assistant (LLM chat server and `sudox` CLI)";
 
     package = lib.mkOption {
       type = lib.types.package;

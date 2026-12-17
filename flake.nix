@@ -1,5 +1,5 @@
 {
-  description = "sudox, a home voice assistant, and sudonix, a PC dedicated to it";
+  description = "sudox, a personal AI assistant for Linux, and sudonix, a PC dedicated to it";
 
   inputs = {
     # Stable, for a server. Bump with `nix flake update`.

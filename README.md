@@ -2,18 +2,23 @@
 
 # sudox
 
-Sudox is an AI home assistant, think of it as a smarter Alexa.
-You connect it to your AI provider and install it in a separated machine with optional voice/sound support.
+Sudox is a personal AI assistant for your Linux machines. At home, on a PC
+of its own with a screen and a speaker, think of it as a smarter Alexa. On
+the computer you work on, it's an eye on your bar: click it to talk, or open
+its panel to type. It answers, and acts on the machine through its tools and
+MCP servers. You connect it to your AI provider.
 
 > **You:** Sudox, will it rain tomorrow?<br>
 > **sudox:** Probably not. 10% chance in São Paulo, with a high of 27.<br>
 > **You:** Sudox, toca Legião Urbana.<br>
-> **sudox:** Tocando Tempo Perdido, da Legião Urbana.
+> **sudox:** Tocando Tempo Perdido, da Legião Urbana.<br>
+> **You**, in its panel: why is my memory so high?<br>
+> **sudox:** Chrome: 4.0 GB in 34 processes, and Ferdium 3.5 GB, some of it in swap. Closing Ferdium frees the most.
 
 
 ## How it works
 
-![sudox's parts: voice (ears and mouth), brain, hands and skin, running on its body](images/parts.png)
+![sudox's parts: voice (ears and mouth), brain, hands and skins, running on its body](images/parts.png)
 
 | Part                           | What it is                                                                                 | Made with                                |
 |--------------------------------|--------------------------------------------------------------------------------------------|------------------------------------------|
@@ -36,6 +41,23 @@ nix run github:ericdallo/sudox#install -- nixos@<its address>
 
 This erases one of its disks. See [installing](body/README.md#installing).
 
+### On your desktop
+
+With NixOS and waybar, a sudox of its own on the computer you work on:
+
+```nix
+services.sudox = {
+  enable = true;
+  user = "alice";
+  voice.enable = true;
+  hands.enable = true;
+  skins.desktop.enable = true;
+};
+```
+
+Its voice listens only when you click its eye or press its key. See
+[desktop](skins/desktop/README.md) for waybar and your keys.
+
 ### Just the brain
 
 ```sh
@@ -47,7 +69,8 @@ bb chat
 ## Using it
 
 Talk to it ("Sudox, ...", which also cuts off what it's answering), touch its
-screen (its face, or its actions), or use the CLI:
+screen (its face, or its actions), click its eye on your desktop's bar, or use
+the CLI:
 
 ```sh
 sudox chat
@@ -70,6 +93,7 @@ in `/etc/sudox/secrets.env`). See [paying for it](brain/README.md#paying-for-it)
 - Nothing it hears is recorded, and the logs never have what was said.
 - Its mic can be switched off: ask it to stop listening, or use its screen
   or `sudox mic off`. It stays off, even after restarts, until switched on.
+  On a desktop, it's only on once you click its eye or press its key.
 - Speech to text runs on the machine. Only what's said to sudox goes to OpenAI, as text.
 - The screen only shows what's said with `skin.captions`, off by default but on in sudonix.
 
