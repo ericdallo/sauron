@@ -1,7 +1,7 @@
 # music
 
-sudox-music, the player sudox plays music with. It runs in the session of
-the user with the speaker, so music comes out of their default sink: sudox's
+sauron-music, the player sauron plays music with. It runs in the session of
+the user with the speaker, so music comes out of their default sink: sauron's
 speaker, or a Bluetooth speaker paired with it. It plays with
 [mpv](https://mpv.io), which asks [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 for YouTube's audio, and it searches YouTube Music with
@@ -9,9 +9,9 @@ for YouTube's audio, and it searches YouTube Music with
 the [brain](../brain/README.md#music): its `music` tool, whose providers are
 integrations (YouTube Music first).
 
-## How sudox uses it
+## How sauron uses it
 
-sudox connects to its socket (`music.socket`), sends one JSON object on a
+sauron connects to its socket (`music.socket`), sends one JSON object on a
 line, reads one back, and hangs up. Keys are lowerCamelCase. Replies are
 `{"ok": true, ...}`, or `{"ok": false, "error": "..."}` with a plain
 sentence.
@@ -30,7 +30,7 @@ dropped). YouTube Music's items come with a small one, about 120 px wide.
 | `pause`, `resume`, `next`, `previous` | | |
 | `stop` | | Stops and clears the queue |
 | `volume` | `level` (0 to 100) or `change` (±n) | While ducked, sets the volume it goes back to |
-| `duck` | `level` (`duckLevel` by default) | Lowers the volume, while someone talks to sudox or it speaks. Twice changes nothing |
+| `duck` | `level` (`duckLevel` by default) | Lowers the volume, while someone talks to sauron or it speaks. Twice changes nothing |
 | `unduck` | | Back to the volume before |
 
 All of them answer with the status. YouTube Music's commands:
@@ -41,24 +41,24 @@ All of them answer with the status. YouTube Music's commands:
 | `youtube-music.play` | `query` or `id`, `kind`, `shuffle`, `auth` | A song then its up next (like the app), an album's or a playlist's tracks, an artist's top songs; `kind: "my-playlist"` with a `query`, the user's playlist named most like it; `kind: "liked"`, their likes. Without a `kind`, the top result. Up to 100 in the queue. Answers `playing {title, artist}` and the status |
 | `youtube-music.library` | `kind` (`playlists`, `liked`, `albums`, `history`), `auth` | `items`: up to 25 `{kind, id, title, artist?, count?}` |
 
-`auth` is the user's Google sign-in, kept fresh by sudox and never written
+`auth` is the user's Google sign-in, kept fresh by sauron and never written
 to disk here: `{"accessToken", "refreshToken", "expiresAt"` (epoch
 milliseconds), `"clientId", "clientSecret", "scope", "tokenType"}`, from a
-Google client of type "TVs and Limited Input devices" (the one sudox was
+Google client of type "TVs and Limited Input devices" (the one sauron was
 given, or the user's) whose project has the YouTube Data API v3 enabled. Searching and
 playing need none: they're anonymous. YouTube Music refuses such tokens
 for now (HTTP 400, sigma67/ytmusicapi#813): it's tried first, and once it
 refuses, not again for 6 hours. Meanwhile the user's playlists, a
 playlist's songs and their likes come from the Data API
-([`google.py`](sudox_music/google.py); likes there are all of YouTube's,
+([`google.py`](sauron_music/google.py); likes there are all of YouTube's,
 so only those in its Music category are kept, as YouTube Music shows
 them), and their saved albums and history can't be read.
 
 To try it:
 
 ```sh
-sudox-music --socket /run/sudox-music/music.sock send '{"command": "youtube-music.play", "query": "daft punk"}'
-sudox-music --socket /run/sudox-music/music.sock send '{"command": "status"}'
+sauron-music --socket /run/sauron-music/music.sock send '{"command": "youtube-music.play", "query": "daft punk"}'
+sauron-music --socket /run/sauron-music/music.sock send '{"command": "status"}'
 ```
 
 Without the network, a local file plays: `{"command": "play", "items":
@@ -66,21 +66,21 @@ Without the network, a local file plays: `{"command": "play", "items":
 
 ## Running it
 
-On NixOS, `services.sudox.music.enable` runs it as a user service of
-`services.sudox.music.user` (`services.sudox.user`), its socket at `/run/sudox-music/music.sock`, which
-only that user and sudox reach. It starts mpv once, and again whenever mpv
+On NixOS, `services.sauron.music.enable` runs it as a user service of
+`services.sauron.music.user` (`services.sauron.user`), its socket at `/run/sauron-music/music.sock`, which
+only that user and sauron reach. It starts mpv once, and again whenever mpv
 dies (its queue is lost then), or stops answering three times in a row: a
 reply that's only late fails that command, and mpv keeps playing. YouTube changes often, and yt-dlp and ytmusicapi follow: when it
 stops playing, a newer nixpkgs (or ytmusicapi, pinned in
-`body/packages/sudox-music.nix` at 1.12.3, as nixpkgs' 1.12.0 breaks on
+`body/packages/sauron-music.nix` at 1.12.3, as nixpkgs' 1.12.0 breaks on
 YouTube Music's answers) usually fixes it. yt-dlp needs a JavaScript runtime
 and challenge solver scripts for YouTube now: nixpkgs' comes with Deno and
 yt-dlp-ejs.
 
-sudox ducks the music, to 20, while someone talks to it and while it
-answers aloud, from what sudox-voice says it's doing. On NixOS it plays into
-sudox's echo canceller (`audioDevice`), so that sudox hears its name over it;
-without it, sudox may hear its name less over loud music.
+sauron ducks the music, to 20, while someone talks to it and while it
+answers aloud, from what sauron-voice says it's doing. On NixOS it plays into
+sauron's echo canceller (`audioDevice`), so that sauron hears its name over it;
+without it, sauron may hear its name less over loud music.
 
 ## Privacy
 
@@ -90,18 +90,18 @@ only live in memory, for the request they came with.
 
 ## Settings
 
-From `services.sudox.music.settings`, or a JSON file (`sudox-music --config`,
-or `$SUDOX_MUSIC_CONFIG`), merged over the defaults in
-[`config.py`](sudox_music/config.py).
+From `services.sauron.music.settings`, or a JSON file (`sauron-music --config`,
+or `$SAURON_MUSIC_CONFIG`), merged over the defaults in
+[`config.py`](sauron_music/config.py).
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| `socket` | `null` | Where sudox asks it things. Also `--socket`. On NixOS: `/run/sudox-music/music.sock` |
+| `socket` | `null` | Where sauron asks it things. Also `--socket`. On NixOS: `/run/sauron-music/music.sock` |
 | `mpv`, `ytdlp` | `"mpv"`, `"yt-dlp"` | The programs |
-| `mpvSocket` | `null` | mpv's control socket. `null`: `sudox-music/mpv.sock` in `$XDG_RUNTIME_DIR` |
-| `audioDevice` | `null` | Where mpv plays (its `--audio-device`). On NixOS, `"pipewire/sudox-music-out"`: sudox's echo canceller, which keeps the music out of sudox's mic ([body/](../body/README.md#echo-cancellation)), and falls back to the default sink when it isn't there. `null`: the session's default sink |
+| `mpvSocket` | `null` | mpv's control socket. `null`: `sauron-music/mpv.sock` in `$XDG_RUNTIME_DIR` |
+| `audioDevice` | `null` | Where mpv plays (its `--audio-device`). On NixOS, `"pipewire/sauron-music-out"`: sauron's echo canceller, which keeps the music out of sauron's mic ([body/](../body/README.md#echo-cancellation)), and falls back to the default sink when it isn't there. `null`: the session's default sink |
 | `volume` | `100` | mpv's volume at start, on top of the speaker's |
-| `duckLevel` | `20` | Where `duck` lowers it to when it doesn't say (sudox doesn't) |
+| `duckLevel` | `20` | Where `duck` lowers it to when it doesn't say (sauron doesn't) |
 | `maxQueue` | `100` | |
 | `youtubeMusic.language` | `"en"` | The language of YouTube Music's titles. ytmusicapi reads English best: in some others it takes play counts for artists |
 | `youtubeMusic.location` | `""` | A country code, like `"BR"`, for what it finds. `""`: YouTube's guess |

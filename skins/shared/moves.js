@@ -1,4 +1,4 @@
-// What sudox's face does besides its pose, for every face drawing it: in a
+// What sauron's face does besides its pose, for every face drawing it: in a
 // page (face.js: CSS transitions and the Web Animations API) and on a
 // desktop's bar (../desktop/eye.js: frames of SVG). Each face has the same
 // small interface: gaze(x, y), prop(name, value) for --talk, --relax and
@@ -72,7 +72,7 @@ export function blinking(face, after, now) {
   });
 }
 
-/** What it does in `state`, besides its pose: it looks where it does, and at who talks to sudox. */
+/** What it does in `state`, besides its pose: it looks where it does, and at who talks to sauron. */
 export function act(face, state) {
   const [x, y] = GAZE[state] ?? [0, 0];
   face.gaze(x + face.look, y);

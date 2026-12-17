@@ -1,2 +1,2 @@
-{:lint-as {sudox.test-helpers/with-fake clojure.core/let
-           sudox.runner-test/with-runner clojure.core/fn}}
+{:lint-as {sauron.test-helpers/with-fake clojure.core/let
+           sauron.runner-test/with-runner clojure.core/fn}}

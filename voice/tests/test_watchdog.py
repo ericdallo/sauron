@@ -4,8 +4,8 @@ import tempfile
 import time
 import unittest
 
-from sudox_voice import watchdog
-from sudox_voice.watchdog import Watchdog
+from sauron_voice import watchdog
+from sauron_voice.watchdog import Watchdog
 
 
 class NotifyTest(unittest.TestCase):
@@ -24,7 +24,7 @@ class NotifyTest(unittest.TestCase):
             self.assertEqual(b"READY=1", s.recv(64))
 
     def test_an_abstract_socket(self):
-        name = f"sudox-voice-test-{os.getpid()}"
+        name = f"sauron-voice-test-{os.getpid()}"
         s = self.listening("\0" + name)
         self.assertTrue(watchdog.notify("WATCHDOG=1", {"NOTIFY_SOCKET": "@" + name}))
         self.assertEqual(b"WATCHDOG=1", s.recv(64))
@@ -49,21 +49,21 @@ class WatchdogTest(unittest.TestCase):
         dog.tick()
         self.assertEqual(["WATCHDOG=1"], sent)
         healthy[0] = False
-        with self.assertLogs("sudox_voice", "WARNING") as logs:
+        with self.assertLogs("sauron_voice", "WARNING") as logs:
             dog.tick()
             dog.tick()
         self.assertEqual(["WATCHDOG=1"], sent, "not while it isn't")
         self.assertEqual(1, len(logs.output))
         self.assertIn("stopped taking what its mic hears", logs.output[0])
         healthy[0] = True
-        with self.assertLogs("sudox_voice", "INFO"):
+        with self.assertLogs("sauron_voice", "INFO"):
             dog.tick()
         self.assertEqual(["WATCHDOG=1", "WATCHDOG=1"], sent)
 
     def test_a_bug_is_as_if_stuck(self):
         sent = []
         dog = Watchdog(lambda: 1 / 0, 1.0, send=sent.append)
-        with self.assertLogs("sudox_voice", "WARNING") as logs:
+        with self.assertLogs("sauron_voice", "WARNING") as logs:
             dog.tick()
         self.assertEqual([], sent)
         self.assertIn("ZeroDivisionError", logs.output[0])

@@ -6,8 +6,8 @@ import time
 import unittest
 from unittest import mock
 
-from sudox_voice import worker
-from sudox_voice.worker import Worker
+from sauron_voice import worker
+from sauron_voice.worker import Worker
 
 
 class Echo:
@@ -124,7 +124,7 @@ class WorkerTest(unittest.TestCase):
         os.kill(first, signal.SIGKILL)
         self.assertTrue(until(lambda: state(first) in ("Z", None)))
         w.hold()
-        with self.assertLogs("sudox_voice", "WARNING"):
+        with self.assertLogs("sauron_voice", "WARNING"):
             thread, answers = self.asking(w, b"oi")
             self.assertTrue(until(lambda: w.pid not in (None, first) and state(w.pid) == "T"))
         self.assertEqual([], answers)
@@ -144,7 +144,7 @@ class WorkerTest(unittest.TestCase):
         first = pid(w(b"oi"))
         os.kill(first, signal.SIGKILL)
         self.assertTrue(until(lambda: state(first) in ("Z", None)))
-        with self.assertLogs("sudox_voice", "WARNING"):
+        with self.assertLogs("sauron_voice", "WARNING"):
             self.assertNotEqual(first, pid(w(b"oi")))
 
     def test_dying_over_and_over_it_waits_before_trying_again(self):
@@ -157,7 +157,7 @@ class WorkerTest(unittest.TestCase):
             with open(path) as f:
                 return len(f.readlines())
 
-        with self.assertLogs("sudox_voice", "WARNING") as logs:
+        with self.assertLogs("sauron_voice", "WARNING") as logs:
             for _ in range(3):
                 with self.assertRaisesRegex(RuntimeError, "stopped"):
                     w(b"oi")
@@ -197,7 +197,7 @@ class WorkerTest(unittest.TestCase):
             first = pid(w(b"oi"))
             os.kill(first, signal.SIGKILL)
             self.assertTrue(until(lambda: state(first) in ("Z", None)))
-            with self.assertLogs("sudox_voice", "WARNING"):
+            with self.assertLogs("sauron_voice", "WARNING"):
                 w(b"oi")
         register.assert_called_once_with(w.close)
 

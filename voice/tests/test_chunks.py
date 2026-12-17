@@ -1,6 +1,6 @@
 import unittest
 
-from sudox_voice.chunks import Chunker
+from sauron_voice.chunks import Chunker
 
 
 def chunks(*pieces, streams=False):

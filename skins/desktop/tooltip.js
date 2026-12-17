@@ -1,6 +1,6 @@
-// What hovering sudox's eye on the bar says: its tooltip, in Pango markup
-// (waybar's), out of sudox's state (GET /v1/events) like everything else
-// the skins show (../shared/view.js). What sudox is doing, and then: while
+// What hovering sauron's eye on the bar says: its tooltip, in Pango markup
+// (waybar's), out of sauron's state (GET /v1/events) like everything else
+// the skins show (../shared/view.js). What sauron is doing, and then: while
 // it's on a turn, its steps so far; otherwise what clicking and the keys do,
 // the last question and when, and how much of its subscription's limits is
 // used (or what its API key spent). Pure, tested with `node --test`.
@@ -32,8 +32,8 @@ const SAYS = {
 // Under it, what helps, by mode().
 const HELPS = {
   muted: "Middle-click to turn it on",
-  offline: "waiting for sudox",
-  login: "sudox login, or an API key",
+  offline: "waiting for sauron",
+  login: "sauron login, or an API key",
   "no-mic": "plug one in",
   deaf: "its voice isn't running",
 };
@@ -53,7 +53,7 @@ function short(s, max = 60) {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
-/** The last turn over: the one sudox has, or the last of its history; or null. */
+/** The last turn over: the one sauron has, or the last of its history; or null. */
 function lastTurn(state) {
   if (state?.turn?.doneAt) return state.turn;
   const history = state?.history ?? [];
@@ -71,19 +71,19 @@ function spent(state, now) {
   return null;
 }
 
-/** What sudox is doing (a mode()), in a few words, as the desktop says it: ready, running a command... */
+/** What sauron is doing (a mode()), in a few words, as the desktop says it: ready, running a command... */
 export function says(m) {
   return SAYS[m.mode] ?? m.label.charAt(0).toLowerCase() + m.label.slice(1);
 }
 
 /**
- * sudox's eye's tooltip at `now`, out of its `state` (null before it said
+ * sauron's eye's tooltip at `now`, out of its `state` (null before it said
  * anything; `offline`: it can't be reached). `keys`: what the desktop's keys
  * do, as its compositor has them, or null.
  */
 export function tooltip(state, now, { offline = false, keys = null } = {}) {
   const m = mode(state, now, offline);
-  const name = escape(state?.name || "sudox");
+  const name = escape(state?.name || "sauron");
   const lines = [`<b>${name}</b> · ${escape(says(m))}`];
   const help = HELPS[m.mode] ?? (m.mode === "error" || m.mode === "restarting" ? m.detail : "");
   if (help) lines.push(dim(escape(help)));

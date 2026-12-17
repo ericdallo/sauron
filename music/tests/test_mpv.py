@@ -3,7 +3,7 @@ import unittest
 
 from fakes import FakeSpawn, temp_dir
 
-from sudox_music.mpv import MAX_TIMEOUTS, Mpv, MpvError, MpvTimeout
+from sauron_music.mpv import MAX_TIMEOUTS, Mpv, MpvError, MpvTimeout
 
 
 class MpvTest(unittest.TestCase):
@@ -33,10 +33,10 @@ class MpvTest(unittest.TestCase):
         self.assertFalse([a for a in argv if a.startswith("--audio-device")], "the default sink")
 
     def test_plays_where_told(self):
-        mpv = Mpv("mpv", self.socket, "yt-dlp", spawn=self.spawn, audio_device="pipewire/sudox-music-out")
+        mpv = Mpv("mpv", self.socket, "yt-dlp", spawn=self.spawn, audio_device="pipewire/sauron-music-out")
         self.addCleanup(mpv.close)
         mpv.ensure()
-        self.assertIn("--audio-device=pipewire/sudox-music-out", self.spawn.argv[-1])
+        self.assertIn("--audio-device=pipewire/sauron-music-out", self.spawn.argv[-1])
 
     def test_commands_get_their_reply_past_events(self):
         self.mpv.set("volume", 40)
@@ -51,7 +51,7 @@ class MpvTest(unittest.TestCase):
     def test_started_again_when_it_dies(self):
         self.mpv.ensure()
         self.spawn.mpv.die()
-        with self.assertLogs("sudox_music", "WARNING") as logs:
+        with self.assertLogs("sauron_music", "WARNING") as logs:
             self.mpv.set("pause", True)
         self.assertIn("starting it again", logs.output[0])
         self.assertEqual(2, len(self.spawn.started))
@@ -61,7 +61,7 @@ class MpvTest(unittest.TestCase):
     def test_started_again_when_the_connection_breaks(self):
         self.mpv.get("volume")
         self.spawn.mpv.hang_up()
-        with self.assertLogs("sudox_music", "WARNING") as logs:
+        with self.assertLogs("sauron_music", "WARNING") as logs:
             self.mpv.set("pause", True)
         self.assertIn("mpv went away", logs.output[0])
         self.assertEqual(2, len(self.spawn.started))
@@ -96,7 +96,7 @@ class MpvTest(unittest.TestCase):
 
         mpv = Mpv("mpv", self.socket, "yt-dlp", spawn=self.spawn, on_event=fail)
         self.addCleanup(mpv.close)
-        with self.assertLogs("sudox_music", "WARNING"):
+        with self.assertLogs("sauron_music", "WARNING"):
             self.assertEqual(100, mpv.get("volume"))
 
     def test_a_late_reply_is_an_error_for_that_command_only(self):
@@ -125,7 +125,7 @@ class MpvTest(unittest.TestCase):
         for _ in range(MAX_TIMEOUTS - 1):
             with self.assertRaises(MpvTimeout):
                 mpv.get("volume")
-        with self.assertLogs("sudox_music", "WARNING"):
+        with self.assertLogs("sauron_music", "WARNING"):
             self.assertEqual(100, mpv.get("volume"))
         self.assertEqual(2, len(self.spawn.started))
 

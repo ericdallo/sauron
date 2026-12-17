@@ -4,12 +4,12 @@ import { addressOf, isPrivate, problem, target } from "../oauth/callback/relay.j
 
 test("the address in a state", () => {
   assert.equal(addressOf("192.168.1.20:8485~abc_DEF-123"), "192.168.1.20:8485");
-  assert.equal(addressOf("sudonix.local~x"), "sudonix.local");
+  assert.equal(addressOf("sauronix.local~x"), "sauronix.local");
   assert.equal(addressOf("[fd00::1]:8485~x"), "[fd00::1]:8485");
 });
 
 test("malformed states", () => {
-  for (const state of [undefined, null, "", "abc", "~abc", "sudonix~", "sudonix~a b", "sudonix~a/b", "sudonix~a~b"]) {
+  for (const state of [undefined, null, "", "abc", "~abc", "sauronix~", "sauronix~a b", "sauronix~a/b", "sauronix~a~b"]) {
     assert.equal(addressOf(state), null, String(state));
   }
 });
@@ -23,11 +23,11 @@ test("private addresses", () => {
     "192.168.1.20:8485",
     "127.0.0.1:65535",
     "169.254.10.10",
-    "sudonix",
+    "sauronix",
     "localhost:8485",
-    "sudonix.local",
-    "SudoNix.Local:8485",
-    "my-sudox.home.local",
+    "sauronix.local",
+    "SauroNix.Local:8485",
+    "my-sauron.home.local",
     "[fd12:3456:789a::1]:8485",
     "[fc00::1]",
     "[fe80::1ff:fe23:4567:890a]:8485",
@@ -54,15 +54,15 @@ test("public or odd addresses", () => {
     "0x7f000001",
     "example.com",
     "evil.com.local.example.com",
-    "sudonix.local.evil.com",
+    "sauronix.local.evil.com",
     "10.0.0.1.evil.com",
     "evil.com/x@10.0.0.1",
     "10.0.0.1@evil.com",
-    "sudonix:0",
-    "sudonix:65536",
-    "sudonix:abc",
-    "sudonix:",
-    "-sudonix",
+    "sauronix:0",
+    "sauronix:65536",
+    "sauronix:abc",
+    "sauronix:",
+    "-sauronix",
     "[2001:db8::1]",
     "[::ffff:10.0.0.1]",
     "[fec0::1]",
@@ -91,9 +91,9 @@ test("the target keeps the query untouched", () => {
   );
 });
 
-test("errors go back to sudox too", () => {
-  const search = "?error=access_denied&error_description=No+thanks&state=sudonix.local~r";
-  assert.equal(target(search).url, `http://sudonix.local/c/callback${search}`);
+test("errors go back to sauron too", () => {
+  const search = "?error=access_denied&error_description=No+thanks&state=sauronix.local~r";
+  assert.equal(target(search).url, `http://sauronix.local/c/callback${search}`);
   assert.equal(problem(search), "No thanks");
   assert.equal(problem("?error=access_denied"), "access_denied");
   assert.equal(problem("?code=c"), null);

@@ -6,7 +6,7 @@
 ;; received, so the tests can check the credentials, the system prompt and the
 ;; conversation history. Asked for the forecast, it searches the web first,
 ;; like the real model; asked to be called Jarvis, who runs the commands, for
-;; the volume, or to restart, it uses sudox's tools (see `calls`); told "use
+;; the volume, or to restart, it uses sauron's tools (see `calls`); told "use
 ;; tool <name> <json>", any tool (`asked-tool`).
 (require '[cheshire.core :as json]
          '[clojure.string :as str]
@@ -31,7 +31,7 @@
 
 (defn summary
   "What the tests check of a request: how many messages of the conversation
-  it has (the user's and the answers, not sudox's notes, like the time), the
+  it has (the user's and the answers, not sauron's notes, like the time), the
   key it came with, and whether the system prompt has the configured name."
   [messages key system]
   (format "messages=%d key=%s name=%s"
@@ -138,11 +138,11 @@
   (json/generate-string
    {:access_token "test-access-token"
     :refresh_token "test-refresh-token"
-    :id_token (jwt {"email" "sudox@example.com"
+    :id_token (jwt {"email" "sauron@example.com"
                     "https://api.openai.com/auth" {"chatgpt_account_id" "acct-test"}})
     :expires_in 3600}))
 
-;; Whether someone entered the code sudox got to sign in with: the tests do,
+;; Whether someone entered the code sauron got to sign in with: the tests do,
 ;; like a person on their phone would.
 (def code-entered? (atom false))
 

@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from sudox_voice import pocket
+from sauron_voice import pocket
 
 # As the Portuguese model's export wrote them (pocket.json).
 RULES = {

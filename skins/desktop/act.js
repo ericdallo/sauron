@@ -1,11 +1,11 @@
-// What sudox's desktop does, out of sudox's state (GET /v1/events): what a
+// What sauron's desktop does, out of sauron's state (GET /v1/events): what a
 // click on its eye or a key asks, when the bubble under the eye shows, and
 // what a notification says once a turn asked from the desktop is over with
 // its panel closed. Pure, tested with `node --test`; app.js does it.
 
 import { tap, voiceState } from "../shared/view.js";
 
-// What sudox-voice says while someone talks to sudox, from when it's asked
+// What sauron-voice says while someone talks to sauron, from when it's asked
 // to listen until its answer is said.
 const TALKING = ["awake", "hearing", "asked", "following", "answering", "speaking"];
 
@@ -15,11 +15,11 @@ export const LINGER_MS = 8_000;
 const can = (state, action) => (state?.actions ?? []).includes(action);
 
 /**
- * What clicking sudox's eye with `button` (left, middle or right) does:
+ * What clicking sauron's eye with `button` (left, middle or right) does:
  * {panel: true} (right: its panel opens or closes), {action, body} (one of
- * sudox's, POST /v1/actions/<action>), or null. Left talks to it (listen),
+ * sauron's, POST /v1/actions/<action>), or null. Left talks to it (listen),
  * and again sends what was said so far (send) or stops it; middle switches
- * its mic. `offline`: sudox can't be reached.
+ * its mic. `offline`: sauron can't be reached.
  */
 export function click(button, state, now, offline = false) {
   if (button === "right") return { panel: true };
@@ -32,7 +32,7 @@ export function click(button, state, now, offline = false) {
 }
 
 /**
- * Whether the bubble under the eye shows: while sudox's voice listens to
+ * Whether the bubble under the eye shows: while sauron's voice listens to
  * someone, thinks and answers them, and for LINGER_MS once that turn is
  * over.
  */
@@ -69,7 +69,7 @@ export function plain(turn) {
 /**
  * What to tell once `turn`, asked from the desktop, is over and its panel
  * closed: {summary, body, urgency} (plain text: the notification server may
- * not take markup), or null for a turn stopped. `captions`: whether sudox
+ * not take markup), or null for a turn stopped. `captions`: whether sauron
  * tells what was said, and answered.
  */
 export function notice(turn, name, captions) {

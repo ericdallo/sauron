@@ -1,14 +1,14 @@
-// What the desktop's page shows, out of sudox's state (GET /v1/events): its
-// panel's header and conversation, and its bubble while sudox is talked to.
+// What the desktop's page shows, out of sauron's state (GET /v1/events): its
+// panel's header and conversation, and its bubble while sauron is talked to.
 // Pure, tested with `node --test`; desktop.js draws it.
 
 import { CAPTIONS_MS, chat, mode, pipeline, voiceState } from "../shared/view.js";
 import { markdown } from "./markdown.js";
 import { says } from "./tooltip.js";
 
-/** The panel's header: {name, says}: sudox · ready. */
+/** The panel's header: {name, says}: sauron · ready. */
 export function header(state, now, offline = false) {
-  return { name: state?.name || "sudox", says: says(mode(state, now, offline)) };
+  return { name: state?.name || "sauron", says: says(mode(state, now, offline)) };
 }
 
 const step = (item) => ({ icon: item.icon, label: item.label, detail: item.detail, running: item.running });
@@ -32,7 +32,7 @@ export function conversation(state, history, now, offline = false) {
   });
 }
 
-/** What can be tried, in an empty panel: questions, in sudox's words (its users speak Portuguese). */
+/** What can be tried, in an empty panel: questions, in sauron's words (its users speak Portuguese). */
 export const TRY = [
   "Por que meu computador está lento?",
   "O que está usando mais memória?",
@@ -40,7 +40,7 @@ export const TRY = [
   "Vai chover amanhã?",
 ];
 
-// What the bubble says sudox is doing, by what sudox-voice is doing.
+// What the bubble says sauron is doing, by what sauron-voice is doing.
 const LISTENING = {
   awake: { title: "Listening…", hint: "Talk now · Click again to cancel" },
   asked: { title: "Your turn…", hint: "Talk now · Click again to cancel" },
@@ -49,7 +49,7 @@ const LISTENING = {
 };
 
 /**
- * The bubble while sudox is talked to: {title, heard, live, steps, answer
+ * The bubble while sauron is talked to: {title, heard, live, steps, answer
  * (HTML), error, hint}: what it's doing, what it heard (with captions),
  * the steps of its turn (view.js pipeline()), what it answered so far.
  */
@@ -71,7 +71,7 @@ export function bubbleView(state, now, offline = false) {
     .trim();
   const over = Boolean(turn?.doneAt);
   const failed = over && turn.ok === false && !turn.stopped;
-  // Its answer is all there, but sudox-voice still says it.
+  // Its answer is all there, but sauron-voice still says it.
   const saying = voice === "answering" || voice === "speaking";
   return {
     title: failed ? "Couldn't answer" : over && !saying ? (turn.stopped ? "Stopped" : "Done") : m.label,

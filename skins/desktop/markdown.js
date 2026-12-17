@@ -1,4 +1,4 @@
-// sudox's answers, written in Markdown, as HTML for the desktop's panel:
+// sauron's answers, written in Markdown, as HTML for the desktop's panel:
 // paragraphs, headings, lists, quotes, code (fenced and inline), tables,
 // bold, italics, links (http and https only), rules. What the model wrote is
 // escaped first: nothing of it becomes markup but these. Pure, tested with

@@ -1,8 +1,8 @@
 import array
 import unittest
 
-from sudox_voice import sounds
-from sudox_voice.audio import peak_dbfs
+from sauron_voice import sounds
+from sauron_voice.audio import peak_dbfs
 
 EARCONS = [sounds.ack, sounds.listening, sounds.error, sounds.back]
 

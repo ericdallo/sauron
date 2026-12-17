@@ -1,9 +1,9 @@
 // The desktop's page, in its bubble or its panel (?view=bubble or panel: the
-// windows of app.js): watches what sudox is up to (GET /v1/events) and
-// draws what show.js says, with sudox's face (face.js). It asks the desktop
-// app through window.webkit.messageHandlers.sudox (asking sudox, closing,
+// windows of app.js): watches what sauron is up to (GET /v1/events) and
+// draws what show.js says, with sauron's face (face.js). It asks the desktop
+// app through window.webkit.messageHandlers.sauron (asking sauron, closing,
 // opening the panel, its height), and is called back (window.desktop). In a
-// browser, it shows the panel and asks sudox itself.
+// browser, it shows the panel and asks sauron itself.
 
 import { Face } from "../shared/face.js";
 import { ICONS } from "../shared/icons.js";
@@ -11,7 +11,7 @@ import { face, isNight, mode, timeFormats } from "../shared/view.js";
 import { escape } from "./markdown.js";
 import { bubbleView, conversation, header, recent, TRY } from "./show.js";
 
-// The event types sudox sends: see brain/src/sudox/events.clj.
+// The event types sauron sends: see brain/src/sauron/events.clj.
 const EVENTS = ["snapshot", "voice", "turn", "tool", "tool-detail", "text", "done", "failed", "status"].concat([
   "usage",
   "restarting",
@@ -32,7 +32,7 @@ const END_PX = 24;
 const LISTENING = ["awake", "asked", "following", "hearing"];
 
 const view = new URLSearchParams(location.search).get("view") === "bubble" ? "bubble" : "panel";
-const app = window.webkit?.messageHandlers?.sudox ?? null;
+const app = window.webkit?.messageHandlers?.sauron ?? null;
 const $ = (id) => document.getElementById(id);
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ICONS.tool}</svg>`;
 
@@ -48,7 +48,7 @@ const opened = new Set();
 const formats = new Map();
 const avatar = new Face($(view === "bubble" ? "bubble-avatar" : "panel-avatar"));
 
-/** Asks the desktop app `message`; in a browser, sudox itself. */
+/** Asks the desktop app `message`; in a browser, sauron itself. */
 function tell(message) {
   if (app) {
     app.postMessage(message);
@@ -212,7 +212,7 @@ function receive(event) {
 function connect() {
   const source = new EventSource("/v1/events");
   for (const type of EVENTS) source.addEventListener(type, receive);
-  // Back after sudox restarted (updated, say): the page may be new too.
+  // Back after sauron restarted (updated, say): the page may be new too.
   source.onopen = () => {
     if (lost) location.reload();
   };

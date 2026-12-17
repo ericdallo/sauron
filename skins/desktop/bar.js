@@ -1,4 +1,4 @@
-// Where the waybar plugin (waybar/sudox.c) finds the desktop app (app.js,
+// Where the waybar plugin (waybar/sauron.c) finds the desktop app (app.js,
 // GJS): a unix socket, one plugin per bar connected, a line of text each way.
 // To them: `frame <svg>`, `tooltip <markup>` (newlines and backslashes
 // escaped), `class <names>`, the last of each told to a plugin as it comes.

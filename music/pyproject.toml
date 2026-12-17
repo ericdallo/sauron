@@ -3,18 +3,18 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sudox-music"
+name = "sauron-music"
 version = "0.1.0"
-description = "sudox's music player (mpv and yt-dlp), and YouTube Music's search and library"
+description = "sauron's music player (mpv and yt-dlp), and YouTube Music's search and library"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = ["ytmusicapi"]
 
 [project.scripts]
-sudox-music = "sudox_music.main:main"
+sauron-music = "sauron_music.main:main"
 
 [tool.setuptools]
-packages = ["sudox_music"]
+packages = ["sauron_music"]
 
 [tool.ruff]
 line-length = 110

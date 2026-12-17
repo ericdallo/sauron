@@ -9,7 +9,7 @@ const KEYS = "Super+S to type · Super+Shift+S to talk";
 
 function state(extra = {}) {
   return {
-    name: "sudox",
+    name: "sauron",
     auth: "subscription",
     actions: ["listen", "stop", "mic"],
     startedAt: now - 3_600_000,
@@ -43,7 +43,7 @@ describe("tooltip", () => {
     };
     const lines = tooltip(state({ turn }), now, { keys: KEYS }).split("\n");
     assert.deepEqual(lines, [
-      "<b>sudox</b> · ready",
+      "<b>sauron</b> · ready",
       '<span alpha="60%">Click to talk · Right-click to open · Middle-click mic</span>',
       `<span alpha="60%">${KEYS}</span>`,
       'Last: “por que a memória está &lt;alta&gt;?” <span alpha="60%">11 min ago</span>',
@@ -71,7 +71,7 @@ describe("tooltip", () => {
     };
     const lines = tooltip(state({ turn }), now).split("\n");
     assert.deepEqual(lines, [
-      "<b>sudox</b> · running a command",
+      "<b>sauron</b> · running a command",
       '✓ Heard <span alpha="60%">+0.0 s</span>',
       '✓ Thinking <span alpha="60%">+0.4 s</span>',
       '… Shell <span alpha="60%">+1.6 s</span>',
@@ -81,12 +81,12 @@ describe("tooltip", () => {
 
   it("says what's wrong, and how to turn its mic on", () => {
     const failed = { conversation: "d", n: 1, question: "q", steps: [{ step: "thinking", at: now - 3_000 }], doneAt: now - 1_000, ok: false, reason: "offline" };
-    assert.match(tooltip(state({ turn: failed }), now), /^<b>sudox<\/b> · something went wrong\n<span alpha="60%">no internet: is the network up\?<\/span>/);
-    assert.match(tooltip(state({ mic: "off" }), now), /^<b>sudox<\/b> · mic off\n<span alpha="60%">Middle-click to turn it on<\/span>/);
+    assert.match(tooltip(state({ turn: failed }), now), /^<b>sauron<\/b> · something went wrong\n<span alpha="60%">no internet: is the network up\?<\/span>/);
+    assert.match(tooltip(state({ mic: "off" }), now), /^<b>sauron<\/b> · mic off\n<span alpha="60%">Middle-click to turn it on<\/span>/);
   });
 
-  it("offline: only that it waits for sudox", () => {
-    assert.equal(tooltip(null, now, { offline: true }), '<b>sudox</b> · offline\n<span alpha="60%">waiting for sudox</span>');
+  it("offline: only that it waits for sauron", () => {
+    assert.equal(tooltip(null, now, { offline: true }), '<b>sauron</b> · offline\n<span alpha="60%">waiting for sauron</span>');
   });
 });
 

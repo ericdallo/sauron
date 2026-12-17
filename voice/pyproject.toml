@@ -3,18 +3,18 @@ requires = ["setuptools"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sudox-voice"
+name = "sauron-voice"
 version = "0.1.0"
-description = "sudox's ears and mouth: hands-free voice turns with sudox"
+description = "sauron's ears and mouth: hands-free voice turns with sauron"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 dependencies = ["numpy", "openvino", "piper-tts", "pysilero-vad", "sentencepiece", "sherpa-onnx"]
 
 [project.scripts]
-sudox-voice = "sudox_voice.main:main"
+sauron-voice = "sauron_voice.main:main"
 
 [tool.setuptools]
-packages = ["sudox_voice"]
+packages = ["sauron_voice"]
 
 [tool.ruff]
 line-length = 110

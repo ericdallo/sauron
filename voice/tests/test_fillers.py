@@ -2,8 +2,8 @@ import unittest
 
 from fakes import FakeTts
 
-from sudox_voice.audio import Silence
-from sudox_voice.fillers import PHRASES, Fillers, kind, phrases
+from sauron_voice.audio import Silence
+from sauron_voice.fillers import PHRASES, Fillers, kind, phrases
 
 
 class PausingTts(FakeTts):
@@ -42,10 +42,10 @@ class FillersTest(unittest.TestCase):
     def test_made_once_without_the_pause_after_them(self):
         tts = PausingTts()
         fillers = Fillers({"search": ["Buscando.", "Procurando."], "check": ["Checando!"]})
-        with self.assertLogs("sudox_voice", "INFO") as logs:
+        with self.assertLogs("sauron_voice", "INFO") as logs:
             fillers.make(tts)
         self.assertEqual(["Buscando.", "Procurando.", "Checando."], tts.texts, "calmed")
-        self.assertRegex(logs.output[0], r"^INFO:sudox_voice:fillers made in [\d.]+ s$")
+        self.assertRegex(logs.output[0], r"^INFO:sauron_voice:fillers made in [\d.]+ s$")
         self.assertEqual(b"Checando.", fillers("weather"))
         self.assertEqual(b"Checando.", fillers("ha__GetLiveContext"), "the only one")
         self.assertEqual(["Buscando.", "Procurando.", "Checando."], tts.texts, "not made again")
@@ -64,7 +64,7 @@ class FillersTest(unittest.TestCase):
         self.assertIsNone(fillers("weather"))
         self.assertIsNone(fillers("lights"))
         empty = Fillers({})
-        with self.assertNoLogs("sudox_voice"):
+        with self.assertNoLogs("sauron_voice"):
             empty.make(FakeTts())
         self.assertIsNone(empty("web_search"))
 
@@ -74,7 +74,7 @@ class FillersTest(unittest.TestCase):
                 raise RuntimeError(f"no voice for {text!r}")
 
         fillers = Fillers(PHRASES["pt"])
-        with self.assertLogs("sudox_voice", "WARNING") as logs:
+        with self.assertLogs("sauron_voice", "WARNING") as logs:
             fillers.make(Failing())
         [line] = logs.output
         self.assertRegex(line, r"looks something up: RuntimeError at .*test_fillers\.py:\d+$")

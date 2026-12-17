@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 
-from sudox_voice.speech import parakeet_files
+from sauron_voice.speech import parakeet_files
 
 
 class ParakeetFilesTest(unittest.TestCase):

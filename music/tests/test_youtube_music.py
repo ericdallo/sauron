@@ -15,8 +15,8 @@ from fakes import (
     FakeYTMusic,
 )
 
-from sudox_music import Refused
-from sudox_music.youtube_music import (
+from sauron_music import Refused
+from sauron_music.youtube_music import (
     ACCOUNT_RETRY_S,
     NEEDS_ACCOUNT,
     YouTubeMusic,
@@ -276,13 +276,13 @@ class DataApiTest(ProviderTest):
         self.assertEqual(2, len(self.clients.signed_in.calls))
 
     def test_albums_and_history_only_from_youtube_music(self):
-        with self.assertRaisesRegex(Refused, "doesn't let sudox see your saved albums now"):
+        with self.assertRaisesRegex(Refused, "doesn't let sauron see your saved albums now"):
             self.music.library("albums", AUTH)
-        with self.assertRaisesRegex(Refused, "doesn't let sudox see your history now"):
+        with self.assertRaisesRegex(Refused, "doesn't let sauron see your history now"):
             self.music.library("history", AUTH)
 
     def test_logs_nothing_of_what_was_asked(self):
-        with self.assertLogs("sudox_music") as logs:
+        with self.assertLogs("sauron_music") as logs:
             self.music.library("playlists", AUTH)
             with self.assertRaises(Refused):
                 self.music.play(query=SECRET_QUERY, kind="my-playlist", auth=AUTH)

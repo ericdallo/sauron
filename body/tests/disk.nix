@@ -1,4 +1,4 @@
-# sudonix's disk layout (body/sudonix/disk.nix) on a disk with an old FAT32
+# sauronix's disk layout (body/sauronix/disk.nix) on a disk with an old FAT32
 # at 1 MiB, outside the partitions of the system installed after it, like the
 # EFI partition of the Windows a PC came with: the new EFI partition starts
 # right there, and must be formatted all the same.
@@ -6,7 +6,7 @@
 { pkgs, diskoScript }:
 
 pkgs.testers.runNixOSTest {
-  name = "sudonix-disk";
+  name = "sauronix-disk";
 
   nodes.machine = { pkgs, ... }: {
     virtualisation.emptyDiskImages = [ 4096 ];

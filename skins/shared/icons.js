@@ -1,5 +1,5 @@
 // The skin's icons: strokes on a 24-unit grid, for the steps of a turn, the
-// tools, and what sudox's face turns its pupil into (face.js).
+// tools, and what sauron's face turns its pupil into (face.js).
 
 export const ICONS = {
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',

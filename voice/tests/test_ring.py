@@ -8,9 +8,9 @@ import threading
 import time
 import unittest
 
-from sudox_voice import ring
-from sudox_voice.ring import Ring, Xvf, find, look, scaled, spinner
-from sudox_voice.sudox import SudoxError
+from sauron_voice import ring
+from sauron_voice.ring import Ring, Xvf, find, look, scaled, spinner
+from sauron_voice.sauron import SauronError
 
 
 class FakeUsb:
@@ -103,7 +103,7 @@ class LookTest(unittest.TestCase):
             "dimmer, while it may hear more after an answer",
         )
 
-    def test_spinning_while_sudox_thinks(self):
+    def test_spinning_while_sauron_thinks(self):
         shown = dict(look("answering", frame=0))
         self.assertEqual((ring.RING,), shown["LED_EFFECT"])
         colors = shown["LED_RING_COLOR"]
@@ -178,8 +178,8 @@ class Clock:
 
 def ringed(*devices, set_mic=None, front=None):
     """A Ring without its thread: `devices` are what opening it gives, in
-    turn (the last one again), its clock in .clock, sudox asked to switch its
-    mic in .asked, its opening counted in .opened, where who talks to sudox
+    turn (the last one again), its clock in .clock, sauron asked to switch its
+    mic in .asked, its opening counted in .opened, where who talks to sauron
     is in .heard_from, as it was told."""
     queue = list(devices)
     r_asked, r_opened, r_heard_from = [], [], []
@@ -222,7 +222,7 @@ class RingTest(unittest.TestCase):
     def test_its_own_mute_goes_off_and_the_ring_with_it(self):
         device = FakeDevice()
         r = ringed(device)
-        with self.assertLogs("sudox_voice", "INFO") as logs:
+        with self.assertLogs("sauron_voice", "INFO") as logs:
             r.tick()
         self.assertEqual([("MUTE_FUNCTION_ENABLE", (0,)), ("LED_EFFECT", (ring.OFF,))], device.written)
         self.assertIn("a ReSpeaker XVF3800 (firmware 2.1.1)", logs.output[0])
@@ -249,7 +249,7 @@ class RingTest(unittest.TestCase):
         r.tick()
         self.assertEqual([("LED_EFFECT", (ring.SINGLE,))], device.written, "its color, as it was")
 
-    def test_it_spins_while_sudox_thinks(self):
+    def test_it_spins_while_sauron_thinks(self):
         device = FakeDevice()
         r = ringed(device)
         r.tick()
@@ -268,7 +268,7 @@ class RingTest(unittest.TestCase):
         device = FakeDevice(version=(2, 0, 6))
         r = ringed(device)
         r.show("answering")
-        with self.assertLogs("sudox_voice", "INFO") as logs:
+        with self.assertLogs("sauron_voice", "INFO") as logs:
             r.tick()
         self.assertNotIn("button", logs.output[0])
         self.assertEqual(list(look("answering", spins=False)), device.written)
@@ -286,11 +286,11 @@ class RingTest(unittest.TestCase):
         r.tick()
         self.assertEqual(("LED_EFFECT", (ring.OFF,)), device.written[-1])
 
-    def test_sudox_mic_off_mutes_it_in_hardware(self):
+    def test_sauron_mic_off_mutes_it_in_hardware(self):
         device = FakeDevice()
         r = ringed(device)
         r.tick()
-        self.assertEqual([], mute_pin(device), "left as it is until sudox says")
+        self.assertEqual([], mute_pin(device), "left as it is until sauron says")
         r.mic(False)
         r.tick()
         self.assertEqual([(30, 1)], mute_pin(device))
@@ -300,7 +300,7 @@ class RingTest(unittest.TestCase):
         self.assertEqual([(30, 1), (30, 0)], mute_pin(device))
         self.assertEqual(("LED_EFFECT", (ring.OFF,)), device.written[-1])
 
-    def test_its_button_switches_sudox_mic(self):
+    def test_its_button_switches_sauron_mic(self):
         device = FakeDevice()
         r = ringed(device)
         r.mic(True)
@@ -309,7 +309,7 @@ class RingTest(unittest.TestCase):
         r.tick()
         self.assertEqual([False], r.asked)
         self.assertEqual([(30, 0), (30, 1)], mute_pin(device), "muted right away")
-        r.mic(False)  # sudox switched it
+        r.mic(False)  # sauron switched it
         r.clock.now += ring.ASK_AGAIN_S
         r.tick()
         self.assertEqual([False], r.asked, "not asked again")
@@ -318,7 +318,7 @@ class RingTest(unittest.TestCase):
         self.assertEqual([False, True], r.asked)
         self.assertEqual([(30, 0), (30, 1), (30, 0)], mute_pin(device))
 
-    def test_a_press_before_sudox_said_waits_for_it(self):
+    def test_a_press_before_sauron_said_waits_for_it(self):
         device = FakeDevice()
         r = ringed(device)
         device.press()
@@ -328,19 +328,19 @@ class RingTest(unittest.TestCase):
         r.tick()
         self.assertEqual([False], r.asked)
 
-    def test_while_sudox_cant_be_asked_it_stays_muted_and_asks_again(self):
+    def test_while_sauron_cant_be_asked_it_stays_muted_and_asks_again(self):
         device = FakeDevice()
         tries = []
 
         def unreachable(on):
             tries.append(on)
-            raise SudoxError("Couldn't reach sudox")
+            raise SauronError("Couldn't reach sauron")
 
         r = ringed(device, set_mic=unreachable)
         r.mic(True)
         r.tick()
         device.press()
-        with self.assertLogs("sudox_voice", "WARNING") as logs:
+        with self.assertLogs("sauron_voice", "WARNING") as logs:
             r.tick()
             r.tick()
             r.clock.now += ring.ASK_AGAIN_S
@@ -348,7 +348,7 @@ class RingTest(unittest.TestCase):
         self.assertEqual([False, False], tries)
         self.assertEqual(1, len(logs.output), "said once")
         self.assertEqual((30, 1), mute_pin(device)[-1])
-        r.mic(True)  # sudox came back, as it was
+        r.mic(True)  # sauron came back, as it was
         r.tick()
         self.assertEqual((30, 1), mute_pin(device)[-1], "still muted, as its button asked")
 
@@ -361,13 +361,13 @@ class RingTest(unittest.TestCase):
         r.tick()
         self.assertFalse(first.closed, "once can happen")
         first.failing = [errno.EPROTO] * ring.FAILURES
-        with self.assertLogs("sudox_voice", "INFO") as logs:
+        with self.assertLogs("sauron_voice", "INFO") as logs:
             for _ in range(ring.FAILURES):
                 r.tick()
         self.assertTrue(first.closed)
         self.assertIn("the ReSpeaker went away", logs.output[0])
         r.clock.now += ring.RETRY_S
-        with self.assertLogs("sudox_voice", "INFO"):
+        with self.assertLogs("sauron_voice", "INFO"):
             r.tick()
         self.assertEqual(list(look("hearing")), second.written[1:], "shown again")
 
@@ -377,13 +377,13 @@ class RingTest(unittest.TestCase):
         r.mic(False)
         r.tick()
         first.failing = [errno.ENODEV]
-        with self.assertLogs("sudox_voice", "INFO"):
+        with self.assertLogs("sauron_voice", "INFO"):
             r.tick()
         self.assertTrue(first.closed, "at once")
         r.clock.now += ring.RETRY_S
         r.tick()
         r.clock.now += ring.ABSENT_S
-        with self.assertLogs("sudox_voice", "INFO"):
+        with self.assertLogs("sauron_voice", "INFO"):
             r.tick()
         self.assertEqual([(30, 1)], mute_pin(second))
         self.assertEqual(look("muted")[0], second.written[-2])
@@ -391,7 +391,7 @@ class RingTest(unittest.TestCase):
     def test_no_access_is_said_once(self):
         denied = PermissionError(errno.EACCES, os.strerror(errno.EACCES))
         r = ringed(denied)
-        with self.assertLogs("sudox_voice", "WARNING") as logs:
+        with self.assertLogs("sauron_voice", "WARNING") as logs:
             r.tick()
             r.clock.now += ring.DENIED_S
             r.tick()
@@ -410,7 +410,7 @@ class RingTest(unittest.TestCase):
 
 
 class DirectionTest(unittest.TestCase):
-    """Where who talks to sudox is, from where the XVF3800 hears speech."""
+    """Where who talks to sauron is, from where the XVF3800 hears speech."""
 
     def test_angles_as_seen_facing_the_screen(self):
         self.assertAlmostEqual(0, ring.turned(ring.mean_angle([350, 10])))
@@ -424,7 +424,7 @@ class DirectionTest(unittest.TestCase):
     def connected(self, front=None):
         device = FakeDevice()
         r = ringed(device, front=front)
-        with self.assertLogs("sudox_voice", "INFO"):
+        with self.assertLogs("sauron_voice", "INFO"):
             r.tick()
         return r, device
 
@@ -436,10 +436,10 @@ class DirectionTest(unittest.TestCase):
             r.clock.now += ring.DOA_S
             r.tick()
 
-    def test_said_while_someone_talks_to_sudox_once_it_moved(self):
+    def test_said_while_someone_talks_to_sauron_once_it_moved(self):
         r, device = self.connected(front=180)
         self.speech(r, device, 180)
-        self.assertEqual([], r.heard_from, "not before someone talks to sudox")
+        self.assertEqual([], r.heard_from, "not before someone talks to sauron")
         r.show("hearing")
         r.tick()
         self.assertEqual([0], r.heard_from, "but what was heard just before counts")
@@ -456,7 +456,7 @@ class DirectionTest(unittest.TestCase):
         r.tick()
         self.assertEqual([], r.heard_from)
 
-    def test_without_a_front_it_learns_where_people_talk_to_sudox_from(self):
+    def test_without_a_front_it_learns_where_people_talk_to_sauron_from(self):
         r, device = self.connected()
         r.show("hearing")
         self.speech(r, device, 200)
@@ -488,7 +488,7 @@ class DirectionTest(unittest.TestCase):
         device.refused = {"DOA_VALUE"}
         r = ringed(device, front=180)
         r.show("hearing")
-        with self.assertLogs("sudox_voice", "INFO") as logs:
+        with self.assertLogs("sauron_voice", "INFO") as logs:
             r.tick()
             r.clock.now += ring.DOA_S
             r.tick()

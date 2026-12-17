@@ -1,17 +1,17 @@
-// sudox-desktop: sudox on a desktop, in the user's session (GJS): its eye on
-// the bar (the waybar plugin, waybar/sudox.c, drawing eye.js's frames, with
-// tooltip.js's tooltip), a bubble under it while sudox is talked to, a panel
-// to read the conversation and ask it something (index.html, which sudox
-// serves), notifications, and what its keys ask (act.js). It follows sudox
+// sauron-desktop: sauron on a desktop, in the user's session (GJS): its eye on
+// the bar (the waybar plugin, waybar/sauron.c, drawing eye.js's frames, with
+// tooltip.js's tooltip), a bubble under it while sauron is talked to, a panel
+// to read the conversation and ask it something (index.html, which sauron
+// serves), notifications, and what its keys ask (act.js). It follows sauron
 // through GET /v1/events like any skin, and asks through its HTTP API.
 //
-//   sudox-desktop [--url URL] [--keys TEXT]  runs it (its user service does)
-//   sudox-desktop talk|panel|mic|stop        what clicking it, or a key, asks
-//   sudox-desktop ask TEXT...                asks sudox: the answer comes as a notification
-//   sudox-desktop recent                     the last questions, a line each (for rofi)
-//   sudox-desktop quit
+//   sauron-desktop [--url URL] [--keys TEXT]  runs it (its user service does)
+//   sauron-desktop talk|panel|mic|stop        what clicking it, or a key, asks
+//   sauron-desktop ask TEXT...                asks sauron: the answer comes as a notification
+//   sauron-desktop recent                     the last questions, a line each (for rofi)
+//   sauron-desktop quit
 //
-// URL is sudox's (http://127.0.0.1:8484/, or SUDOX_URL); TEXT, what the
+// URL is sauron's (http://127.0.0.1:8484/, or SAURON_URL); TEXT, what the
 // desktop's keys do, for the eye's tooltip. Run with `gjs -m app.js`; once
 // it runs, the commands go to it (GApplication).
 
@@ -24,16 +24,16 @@ import { activeTurn, face, isNight, mode, timeFormats } from "../shared/view.js"
 import { bubble, click, notice } from "./act.js";
 import { Bar } from "./bar.js";
 import { Eye } from "./eye.js";
-import { Sudox } from "./sudox.js";
+import { Sauron } from "./sauron.js";
 import { classes, tooltip } from "./tooltip.js";
 
-const ID = "io.github.ericdallo.sudox.Desktop";
+const ID = "io.github.ericdallo.sauron.Desktop";
 // The conversation what's asked from the desktop goes to.
 const CONVERSATION = "desktop";
 // A frame every so often, while the eye moves.
 const FRAME_MS = 33;
-// After a click asking sudox to listen, the bubble shows this long before
-// sudox-voice says it does.
+// After a click asking sauron to listen, the bubble shows this long before
+// sauron-voice says it does.
 const EAGER_MS = 4_000;
 const BUBBLE = { width: 380, height: 140 };
 const PANEL = { width: 520, height: 680 };
@@ -81,7 +81,7 @@ class Desktop {
   constructor(app, url, keys) {
     this.app = app;
     this.keys = keys;
-    this.sudox = new Sudox(url);
+    this.sauron = new Sauron(url);
     this.state = null;
     this.history = [];
     this.offline = true;
@@ -95,15 +95,15 @@ class Desktop {
     this.frames = 0;
     this.at = null;
 
-    this.bar = new Bar(GLib.build_filenamev([GLib.get_user_runtime_dir(), "sudox", "desktop.sock"]), (w) => this.heard(w));
+    this.bar = new Bar(GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "desktop.sock"]), (w) => this.heard(w));
     this.eye = new Eye({ now: monotonic, ...timers(), onchange: () => this.animate() });
     this.update();
     GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
       this.update();
       return GLib.SOURCE_CONTINUE;
     });
-    this.windows(url).catch((e) => logError(e, "Opening sudox's windows"));
-    this.sudox.watch(
+    this.windows(url).catch((e) => logError(e, "Opening sauron's windows"));
+    this.sauron.watch(
       (type, data) => this.received(type, data),
       () => {
         this.offline = true;
@@ -120,11 +120,11 @@ class Desktop {
     const page = `${url.replace(/\/?$/, "/")}desktop/`;
     this.panel = new Popup(this.app, { name: "panel", url: `${page}?view=panel`, ...PANEL, keyboard: true, on: (m) => this.said(m) });
     this.bubbleWindow = new Popup(this.app, { name: "bubble", url: `${page}?view=bubble`, ...BUBBLE, on: (m) => this.said(m) });
-    const icon = GLib.build_filenamev([GLib.get_user_runtime_dir(), "sudox", "eye.svg"]);
+    const icon = GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "eye.svg"]);
     const still = new Eye({ now: () => 0, after: () => 0, cancel: () => {}, quiet: true });
     still.set("idle");
     GLib.file_set_contents(icon, still.svg(0, { color: "#1e90ff" }));
-    this.notifier = new Notifier("sudox", icon, () => this.openPanel());
+    this.notifier = new Notifier("sauron", icon, () => this.openPanel());
     this.update();
   }
 
@@ -132,7 +132,7 @@ class Desktop {
     return Date.now() + this.skew;
   }
 
-  /** sudox's state with its history, as the skins take it; null before it said anything. */
+  /** sauron's state with its history, as the skins take it; null before it said anything. */
   view() {
     return this.state ? { ...this.state, history: this.history } : null;
   }
@@ -155,7 +155,7 @@ class Desktop {
   /** A turn asked from here is over: said in a notification, unless the panel shows it. */
   answered(turn) {
     if (this.panel?.shown) return;
-    const n = notice(turn, this.state?.name || "sudox", Boolean(this.state?.captions));
+    const n = notice(turn, this.state?.name || "sauron", Boolean(this.state?.captions));
     if (n) this.notifier?.show(n);
   }
 
@@ -173,7 +173,7 @@ class Desktop {
     this.showBubble(bubble(s, t, this.offline) || (monotonic() < this.talkingUntil && !activeTurn(s)));
   }
 
-  /** The hour at `t` (0 to 23) in sudox's time zone. */
+  /** The hour at `t` (0 to 23) in sauron's time zone. */
   hourAt(timezone, t) {
     if (!this.formats.has(timezone)) this.formats.set(timezone, timeFormats(timezone));
     return Number(this.formats.get(timezone).hour.format(t));
@@ -218,19 +218,19 @@ class Desktop {
   }
 
   act(name, body) {
-    this.sudox.act(name, body).catch((e) => this.notifier?.show({ summary: "sudox couldn't do it", body: e.message, urgency: "critical" }));
+    this.sauron.act(name, body).catch((e) => this.notifier?.show({ summary: "sauron couldn't do it", body: e.message, urgency: "critical" }));
   }
 
-  /** Asks sudox `text`: the panel shows it, or a notification its answer. */
+  /** Asks sauron `text`: the panel shows it, or a notification its answer. */
   ask(text) {
     const question = String(text ?? "").trim();
     if (!question) return;
     this.pending++;
-    this.sudox.ask(question, CONVERSATION).catch((e) => {
+    this.sauron.ask(question, CONVERSATION).catch((e) => {
       // Failed before its turn started: no event will say so.
       if (this.pending > 0) {
         this.pending--;
-        if (!this.panel?.shown) this.notifier?.show({ summary: `${this.state?.name || "sudox"} couldn't answer`, body: e.message, urgency: "critical" });
+        if (!this.panel?.shown) this.notifier?.show({ summary: `${this.state?.name || "sauron"} couldn't answer`, body: e.message, urgency: "critical" });
       }
     });
   }
@@ -340,7 +340,7 @@ let desktop = null;
 app.connect("command-line", (_app, cmdline) => {
   const args = cmdline.get_arguments().slice(1);
   if (!desktop) {
-    const url = option(args, "--url") ?? GLib.getenv("SUDOX_URL") ?? "http://127.0.0.1:8484/";
+    const url = option(args, "--url") ?? GLib.getenv("SAURON_URL") ?? "http://127.0.0.1:8484/";
     desktop = new Desktop(app, url, option(args, "--keys"));
     app.hold();
   }

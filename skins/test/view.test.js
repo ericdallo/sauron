@@ -75,7 +75,7 @@ const NOW = 1_000_000;
 
 function state(extra = {}) {
   return {
-    name: "Sudox",
+    name: "Sauron",
     auth: "api-key",
     captions: false,
     voice: { state: "listening", since: NOW - 5000, seen: NOW - 1000, conversation: "voice" },
@@ -89,12 +89,12 @@ function turn(steps, extra = {}) {
   return { conversation: "voice", n: 1, steps: steps.map(([step, at, name]) => ({ step, at, name })), ...extra };
 }
 
-describe("what sudox is doing", () => {
+describe("what sauron is doing", () => {
   it("listens, saying what to call it", () => {
-    assert.deepEqual(mode(state(), NOW), { mode: "idle", label: "Listening", detail: "say “Sudox”" });
+    assert.deepEqual(mode(state(), NOW), { mode: "idle", label: "Listening", detail: "say “Sauron”" });
   });
 
-  it("is offline before sudox says anything", () => {
+  it("is offline before sauron says anything", () => {
     assert.equal(mode(null, NOW).mode, "offline");
   });
 
@@ -117,12 +117,12 @@ describe("what sudox is doing", () => {
     assert.equal(mode({ ...following, mic: "off" }, NOW).mode, "muted", "its mic switched off meanwhile");
   });
 
-  it("is ready without a voice, once sudox has been up a while", () => {
+  it("is ready without a voice, once sauron has been up a while", () => {
     assert.deepEqual(mode(state({ voice: null }), NOW), { mode: "idle", label: "Ready", detail: "" });
     assert.equal(mode(state({ voice: null, startedAt: NOW - VOICE_GRACE_MS }), NOW).label, "Ready");
   });
 
-  it("is waking up right after sudox started, before its voice says anything", () => {
+  it("is waking up right after sauron started, before its voice says anything", () => {
     assert.deepEqual(mode(state({ voice: null, startedAt: NOW - 5000 }), NOW), {
       mode: "loading",
       label: "Waking up",
@@ -139,7 +139,7 @@ describe("what sudox is doing", () => {
     assert.deepEqual(mode(state({ auth: "none" }), NOW), {
       mode: "login",
       label: "Needs a login",
-      detail: "sudox login, or an API key",
+      detail: "sauron login, or an API key",
     });
     assert.equal(
       mode(state({ auth: "none", provider: "openai", connect: { status: "open", integration: "openai" } }), NOW).detail,
@@ -174,14 +174,14 @@ describe("what sudox is doing", () => {
     assert.equal(mode(state({ turn: done, voice: { state: "speaking", since: NOW, seen: NOW } }), NOW).mode, "speaking");
   });
 
-  it("thinks while sudox-voice waits for an answer, before the turn starts", () => {
+  it("thinks while sauron-voice waits for an answer, before the turn starts", () => {
     const voice = { state: "answering", since: NOW - 300, seen: NOW, conversation: "voice" };
     assert.equal(mode(state({ voice }), NOW).mode, "thinking", "no turn yet");
     const earlier = turn([["thinking", NOW - 9000]], { doneAt: NOW - 5000, ok: true });
     assert.deepEqual(mode(state({ voice, turn: earlier }), NOW), { mode: "thinking", label: "Thinking", detail: "" });
   });
 
-  it("answers while sudox-voice gets the last turn's answer ready to say", () => {
+  it("answers while sauron-voice gets the last turn's answer ready to say", () => {
     const voice = { state: "answering", since: NOW - 3000, seen: NOW, conversation: "voice" };
     const done = turn([["thinking", NOW - 2500], ["answering", NOW - 1500]], { doneAt: NOW - 1000, ok: true });
     assert.deepEqual(mode(state({ voice, turn: done }), NOW), { mode: "answering", label: "Answering", detail: "" });
@@ -196,15 +196,15 @@ describe("what sudox is doing", () => {
     assert.equal(mode(state({ turn: { ...failed, error: "No credentials." } }), NOW).detail, "No credentials.");
   });
 
-  it("says why, in words, from what sudox says of it without captions", () => {
+  it("says why, in words, from what sauron says of it without captions", () => {
     const failed = turn([["thinking", 1]], { doneAt: NOW - 1000, ok: false });
     assert.equal(mode(state({ turn: { ...failed, reason: "offline" } }), NOW).detail, "no internet: is the network up?");
     assert.equal(mode(state({ turn: { ...failed, reason: "busy" } }), NOW).detail, "the AI is busy, or its limit was reached");
     assert.equal(mode(state({ turn: { ...failed, reason: "failed" } }), NOW).detail, "it couldn't answer");
-    assert.equal(mode(state({ turn: { ...failed, reason: "login", error: "Run sudox login." } }), NOW).detail, "Run sudox login.");
+    assert.equal(mode(state({ turn: { ...failed, reason: "login", error: "Run sauron login." } }), NOW).detail, "Run sauron login.");
   });
 
-  it("says when sudox-voice had an error, for a while", () => {
+  it("says when sauron-voice had an error, for a while", () => {
     const voice = { state: "error", since: NOW - 1000, seen: NOW - 1000, conversation: "voice", errorAt: NOW - 1000 };
     assert.deepEqual(mode(state({ voice }), NOW), {
       mode: "error",
@@ -215,9 +215,9 @@ describe("what sudox is doing", () => {
     assert.equal(mode(state({ voice: { ...voice, state: "listening" } }), NOW).mode, "error", "back to listening");
   });
 
-  it("listens after sudox-voice's error state with no error said", () => {
+  it("listens after sauron-voice's error state with no error said", () => {
     const voice = { state: "error", since: NOW, seen: NOW, conversation: "voice" };
-    assert.deepEqual(mode(state({ voice }), NOW), { mode: "idle", label: "Listening", detail: "say “Sudox”" });
+    assert.deepEqual(mode(state({ voice }), NOW), { mode: "idle", label: "Listening", detail: "say “Sauron”" });
   });
 });
 
@@ -242,7 +242,7 @@ describe("the turn under way", () => {
 describe("its face", () => {
   const idle = { mode: "idle" };
 
-  it("as what sudox does, its pupil an icon for a tool, no mic or no login", () => {
+  it("as what sauron does, its pupil an icon for a tool, no mic or no login", () => {
     assert.deepEqual(face({ mode: "thinking" }, state(), NOW), { state: "thinking", icon: null, look: 0 });
     assert.deepEqual(face({ mode: "answering" }, state(), NOW), { state: "writing", icon: null, look: 0 });
     const volume = mode(state({ turn: turn([["tool", NOW, "volume"]]) }), NOW);
@@ -375,7 +375,7 @@ describe("timers, alarms and reminders", () => {
     assert.deepEqual(now, { id: "t", icon: "timer", label: "Chá", when: "now", ringing: true });
   });
 
-  it("none before sudox says, or offline", () => {
+  it("none before sauron says, or offline", () => {
     assert.deepEqual(timerList(state(), NOW, formats), []);
     assert.deepEqual(timerList(state({ timers }), NOW, formats, true), []);
     assert.deepEqual(timerList(state({ timers: [{ id: "x", kind: "timer" }] }), NOW, formats), [], "nor without a time");
@@ -393,7 +393,7 @@ describe("timers, alarms and reminders", () => {
     assert.deepEqual(mode(state({ timers: [unlabeled] }), NOW), alarm);
     assert.equal(mode(state({ timers: [going, unlabeled] }), NOW).label, "2 going off");
     const said = state({ timers: [going], voice: voiceIn("announcing") });
-    assert.equal(mode(said, NOW).mode, "ringing", "said by sudox-voice");
+    assert.equal(mode(said, NOW).mode, "ringing", "said by sauron-voice");
     const stopped = state({ voice: voiceIn("announcing"), actions: ["listen", "stop"] });
     assert.equal(mode(stopped, NOW).mode, "speaking", "still saying it, once stopped");
     assert.equal(tap(stopped, NOW).action, "stop");
@@ -430,12 +430,12 @@ describe("its screen", () => {
 
   it("goes off once nothing happened for the minutes set, to save energy", () => {
     assert.equal(screenOn(quiet(), NOW), false);
-    assert.equal(screenOn(quiet({ startedAt: NOW - 9 * MIN }), NOW), true, "sudox started");
+    assert.equal(screenOn(quiet({ startedAt: NOW - 9 * MIN }), NOW), true, "sauron started");
     assert.equal(screenOn(quiet({ startedAt: NOW - 10 * MIN }), NOW), false);
     assert.equal(screenOn(quiet({ screenOffMinutes: 0.5, startedAt: NOW - 20_000 }), NOW), true);
   });
 
-  it("stays on without the setting, and before sudox said anything", () => {
+  it("stays on without the setting, and before sauron said anything", () => {
     assert.equal(screenOn(quiet({ screenOffMinutes: null }), NOW), true);
     assert.equal(screenOn(quiet({ screenOffMinutes: undefined }), NOW), true);
     assert.equal(screenOn(null, NOW), true);
@@ -446,13 +446,13 @@ describe("its screen", () => {
     assert.equal(screenOn(quiet(), NOW, NOW - 11 * MIN), false);
   });
 
-  it("stays on while someone talks to sudox, however long, then a while", () => {
+  it("stays on while someone talks to sauron, however long, then a while", () => {
     for (const s of ["hearing", "awake", "asked", "following", "answering", "speaking"]) {
       assert.equal(screenOn(quiet({ voice: { ...listening, state: s } }), NOW), true, s);
     }
     assert.equal(screenOn(quiet({ voice: { ...listening, since: NOW - 2 * MIN } }), NOW), true, "back to listening");
     const gone = { ...listening, state: "speaking", seen: NOW - VOICE_STALE_MS - 1 };
-    assert.equal(screenOn(quiet({ voice: gone }), NOW), false, "not once sudox-voice is gone");
+    assert.equal(screenOn(quiet({ voice: gone }), NOW), false, "not once sauron-voice is gone");
   });
 
   it("stays on a while after a turn went on, was done or was said", () => {
@@ -463,15 +463,15 @@ describe("its screen", () => {
     assert.equal(screenOn(quiet({ turn: { ...old, spokenAt: NOW - MIN } }), NOW), true);
   });
 
-  it("stays on a while after sudox heard something for it, an update went on, or sudox went away", () => {
-    assert.equal(screenOn(quiet({ heard: { text: "Sudox", final: false, at: NOW - MIN } }), NOW), true);
+  it("stays on a while after sauron heard something for it, an update went on, or sauron went away", () => {
+    assert.equal(screenOn(quiet({ heard: { text: "Sauron", final: false, at: NOW - MIN } }), NOW), true);
     assert.equal(screenOn(quiet({ update: { stage: "building", at: NOW - MIN } }), NOW), true);
     const going = { restarting: { action: "restart", at: NOW - 2 * MIN }, screenOffMinutes: 1 };
     assert.equal(screenOn(quiet(going), NOW), true, "while it says so");
     assert.equal(screenOn(quiet({ ...going, restarting: { action: "restart", at: NOW - GOING_MS - 1 } }), NOW), false);
   });
 
-  it("stays on while a card waits for someone, but not for the codes sudox renews by itself", () => {
+  it("stays on while a card waits for someone, but not for the codes sauron renews by itself", () => {
     const open = { integration: "computer", status: "open", until: NOW + MIN, at: NOW - 20 * MIN };
     assert.equal(screenOn(quiet({ connect: open }), NOW), true);
     assert.equal(screenOn(quiet({ connect: { ...open, until: NOW - 1 } }), NOW), false, "nor once its time is up");
@@ -481,12 +481,12 @@ describe("its screen", () => {
     assert.equal(screenOn(quiet({ connect: { ...open, status: "done", at: NOW - MIN } }), NOW), true);
   });
 
-  it("not for sudox's music playing", () => {
+  it("not for sauron's music playing", () => {
     const music = { state: "playing", title: "Tempo Perdido", positionS: 30, durationS: 300, at: NOW - 1000 };
     assert.equal(screenOn(quiet({ music }), NOW), false);
   });
 
-  it("goes dark instead while sudox speaks through the screen's own speakers, which go quiet with it", () => {
+  it("goes dark instead while sauron speaks through the screen's own speakers, which go quiet with it", () => {
     const hdmi = { name: "alsa_output.pci-0000_00_1f.3.HiFi__HDMI1__sink", label: "HDMI / DisplayPort 1 Output" };
     for (const speaker of [hdmi, { name: "x", label: "Monitor", kind: "hdmi" }, { name: "dp", label: "DisplayPort 2" }]) {
       assert.equal(speaksOnScreen(state({ speaker })), true, speaker.label);
@@ -514,7 +514,7 @@ describe("its screen", () => {
     assert.equal(screenOn(quiet({ screenOff: "sideways", speaker: hdmi }), NOW), false, "anything else: off");
   });
 
-  it("or dims, kept on whatever sudox speaks through: sudox as ever, darker", () => {
+  it("or dims, kept on whatever sauron speaks through: sauron as ever, darker", () => {
     const usb = { name: "alsa_output.usb-Seeed_reSpeaker", label: "reSpeaker XVF3800", kind: "usb" };
     for (const speaker of [{ name: "HDMI1", label: "HDMI" }, usb, null]) {
       const dim = quiet({ screenOff: "dim", speaker });
@@ -587,7 +587,7 @@ describe("the steps of a turn", () => {
     assert.deepEqual(failed.at(-1), { label: "Failed", icon: "failed", offset: "0.5 s", status: "failed" });
   });
 
-  it("done once it's spoken, when sudox-voice speaks after sudox is done", () => {
+  it("done once it's spoken, when sauron-voice speaks after sauron is done", () => {
     const steps = pipeline(
       turn([["thinking", 1000], ["answering", 2000], ["speaking", 3500]], { doneAt: 2900, ok: true }),
     );
@@ -602,7 +602,7 @@ describe("the steps of a turn", () => {
     );
   });
 
-  it("none active while sudox is offline", () => {
+  it("none active while sauron is offline", () => {
     const steps = pipeline(turn([["thinking", 1000], ["answering", 2000]]), true);
     assert.deepEqual(
       steps.map((s) => s.status),
@@ -625,7 +625,7 @@ describe("the steps of a turn", () => {
 
 describe("the chat", () => {
   const said = turn([["heard", NOW - 3000], ["thinking", NOW - 2800]], {
-    said: "Sudox, will it rain?",
+    said: "Sauron, will it rain?",
     question: "will it rain?",
     parts: [
       { text: "Let me check." },
@@ -641,7 +641,7 @@ describe("the chat", () => {
       {
         key: "voice:1",
         at: NOW - 3000,
-        said: "Sudox, will it rain?",
+        said: "Sauron, will it rain?",
         spoken: true,
         live: false,
         items: [
@@ -675,12 +675,12 @@ describe("the chat", () => {
       chat(state({ captions: true, turn: { ...said, n: 2 } }), before, NOW).map((t) => [t.key, t.said, t.spoken]),
       [
         ["default:1", "hi", false],
-        ["voice:2", "Sudox, will it rain?", true],
+        ["voice:2", "Sauron, will it rain?", true],
       ],
     );
   });
 
-  it("a tool runs until it's done, or sudox is gone", () => {
+  it("a tool runs until it's done, or sauron is gone", () => {
     const running = turn([["thinking", NOW - 2000], ["tool", NOW - 1000, "shell"]], {
       parts: [{ tool: "shell", at: NOW - 1000 }],
     });
@@ -701,12 +701,12 @@ describe("the chat", () => {
     assert.equal(chat(state({ turn: { ...said, ok: false, stopped: true } }), [], NOW)[0].end.status, "stopped");
   });
 
-  it("what's said to sudox as it comes, after the last turn, for a while", () => {
-    const heard = { text: "Sudox, and", final: false, at: NOW - 100 };
+  it("what's said to sauron as it comes, after the last turn, for a while", () => {
+    const heard = { text: "Sauron, and", final: false, at: NOW - 100 };
     assert.deepEqual(chat(state({ captions: true, heard, turn: said }), [], NOW).at(-1), {
       key: "heard",
       at: NOW - 100,
-      said: "Sudox, and",
+      said: "Sauron, and",
       spoken: true,
       live: true,
       items: [],
@@ -718,24 +718,24 @@ describe("the chat", () => {
   });
 
   it("not what's heard during a turn: the same words, heard again", () => {
-    const voiced = turn([["heard", NOW - 4000], ["thinking", NOW - 1500]], { said: "Sudox, will it rain?", parts: [] });
-    const heard = { text: "Sudox, will it rain", final: true, at: NOW - 1000 };
+    const voiced = turn([["heard", NOW - 4000], ["thinking", NOW - 1500]], { said: "Sauron, will it rain?", parts: [] });
+    const heard = { text: "Sauron, will it rain", final: true, at: NOW - 1000 };
     assert.deepEqual(
       chat(state({ captions: true, heard, turn: voiced }), [], NOW).map((t) => t.key),
       ["voice:1"],
     );
   });
 
-  it("nothing without sudox", () => {
+  it("nothing without sauron", () => {
     assert.deepEqual(chat(null), []);
   });
 });
 
 describe("words as they come", () => {
   it("those already there stay, others are replaced or appended", () => {
-    assert.deepEqual(wordChanges(["Sudox,", "will", "eat"], "Sudox, will it rain?"), {
+    assert.deepEqual(wordChanges(["Sauron,", "will", "eat"], "Sauron, will it rain?"), {
       words: [
-        { word: "Sudox,", change: "stay" },
+        { word: "Sauron,", change: "stay" },
         { word: "will", change: "stay" },
         { word: "it", change: "replace" },
         { word: "rain?", change: "append" },
@@ -745,8 +745,8 @@ describe("words as they come", () => {
   });
 
   it("and the last ones go when there are fewer", () => {
-    assert.deepEqual(wordChanges(["Sudox,", "will", "it"], "  Sudox,  "), {
-      words: [{ word: "Sudox,", change: "stay" }],
+    assert.deepEqual(wordChanges(["Sauron,", "will", "it"], "  Sauron,  "), {
+      words: [{ word: "Sauron,", change: "stay" }],
       gone: 2,
     });
     assert.deepEqual(wordChanges([], ""), { words: [], gone: 0 });
@@ -819,7 +819,7 @@ describe("words and numbers", () => {
     assert.deepEqual([capitalize("plus"), capitalize(""), capitalize(null)], ["Plus", "", ""]);
   });
 
-  it("lights, sudox's own, with a bulb", () => {
+  it("lights, sauron's own, with a bulb", () => {
     assert.deepEqual(tool("lights"), {
       label: "Seeing to the lights",
       done: "Saw to the lights",
@@ -829,7 +829,7 @@ describe("words and numbers", () => {
     assert.ok(ICONS.bulb);
   });
 
-  it("music, sudox's own, with a note", () => {
+  it("music, sauron's own, with a note", () => {
     assert.deepEqual(tool("music"), {
       label: "Seeing to the music",
       done: "Saw to the music",
@@ -857,7 +857,7 @@ describe("words and numbers", () => {
     assert.deepEqual([seconds(1840), seconds(0), seconds(-250)], ["1.8 s", "0.0 s", "0.0 s"]);
   });
 
-  it("the time and date in sudox's time zone, in English", () => {
+  it("the time and date in sauron's time zone, in English", () => {
     const at = Date.UTC(2026, 9, 17, 0, 5);
     const utc = timeFormats("UTC");
     assert.equal(utc.clock.format(at), "00:05");
@@ -870,7 +870,7 @@ describe("words and numbers", () => {
     assert.equal(timeFormats("Nowhere/Atlantis").clock.resolvedOptions().timeZone, here, "or one it doesn't know");
   });
 
-  it("night, from 22:00 to 7:00 in sudox's time zone", () => {
+  it("night, from 22:00 to 7:00 in sauron's time zone", () => {
     assert.deepEqual([21, 22, 0, 6, 7, 12].map(isNight), [false, true, true, true, false, false]);
     const at = Date.UTC(2026, 9, 17, 0, 5);
     assert.equal(Number(timeFormats("UTC").hour.format(at)), 0);
@@ -885,7 +885,7 @@ describe("words and numbers", () => {
     );
   });
 
-  it("how sudox is paid", () => {
+  it("how sauron is paid", () => {
     assert.equal(account(state({ auth: "subscription", usage: { quota: { plan: "pro" } } })), "ChatGPT Pro");
     assert.equal(account(state({ auth: "subscription" })), "ChatGPT");
     assert.equal(account(state()), "API key");
@@ -915,7 +915,7 @@ describe("connecting something", () => {
     help: { text: "The first time, ChatGPT has to allow it.", url: "https://chatgpt.com/#settings/Security" },
   };
 
-  it("a code to enter, with the link to sudox's page and its QR code", () => {
+  it("a code to enter, with the link to sauron's page and its QR code", () => {
     assert.deepEqual(card(state({ connect: session({ step: deviceCode }) }), NOW), {
       stage: "device-code",
       title: "Sign in with ChatGPT",
@@ -940,7 +940,7 @@ describe("connecting something", () => {
     });
   });
 
-  it("without sudox's page, the provider's", () => {
+  it("without sauron's page, the provider's", () => {
     const c = card(state({ connect: session({ step: deviceCode, link: undefined }) }), NOW);
     assert.deepEqual(
       [c.qr, c.link, c.hint2],
@@ -948,11 +948,11 @@ describe("connecting something", () => {
     );
   });
 
-  it("kept up by sudox while it has nothing to pay with: nothing to cancel", () => {
+  it("kept up by sauron while it has nothing to pay with: nothing to cancel", () => {
     assert.deepEqual(card(state({ auth: "none", connect: session({ step: deviceCode, kept: true }) }), NOW).buttons, []);
   });
 
-  it("signing in in a browser, on sudox's page", () => {
+  it("signing in in a browser, on sauron's page", () => {
     const step = { kind: "oauth", backTo: "http://localhost:1455/auth/callback" };
     const c = card(state({ connect: session({ way: "browser", step }) }), NOW);
     assert.deepEqual([c.stage, c.qr, c.link, c.hint2], ["oauth", qrSrc(link), "192.168.15.10:8485/c/K7Q2M9AB4X", "and sign in there"]);
@@ -989,7 +989,7 @@ describe("connecting something", () => {
     assert.deepEqual([waiting.note, waiting.buttons], ["waiting for deluxe to finish", []]);
   });
 
-  it("asked at sudox: allowed there, or not", () => {
+  it("asked at sauron: allowed there, or not", () => {
     const step = { kind: "confirm", question: "Turn off the alarm?", detail: "Home Assistant: HassTurnOff" };
     const c = card(state({ connect: session({ integration: "ask", heading: "Allow a tool?", way: "ask", step }) }), NOW);
     assert.deepEqual(
@@ -1008,7 +1008,7 @@ describe("connecting something", () => {
     assert.equal(ended("denied").note, "It wasn't allowed");
   });
 
-  it("asked at sudox, whatever the step it ended at: nothing got connected", () => {
+  it("asked at sauron, whatever the step it ended at: nothing got connected", () => {
     const ended = (integration, step) =>
       card(state({ connect: session({ integration, status: "done", heading: "Go ahead?", step }) }), NOW);
     const ask = ended("ask", { kind: "wait", note: "Going ahead…" });
@@ -1039,7 +1039,7 @@ describe("connecting something", () => {
       [c.stage, c.title, c.question, c.qr, c.hint, c.link],
       ["link", "GitHub asks", "Sign in to GitHub to go on", qrSrc(url), "Scan it to open a page on", "github.com"],
     );
-    assert.equal(c.qr, `/v1/qr?text=${encodeURIComponent(url)}`, "the link's own, not sudox's page");
+    assert.equal(c.qr, `/v1/qr?text=${encodeURIComponent(url)}`, "the link's own, not sauron's page");
     assert.deepEqual(
       c.buttons.map((b) => [b.id, b.label, b.primary]),
       [
@@ -1059,7 +1059,7 @@ describe("connecting something", () => {
 
   it("and how it went, for a while", () => {
     const ended = (status, extra = {}) => card(state({ connect: session({ status, ...extra }) }), NOW);
-    assert.equal(ended("done", { connected: "sudox@example.com" }).title, "Connected: sudox@example.com");
+    assert.equal(ended("done", { connected: "sauron@example.com" }).title, "Connected: sauron@example.com");
     assert.equal(ended("denied", { step: { kind: "code-compare", name: "deluxe" } }).note, "deluxe wasn't allowed");
     assert.equal(ended("expired").note, "time's up");
     const failed = ended("failed", { error: "deluxe can't be reached" });
@@ -1069,7 +1069,7 @@ describe("connecting something", () => {
     assert.equal(card(state({ connect: session({ until: NOW - 1 }) }), NOW), null, "nor once its time is up");
   });
 
-  it("while sudox has nothing to pay with, how to sign in, between sign-ins", () => {
+  it("while sauron has nothing to pay with, how to sign in, between sign-ins", () => {
     const integrations = [{ id: "openai", title: "ChatGPT", heading: "Sign in with ChatGPT" }];
     const none = (connect) => card(state({ auth: "none", provider: "openai", integrations, connect }), NOW);
     assert.deepEqual([none(null).stage, none(null).title, none(null).note], ["sign-in", "Sign in with ChatGPT", "Getting a code…"]);
@@ -1080,7 +1080,7 @@ describe("connecting something", () => {
     assert.equal(card(null, NOW), null);
   });
 
-  it("QR codes, made by sudox", () => {
+  it("QR codes, made by sauron", () => {
     assert.equal(qrSrc(link), "/v1/qr?text=http%3A%2F%2F192.168.15.10%3A8485%2Fc%2FK7Q2M9AB4X");
     assert.equal(qrSrc(""), null);
     assert.equal(spacedCode("718945"), "718 945");
@@ -1122,14 +1122,14 @@ describe("connecting something", () => {
     );
     assert.deepEqual([items[2].label, items[2].icon], ["Add a computer", "computer"]);
     assert.deepEqual([items[3].label, items[3].detail, items[3].confirm], ["deluxe", "greg@192.168.15.90", true]);
-    const signedIn = { ...openai, connections: [{ id: "openai", name: "sudox@example.com", status: "connected" }] };
+    const signedIn = { ...openai, connections: [{ id: "openai", name: "sauron@example.com", status: "connected" }] };
     const [signOut] = menu(state({ actions: ["connect"], integrations: [signedIn] }));
     assert.deepEqual(
       [signOut.id, signOut.label, signOut.detail, signOut.confirm],
-      ["disconnect:openai", "ChatGPT", "sudox@example.com", true],
+      ["disconnect:openai", "ChatGPT", "sauron@example.com", true],
     );
     assert.equal(menu(state({ actions: ["connect"], integrations: [signedIn] }), "disconnect:openai")[0].label, "Tap again to disconnect");
-    const again = { ...openai, connections: [{ id: "openai", name: "sudox@example.com", status: "signed-out" }] };
+    const again = { ...openai, connections: [{ id: "openai", name: "sauron@example.com", status: "signed-out" }] };
     assert.deepEqual(
       menu(state({ actions: ["connect"], integrations: [again] })).map((i) => [i.id, i.detail]),
       [["connect:openai", "needs signing in again"]],
@@ -1137,7 +1137,7 @@ describe("connecting something", () => {
     assert.deepEqual(
       menu(state({ actions: ["new-conversation"], integrations: [openai] })).map((i) => i.id),
       ["new-conversation"],
-      "only when sudox can connect things",
+      "only when sauron can connect things",
     );
     assert.equal(closes("connect:computer"), true, "the card shows instead");
   });
@@ -1180,8 +1180,8 @@ describe("connecting something", () => {
       connections: [],
     };
     const home = { ...weather, id: "home", title: "Home", heading: "Connect Home", about: "your home", added: false, cloud: false };
-    assert.equal(integrationDetail(weather), "added by you, not checked by sudox · in the cloud");
-    assert.equal(integrationDetail({ ...weather, cloud: false }), "added by you, not checked by sudox");
+    assert.equal(integrationDetail(weather), "added by you, not checked by sauron · in the cloud");
+    assert.equal(integrationDetail({ ...weather, cloud: false }), "added by you, not checked by sauron");
     assert.equal(integrationDetail(home), "your home");
     assert.equal(integrationDetail({ ...home, cloud: true }), "your home · in the cloud");
     assert.equal(integrationDetail({ about: "your computers", added: true }), "your computers", "only MCP servers");
@@ -1189,7 +1189,7 @@ describe("connecting something", () => {
     assert.deepEqual(
       menu(state({ actions: ["connect"], integrations: [weather, connected] })).map((i) => [i.id, i.label, i.detail]),
       [
-        ["connect:weather", "Connect Weather", "added by you, not checked by sudox · in the cloud"],
+        ["connect:weather", "Connect Weather", "added by you, not checked by sauron · in the cloud"],
         ["disconnect:home", "Home", "Home Assistant · 12 tools"],
       ],
     );
@@ -1203,7 +1203,7 @@ describe("connecting something", () => {
 const voiceIn = (s) => ({ state: s, since: NOW, seen: NOW, conversation: "voice" });
 
 describe("going away, asked to", () => {
-  it("says it, also once sudox can't be reached, for a while", () => {
+  it("says it, also once sauron can't be reached, for a while", () => {
     const going = state({ restarting: { action: "restart", at: NOW - 1000 } });
     assert.deepEqual(mode(going, NOW), { mode: "restarting", label: "Restarting", detail: "back in a moment" });
     assert.equal(mode(going, NOW, true).mode, "restarting", "offline");
@@ -1227,7 +1227,7 @@ describe("its mic off", () => {
   it("says so, and how to turn it on", () => {
     const muted = state({ voice: voiceIn("muted") });
     assert.deepEqual(mode(muted, NOW), { mode: "muted", label: "Mic off", detail: "tap to turn it on" });
-    assert.equal(mode(state({ mic: "off" }), NOW).mode, "muted", "before sudox-voice says");
+    assert.equal(mode(state({ mic: "off" }), NOW).mode, "muted", "before sauron-voice says");
     assert.deepEqual(face(mode(muted, NOW), muted, NOW), { state: "muted", icon: "no-mic", look: 0 });
     assert.equal(reaction("idle", "muted", null, "no-mic"), "swap");
   });
@@ -1250,7 +1250,7 @@ describe("touching its face", () => {
   const actions = ["listen", "stop", "mic"];
 
   it("talks to it, without its name", () => {
-    assert.deepEqual(tap(state({ actions }), NOW), { action: "listen", label: "Talk to Sudox" });
+    assert.deepEqual(tap(state({ actions }), NOW), { action: "listen", label: "Talk to Sauron" });
   });
 
   it("cancels active listening without starting a new turn", () => {
@@ -1273,7 +1273,7 @@ describe("touching its face", () => {
   it("does nothing when it can't", () => {
     assert.equal(tap(null, NOW), null);
     assert.equal(tap(state({ actions }), NOW, true), null, "offline");
-    assert.equal(tap(state(), NOW), null, "sudox can't");
+    assert.equal(tap(state(), NOW), null, "sauron can't");
     assert.equal(tap(state({ actions, voice: null }), NOW), null, "no voice");
     assert.equal(tap(state({ actions, voice: voiceIn("loading") }), NOW), null);
     assert.equal(tap(state({ actions, voice: voiceIn("no-mic") }), NOW), null);
@@ -1284,7 +1284,7 @@ describe("touching its face", () => {
 describe("the actions sheet", () => {
   const all = ["listen", "stop", "mic", "new-conversation", "volume", "restart", "reboot", "power-off"];
 
-  it("lists what sudox can do there", () => {
+  it("lists what sauron can do there", () => {
     const items = menu(state({ actions: all, volume: { level: 40, muted: false } }));
     assert.deepEqual(
       items.map((i) => i.id),
@@ -1301,7 +1301,7 @@ describe("the actions sheet", () => {
       armed: false,
     });
     assert.deepEqual([items[1].kind, items[1].on], ["toggle", true]);
-    assert.equal(items[3].label, "Restart Sudox");
+    assert.equal(items[3].label, "Restart Sauron");
     assert.deepEqual(
       items.filter((i) => i.confirm).map((i) => [i.id, i.group]),
       [
@@ -1329,7 +1329,7 @@ describe("the actions sheet", () => {
   });
 });
 
-describe("what's asked of sudox", () => {
+describe("what's asked of sauron", () => {
   it("its actions", () => {
     assert.deepEqual(request("restart", state()), { method: "POST", path: "/v1/actions/restart", body: {} });
     assert.deepEqual(request("listen", state()), { method: "POST", path: "/v1/actions/listen", body: {} });
@@ -1400,7 +1400,7 @@ describe("the music", () => {
     });
     assert.equal(nowPlaying(playing(), NOW + 1000).time, "1:26 / 4:59", "a second later");
     assert.equal(nowPlaying(playing(), NOW + 600_000).time, "4:59 / 4:59", "never past its end");
-    assert.equal(nowPlaying(playing({ at: NOW + 500 }), NOW).time, "1:23 / 4:59", "sudox's clock ahead");
+    assert.equal(nowPlaying(playing({ at: NOW + 500 }), NOW).time, "1:23 / 4:59", "sauron's clock ahead");
   });
 
   it("paused, still, with play instead of pause", () => {
@@ -1412,7 +1412,7 @@ describe("the music", () => {
     ]);
   });
 
-  it("hidden while nothing plays, without a player, or sudox isn't there", () => {
+  it("hidden while nothing plays, without a player, or sauron isn't there", () => {
     assert.equal(nowPlaying(state({ music: { state: "idle", volume: 60, at: NOW } }), NOW), null);
     assert.equal(nowPlaying(state({ music: null }), NOW), null);
     assert.equal(nowPlaying(state(), NOW), null);
@@ -1439,7 +1439,7 @@ describe("the music", () => {
     assert.equal(songTime(-1), "0:00");
   });
 
-  it("its buttons ask sudox's music", () => {
+  it("its buttons ask sauron's music", () => {
     const music = (action) => request(action, playing());
     assert.deepEqual(music("music-pause"), { method: "POST", path: "/v1/music", body: { action: "pause" } });
     assert.deepEqual(music("music-resume").body, { action: "resume" });
@@ -1458,7 +1458,7 @@ describe("the music", () => {
     for (const name of ["volume-down", "volume-up", "list"]) assert.ok(ICONS[name], name);
   });
 
-  it("choosing what plays from the actions, once sudox's player answers", () => {
+  it("choosing what plays from the actions, once sauron's player answers", () => {
     const actions = ["mic", "new-conversation"];
     assert.ok(!menu(state({ actions })).some((i) => i.id === "music"));
     const item = menu(state({ actions, music: { state: "idle", at: NOW } })).find((i) => i.id === "music");
@@ -1491,7 +1491,7 @@ describe("the music", () => {
     assert.equal(musicSheet({ items: [] }).items.length, 2);
   });
 
-  it("its sheet while sudox looks, and when it can't", () => {
+  it("its sheet while sauron looks, and when it can't", () => {
     assert.deepEqual(musicSheet(null), { loading: true, items: [], message: "Loading…", error: "" });
     const failed = musicSheet({ error: "YouTube Music didn't answer that" });
     assert.deepEqual([failed.error, failed.items.map((i) => i.id)], [
@@ -1524,7 +1524,7 @@ describe("the speakers", () => {
   const builtIn = { name: "alsa_output.speaker", label: "Speaker", kind: "speaker", default: false };
   const hdmi = { name: "alsa_output.hdmi", label: "HDMI / DisplayPort 1 Output", kind: "hdmi", default: false };
 
-  it("in the actions, saying where sudox's voice is when it was picked", () => {
+  it("in the actions, saying where sauron's voice is when it was picked", () => {
     const [item] = menu(state({ actions: ["speakers"] }));
     assert.deepEqual([item.id, item.kind, item.group, item.label, item.icon, item.detail], [
       "speakers",
@@ -1535,11 +1535,11 @@ describe("the speakers", () => {
       "where the music and the voice play",
     ]);
     const picked = menu(state({ actions: ["speakers"], speaker: { name: builtIn.name, label: "Speaker" } }));
-    assert.equal(picked[0].detail, "Sudox's voice on Speaker");
+    assert.equal(picked[0].detail, "Sauron's voice on Speaker");
     assert.ok(!menu(state({ actions: ["mic"] })).some((i) => i.id === "speakers"));
   });
 
-  it("its sheet: the music on the default one, sudox's voice with it until another is picked", () => {
+  it("its sheet: the music on the default one, sauron's voice with it until another is picked", () => {
     const sheet = speakersSheet({ speakers: [bt, builtIn, hdmi], voice: null }, state());
     assert.deepEqual([sheet.loading, sheet.message, sheet.error], [false, "", ""]);
     assert.deepEqual(
@@ -1554,7 +1554,7 @@ describe("the speakers", () => {
           ],
         ],
         [
-          "Sudox's voice",
+          "Sauron's voice",
           [
             ["speaker-voice:", "With the music", "on the same speaker", true],
             ["speaker-voice:bluez_output.1", "EDIFIER", "Bluetooth", false],
@@ -1574,10 +1574,10 @@ describe("the speakers", () => {
         ["Speaker", true],
       ],
     );
-    assert.equal(picked.groups[1].title, "Its voice", "without sudox's name");
+    assert.equal(picked.groups[1].title, "Its voice", "without sauron's name");
   });
 
-  it("a speaker picked for sudox's voice that isn't there now", () => {
+  it("a speaker picked for sauron's voice that isn't there now", () => {
     const sheet = speakersSheet({ speakers: [builtIn], voice: { name: bt.name, label: "EDIFIER" } });
     const gone = sheet.groups[1].items.at(-1);
     assert.deepEqual([gone.label, gone.chosen, gone.disabled, gone.detail], [
@@ -1589,7 +1589,7 @@ describe("the speakers", () => {
     assert.equal(sheet.groups[1].items.filter((i) => i.chosen).length, 1);
   });
 
-  it("its sheet while sudox looks, and when it can't", () => {
+  it("its sheet while sauron looks, and when it can't", () => {
     assert.deepEqual(speakersSheet(null), { loading: true, groups: [], message: "Looking for speakers…", error: "" });
     assert.deepEqual(speakersSheet({ error: "its voice isn't there to ask" }), {
       loading: false,
@@ -1600,7 +1600,7 @@ describe("the speakers", () => {
     assert.equal(speakersSheet({ speakers: [], voice: null }).message, "No speakers found");
   });
 
-  it("what picking one asks of sudox", () => {
+  it("what picking one asks of sauron", () => {
     assert.deepEqual(request("speakers", state()), { method: "POST", path: "/v1/actions/speakers", body: {} });
     assert.deepEqual(request("speaker-music:bluez_output.1", state()), {
       method: "POST",
@@ -1658,7 +1658,7 @@ describe("the Wi-Fi", () => {
     assert.deepEqual(sheet.buttons, [{ id: "wifi-rescan", label: "Look again", disabled: true }]);
   });
 
-  it("which networks ask their password first, and what joining asks of sudox", () => {
+  it("which networks ask their password first, and what joining asks of sauron", () => {
     assert.deepEqual([home, saved, neighbor, cafe].map(needsPassword), [false, false, true, false]);
     assert.deepEqual(request("wifi-join:Cafe", state()), { method: "POST", path: "/v1/actions/wifi", body: { connect: "Cafe" } });
     assert.deepEqual(joinRequest("JOAO1808", "s3cret!!").body, { connect: "JOAO1808", password: "s3cret!!" });
@@ -1667,7 +1667,7 @@ describe("the Wi-Fi", () => {
     assert.deepEqual(request("wifi", state()), { method: "POST", path: "/v1/actions/wifi", body: {} });
   });
 
-  it("its sheet while sudox looks, when it can't, with Wi-Fi off, or none", () => {
+  it("its sheet while sauron looks, when it can't, with Wi-Fi off, or none", () => {
     assert.equal(wifiSheet(null).message, "Looking for networks…");
     assert.equal(wifiSheet({ error: "there are no hands to do that with" }).error, "There are no hands to do that with");
     assert.deepEqual(wifiSheet({ radio: "off", devices: [], networks: [] }).buttons, [
@@ -1778,7 +1778,7 @@ describe("updating", () => {
   it("from the actions sheet, with a second tap", () => {
     const items = menu(state({ actions: ["update", "restart"] }));
     assert.deepEqual(items.map((i) => i.id), ["update", "restart"]);
-    assert.deepEqual([items[0].label, items[0].icon, items[0].confirm], ["Update Sudox", "update", true]);
+    assert.deepEqual([items[0].label, items[0].icon, items[0].confirm], ["Update Sauron", "update", true]);
     assert.equal(menu(state({ actions: ["update"] }), "update")[0].label, "Tap again to update");
     assert.deepEqual(request("update", state()), { method: "POST", path: "/v1/actions/update", body: {} });
     assert.equal(closes("update"), true);

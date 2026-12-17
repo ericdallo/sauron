@@ -322,8 +322,8 @@
     "info": {
       "state": "running",
       "props": {
-        "node.name": "sudox-mic",
-        "node.description": "sudox's mic, without its music",
+        "node.name": "sauron-mic",
+        "node.description": "sauron's mic, without its music",
         "media.class": "Audio/Source",
         "priority.session": -1,
         "object.serial": 1449,
@@ -337,8 +337,8 @@
     "info": {
       "state": "running",
       "props": {
-        "node.name": "sudox-music-out",
-        "node.description": "sudox's music, kept out of its mic",
+        "node.name": "sauron-music-out",
+        "node.description": "sauron's music, kept out of its mic",
         "media.class": "Audio/Sink",
         "priority.session": -1,
         "object.serial": 1450,
@@ -352,8 +352,8 @@
     "info": {
       "state": "running",
       "props": {
-        "node.name": "sudox-echo-cancel-playback",
-        "node.description": "sudox's echo canceller, to the speaker",
+        "node.name": "sauron-echo-cancel-playback",
+        "node.description": "sauron's echo canceller, to the speaker",
         "media.class": "Stream/Output/Audio",
         "object.serial": 1451,
         "node.virtual": true

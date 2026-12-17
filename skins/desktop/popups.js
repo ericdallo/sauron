@@ -1,9 +1,9 @@
-// The desktop's windows under sudox's eye: its bubble (talking to it) and
+// The desktop's windows under sauron's eye: its bubble (talking to it) and
 // its panel (the conversation, and asking it), each a layer-shell surface
 // (gtk4-layer-shell, which needs loading before libwayland: LD_PRELOAD)
-// showing the desktop's page as sudox serves it (index.html), through
+// showing the desktop's page as sauron serves it (index.html), through
 // WebKit, transparent around it. The page tells the app what it wants
-// (window.webkit.messageHandlers.sudox.postMessage); the app calls it back
+// (window.webkit.messageHandlers.sauron.postMessage); the app calls it back
 // (window.desktop, desktop.js).
 
 import Gdk from "gi://Gdk?version=4.0";
@@ -21,12 +21,12 @@ function style() {
   if (styled) return;
   styled = true;
   const css = new Gtk.CssProvider();
-  css.load_from_string("window.sudox-popup { background: transparent; }");
+  css.load_from_string("window.sauron-popup { background: transparent; }");
   Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 }
 
 /**
- * A popup of `app` named `name` (its layer's namespace is sudox-<name>),
+ * A popup of `app` named `name` (its layer's namespace is sauron-<name>),
  * showing `url`, `width` wide and `height` high to start with; `keyboard`:
  * whether it takes keys once clicked; `on(message)` for what its page says.
  */
@@ -36,9 +36,9 @@ export class Popup {
     this.width = width;
     this.height = height;
     this.window = new Gtk.Window({ application: app, default_width: width, default_height: height });
-    this.window.add_css_class("sudox-popup");
+    this.window.add_css_class("sauron-popup");
     LayerShell.init_for_window(this.window);
-    LayerShell.set_namespace(this.window, `sudox-${name}`);
+    LayerShell.set_namespace(this.window, `sauron-${name}`);
     LayerShell.set_layer(this.window, LayerShell.Layer.TOP);
     LayerShell.set_anchor(this.window, LayerShell.Edge.TOP, true);
     LayerShell.set_anchor(this.window, LayerShell.Edge.LEFT, true);
@@ -46,12 +46,12 @@ export class Popup {
     LayerShell.set_exclusive_zone(this.window, 0);
     LayerShell.set_keyboard_mode(this.window, keyboard ? LayerShell.KeyboardMode.ON_DEMAND : LayerShell.KeyboardMode.NONE);
     const content = new WebKit.UserContentManager();
-    content.register_script_message_handler("sudox", null);
-    content.connect("script-message-received::sudox", (_content, value) => {
+    content.register_script_message_handler("sauron", null);
+    content.connect("script-message-received::sauron", (_content, value) => {
       try {
         on(JSON.parse(value.to_json(0)));
       } catch (e) {
-        logError(e, `sudox-${name}'s page`);
+        logError(e, `sauron-${name}'s page`);
       }
     });
     this.view = new WebKit.WebView({ user_content_manager: content });
@@ -74,7 +74,7 @@ export class Popup {
     return this.window.get_visible();
   }
 
-  /** Under sudox's eye, at `x` on its bar and `width` wide, on a screen `screen` wide. */
+  /** Under sauron's eye, at `x` on its bar and `width` wide, on a screen `screen` wide. */
   place(x, width, screen) {
     const left = Math.round(x + width / 2 - this.width / 2);
     const most = Math.max(GAP, screen - this.width - GAP);
@@ -100,7 +100,7 @@ export class Popup {
     this.view.evaluate_javascript(js, -1, null, null, null, null);
   }
 
-  /** Back to its page, as it is now (after sudox restarted with a new one, say). */
+  /** Back to its page, as it is now (after sauron restarted with a new one, say). */
   reload() {
     this.view.load_uri(this.url);
   }

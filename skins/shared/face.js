@@ -1,4 +1,4 @@
-// sudox's face in a page: Lid, a ring with a pupil and soft, arched lids, on
+// sauron's face in a page: Lid, a ring with a pupil and soft, arched lids, on
 // its block of color. Each of its states is a pose of the same parts
 // (face.css); this draws it once, makes it do what it does in each state
 // (moves.js, shared with the desktop's eye), and plays what goes on the way
@@ -32,7 +32,7 @@ const SVG = `<svg class="face" viewBox="-100 -112 200 212">
   </g></g></g></g>
 </svg>`;
 
-/** sudox's face, drawn in `slot`, set to a state at a time. */
+/** sauron's face, drawn in `slot`, set to a state at a time. */
 export class Face {
   constructor(slot) {
     slot.innerHTML = SVG;
@@ -41,7 +41,7 @@ export class Face {
     this.timers = [];
     this.state = null;
     this.icon = null;
-    // How far it looks to the right, at who talks to sudox (px).
+    // How far it looks to the right, at who talks to sauron (px).
     this.look = 0;
     // Until when a reaction plays (performance.now()): no blinks meanwhile.
     this.busy = 0;
@@ -50,7 +50,7 @@ export class Face {
 
   /**
    * Goes to `state` (view.js's face()), its pupil turned into `icon` if any,
-   * looking `look` px to the right (at who talks to sudox), with what plays
+   * looking `look` px to the right (at who talks to sauron), with what plays
    * on the way. The pupil and an icon swap behind a blink.
    */
   set(state, icon = null, look = 0) {
@@ -81,7 +81,7 @@ export class Face {
     if (!this.quiet && (this.state === "idle" || this.state === "sleepy")) MOVES.clock(this);
   }
 
-  /** Touched: a quick squash, before sudox does what that asks. */
+  /** Touched: a quick squash, before sauron does what that asks. */
   poke() {
     MOVES.poke(this);
   }

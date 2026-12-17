@@ -1,5 +1,5 @@
 """A fake Home Assistant for the VM tests (`fake-ha.py PORT STATE_DIR`), as
-much of it as sudox talks to: signing in (/auth/authorize answers at once,
+much of it as sauron talks to: signing in (/auth/authorize answers at once,
 as if someone had logged in, /auth/token, /auth/revoke), /api/config, and
 its MCP server (/api/mcp/assist, and /api/mcp: stateless JSON-RPC over
 POST, the 2025-06-18 handshake), whose tools are named and annotated like
@@ -143,8 +143,8 @@ def result(method, params):
 
 class Handler(BaseHTTPRequestHandler):
     # HTTP/1.0 would close each connection after its answer without saying
-    # so, and sudox's client, keeping it, could send its next request on it:
-    # a tool call, which sudox never sends twice, then fails.
+    # so, and sauron's client, keeping it, could send its next request on it:
+    # a tool call, which sauron never sends twice, then fails.
     protocol_version = "HTTP/1.1"
 
     def send(self, status, body=b"", content_type="application/json", headers=()):

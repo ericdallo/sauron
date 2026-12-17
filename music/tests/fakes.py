@@ -9,9 +9,9 @@ import socket
 import tempfile
 import threading
 
-# What sudox-music logs stays out of the tests' output (assertLogs still sees
+# What sauron-music logs stays out of the tests' output (assertLogs still sees
 # it).
-logging.getLogger("sudox_music").addHandler(logging.NullHandler())
+logging.getLogger("sauron_music").addHandler(logging.NullHandler())
 
 # What the tests play and ask for: none of it may reach the logs.
 SECRET_QUERY, SECRET_TITLE, SECRET_ARTIST = "zanzibar lullaby", "Zanzibar Lullaby", "The Quiet Ones"

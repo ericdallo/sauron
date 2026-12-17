@@ -1,4 +1,4 @@
-# The speech models sudox-voice uses by default, pinned (services.sudox.voice).
+# The speech models sauron-voice uses by default, pinned (services.sauron.voice).
 { lib, fetchurl, runCommand }:
 
 let
@@ -50,7 +50,7 @@ in
 {
   # Speech to text: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0), int8, exported
   # for sherpa-onnx. 25 European languages, told apart from the audio. Its
-  # export of August 2025, the one sudox was measured with (plans/voice.md):
+  # export of August 2025, the one sauron was measured with (plans/voice.md):
   # the release's tarball was replaced since, with newer exports.
   parakeet = huggingFaceFiles {
     name = "parakeet-tdt-0.6b-v3-int8";
@@ -65,7 +65,7 @@ in
   };
 
   # The same in fp32, ~2.5 GB: it hears more, for twice the memory
-  # (services.sudox.voice.sttPrecision = "fp32").
+  # (services.sauron.voice.sttPrecision = "fp32").
   parakeetFp32 = huggingFaceFiles {
     name = "parakeet-tdt-0.6b-v3";
     repo = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3";
@@ -84,18 +84,18 @@ in
   # Portuguese model with 24 layers (voice cloning weights), as
   # voice/tools/export_pocket.py converts it to ONNX, and its voice
   # deep-calm, cloned from a voice designed with Qwen3-TTS (no one's own).
-  # ~1.3 GB, and ~2.9 GB of RAM. (The release pocket-tts-pt-v1 has the
+  # ~1.3 GB, and ~2.9 GB of RAM. (The release pocket-tts-pt-v2 has the
   # 6-layer one: 3 times as fast, a third of the RAM, less natural.)
   pocket = gitHubReleaseFiles {
     name = "pocket-tts-pt-24l";
-    repo = "ericdallo/sudox";
-    tag = "pocket-tts-pt-24l-v1";
+    repo = "ericdallo/sauron";
+    tag = "pocket-tts-pt-24l-v2";
     files = {
       "flow_lm.onnx" = "sha256-MyreuGz4EY3DZz7Wu55ZzorEuKRXqlyoq5r0XArr31E=";
       "mimi_decoder.onnx" = "sha256-y1F9s/Ywal0q4Ed9P0/L8bqFxAcwo2lH45V1+wJrKos=";
       "tokenizer.model" = "sha256-OqUTCcVfEUdxwVaq64b2/DJZkTZKo8OK90rs8cvQ+t4=";
       "pocket.json" = "sha256-AS7czsh6ZhYYAPyARz/uDZuMLM0RFKry3AradApirfM=";
-      "README.md" = "sha256-KU/GJHtdEgHAk3voiQRHaUuoR0QXrRXm5p9DWmz1byY=";
+      "README.md" = "sha256-8iyOa63jheTPPnmJar+ni5te/k5MkkPfy642X0UsoMk=";
       "voices/deep-calm.npz" = "sha256-S/nMnPo2GcPFn+DD2RDWzIv69V39w727+pErX6hYK6w=";
     };
   };
@@ -129,7 +129,7 @@ in
   };
 
   # Piper's pt_BR "faber" voice, medium quality: lighter and faster, and
-  # flatter (services.sudox.voice.ttsEngine = "piper").
+  # flatter (services.sauron.voice.ttsEngine = "piper").
   faber = piperVoice {
     rev = "375a0fe641dea077c2a47b4e9a056d6da521eed3";
     dir = "pt/pt_BR/faber/medium";
@@ -138,8 +138,8 @@ in
     configHash = "sha256-fmlN4ZWuP8Nt1zLEResE+0m2SYVIk8tVBrl48NUKHW8=";
   };
 
-  # Another one, "jeff" (trained on CC0 data): it asks sudox the module test's
-  # question (body/tests/module.nix), as someone other than sudox.
+  # Another one, "jeff" (trained on CC0 data): it asks sauron the module test's
+  # question (body/tests/module.nix), as someone other than sauron.
   jeff = piperVoice {
     rev = "c10ece1aade47bb51c153c893d14e5bf8e5b7117";
     dir = "pt/pt_BR/jeff/medium";

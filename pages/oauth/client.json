@@ -1,8 +1,8 @@
 {
-  "client_id": "https://ericdallo.github.io/sudox/oauth/client.json",
-  "client_name": "sudox",
-  "client_uri": "https://github.com/ericdallo/sudox",
-  "redirect_uris": ["https://ericdallo.github.io/sudox/oauth/callback/"],
+  "client_id": "https://ericdallo.github.io/sauron/oauth/client.json",
+  "client_name": "sauron",
+  "client_uri": "https://github.com/ericdallo/sauron",
+  "redirect_uris": ["https://ericdallo.github.io/sauron/oauth/callback/"],
   "grant_types": ["authorization_code", "refresh_token"],
   "response_types": ["code"],
   "token_endpoint_auth_method": "none"

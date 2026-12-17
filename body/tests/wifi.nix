@@ -1,4 +1,4 @@
-# sudox's Wi-Fi, through its hands and NetworkManager (sudox.wifi), as its
+# sauron's Wi-Fi, through its hands and NetworkManager (sauron.wifi), as its
 # skin asks: against radios the kernel simulates (mac80211_hwsim), hostapd
 # serving two networks on one, a password-protected one and an open one,
 # and NetworkManager managing the other. What it sees, a wrong password
@@ -8,10 +8,10 @@
 { pkgs, module }:
 
 let
-  password = "sudox's secret 123";
+  password = "sauron's secret 123";
 in
 pkgs.testers.runNixOSTest {
-  name = "sudox-wifi";
+  name = "sauron-wifi";
 
   nodes.machine = { lib, ... }: {
     imports = [ module ];
@@ -26,7 +26,7 @@ pkgs.testers.runNixOSTest {
         countryCode = "US";
         networks = {
           wlan0 = {
-            ssid = "sudox-test";
+            ssid = "sauron-test";
             authentication = {
               mode = "wpa2-sha1";
               wpaPassword = password;
@@ -34,7 +34,7 @@ pkgs.testers.runNixOSTest {
             bssid = "02:00:00:00:00:00";
           };
           wlan0-1 = {
-            ssid = "sudox-open";
+            ssid = "sauron-open";
             authentication.mode = "none";
             bssid = "02:00:00:00:00:01";
           };
@@ -54,15 +54,15 @@ pkgs.testers.runNixOSTest {
     environment.systemPackages = [ pkgs.dnsmasq ];
     networking.firewall.trustedInterfaces = [ "wlan0" "wlan0-1" ];
 
-    services.sudox = {
+    services.sauron = {
       enable = true;
       settings.name = "Test";
-      user = "sudox";
+      user = "sauron";
       hands.enable = true;
     };
     # A login user named like the service, its hands' user: no one logs in,
     # its systemd starts at boot.
-    users.users.sudox = {
+    users.users.sauron = {
       isNormalUser = true;
       linger = true;
     };
@@ -83,13 +83,13 @@ pkgs.testers.runNixOSTest {
         " --dhcp-range=10.42.0.10,10.42.0.99,1h --dhcp-range=10.43.0.10,10.43.0.99,1h",
     )
     machine.wait_for_unit("NetworkManager.service")
-    machine.wait_for_unit("sudox.service")
+    machine.wait_for_unit("sauron.service")
     machine.wait_for_open_port(8484)
-    machine.wait_until_succeeds("systemctl --user -M sudox@ is-active sudox-hands.service")
-    machine.wait_until_succeeds("test -S /run/sudox-hands/hands.sock")
+    machine.wait_until_succeeds("systemctl --user -M sauron@ is-active sauron-hands.service")
+    machine.wait_until_succeeds("test -S /run/sauron-hands/hands.sock")
 
     def wifi(body):
-        """sudox's answer to its screen asking `body` of its Wi-Fi: (status, JSON)."""
+        """sauron's answer to its screen asking `body` of its Wi-Fi: (status, JSON)."""
         status = machine.succeed(
             "curl -s -o /tmp/wifi.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "
             + shlex.quote(json.dumps(body))
@@ -103,47 +103,47 @@ pkgs.testers.runNixOSTest {
     def saved():
         return machine.succeed("nmcli -t -g NAME connection show").split()
 
-    with subtest("sudox sees the networks around, through its hands"):
+    with subtest("sauron sees the networks around, through its hands"):
         def both_seen(last):
             status, answer = wifi({"rescan": True})
             if last:
-                print("what sudox last said:", status, answer)
+                print("what sauron last said:", status, answer)
                 print(machine.succeed("nmcli device status; nmcli -t device wifi list --rescan no || true"))
-            return status == 200 and {"sudox-test", "sudox-open"} <= set(networks(answer))
+            return status == 200 and {"sauron-test", "sauron-open"} <= set(networks(answer))
         retry(both_seen, timeout_seconds=90)
         status, answer = wifi({})
         seen = networks(answer)
         assert (status, answer["radio"]) == (200, "on"), (status, answer)
         assert [d["device"] for d in answer["devices"]] == ["wlan1"], answer
-        protected, open_one = seen["sudox-test"], seen["sudox-open"]
+        protected, open_one = seen["sauron-test"], seen["sauron-open"]
         assert (protected["security"], protected["saved"], protected["active"]) == ("password", False, False), protected
         assert (open_one["security"], open_one["device"]) == ("open", "wlan1"), open_one
 
     with subtest("without its password, it asks for it"):
-        status, answer = wifi({"connect": "sudox-test"})
+        status, answer = wifi({"connect": "sauron-test"})
         assert status == 400 and answer["error"] == "that network needs its password", (status, answer)
 
     with subtest("a wrong password: said plainly, nothing kept, never logged"):
-        status, answer = wifi({"connect": "sudox-test", "password": "not the one"})
+        status, answer = wifi({"connect": "sauron-test", "password": "not the one"})
         assert status == 400 and answer["error"] == "the password didn't work", (status, answer)
-        assert "sudox-test" not in saved(), saved()
+        assert "sauron-test" not in saved(), saved()
         machine.fail("journalctl --no-pager | grep -F 'not the one'")
 
     with subtest("the right one joins it, kept for any Wi-Fi device"):
-        status, answer = wifi({"connect": "sudox-test", "password": "${password}"})
-        assert status == 200 and answer["joined"] == "sudox-test", (status, answer)
-        joined = networks(answer)["sudox-test"]
+        status, answer = wifi({"connect": "sauron-test", "password": "${password}"})
+        assert status == 200 and answer["joined"] == "sauron-test", (status, answer)
+        joined = networks(answer)["sauron-test"]
         assert joined["active"] and joined["saved"], joined
         machine.succeed("nmcli -t -f GENERAL.STATE device show wlan1 | grep -q '(connected)'")
-        bound = machine.succeed("nmcli -g connection.interface-name connection show sudox-test").strip()
+        bound = machine.succeed("nmcli -g connection.interface-name connection show sauron-test").strip()
         assert bound == "", bound
         machine.fail("journalctl --no-pager | grep -F \"${password}\"")
 
     with subtest("an open network, then the saved one again, without its password"):
-        status, answer = wifi({"connect": "sudox-open"})
-        assert status == 200 and networks(answer)["sudox-open"]["active"], (status, answer)
-        status, answer = wifi({"connect": "sudox-test"})
-        assert status == 200 and networks(answer)["sudox-test"]["active"], (status, answer)
-        assert not networks(answer)["sudox-open"]["active"], answer
+        status, answer = wifi({"connect": "sauron-open"})
+        assert status == 200 and networks(answer)["sauron-open"]["active"], (status, answer)
+        status, answer = wifi({"connect": "sauron-test"})
+        assert status == 200 and networks(answer)["sauron-test"]["active"], (status, answer)
+        assert not networks(answer)["sauron-open"]["active"], answer
   '';
 }

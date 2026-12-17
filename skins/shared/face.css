@@ -1,11 +1,11 @@
-/* sudox's face (face.js), for every skin drawing it in a page: Lid, drawn in
+/* sauron's face (face.js), for every skin drawing it in a page: Lid, drawn in
    ink (--on) on its block's color (--accent), which each skin sets. Each
    state (data-state) is a pose of the same parts, through custom properties
    (--lid, --pupil...): from one state to the next, each part makes its own
    transition, so faces change smoothly. face.js sets where it looks (--gx,
    --gy), its bounce while it speaks (--talk), and how much it relaxes
-   (--relax) and peeks (--peek). Still while someone talks to sudox, but for
-   its pose: sudox-voice transcribes what they said so far over and over then,
+   (--relax) and peeks (--peek). Still while someone talks to sauron, but for
+   its pose: sauron-voice transcribes what they said so far over and over then,
    and needs the CPU. */
 .face {
   display: block;

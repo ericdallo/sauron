@@ -1,7 +1,7 @@
 NIX := nix --experimental-features 'nix-command flakes'
-SERVER ?= sudox@sudonix.local
+SERVER ?= sauron@sauronix.local
 
-.PHONY: test lint check check-vm build vm install-sudonix deploy login
+.PHONY: test lint check check-vm build vm install-sauronix deploy login
 
 # Unit tests, no Nix needed: the brain's (Babashka), the voice's and the
 # music player's (Python, standard library only), the skins' and the relay
@@ -25,34 +25,34 @@ lint:
 # shellcheck, for the installer).
 check:
 	system=$$($(NIX) eval --impure --raw --expr builtins.currentSystem) && \
-	$(NIX) build --no-link -L ".#checks.$$system.sudox" ".#checks.$$system.sudox-voice" \
-	  ".#checks.$$system.sudox-music" ".#checks.$$system.sudox-skins" ".#checks.$$system.install"
+	$(NIX) build --no-link -L ".#checks.$$system.sauron" ".#checks.$$system.sauron-voice" \
+	  ".#checks.$$system.sauron-music" ".#checks.$$system.sauron-skins" ".#checks.$$system.install"
 
 # The VM tests, one at a time (each takes 4 to 7 GB of RAM; `nix flake check`
-# runs everything at once): the NixOS module, its Wi-Fi, sudonix, and
-# sudonix's disk.
+# runs everything at once): the NixOS module, its Wi-Fi, sauronix, and
+# sauronix's disk.
 check-vm:
 	system=$$($(NIX) eval --impure --raw --expr builtins.currentSystem) && \
-	for check in module wifi sudonix disk; do $(NIX) build --no-link -L ".#checks.$$system.$$check" || exit 1; done
+	for check in module wifi sauronix disk; do $(NIX) build --no-link -L ".#checks.$$system.$$check" || exit 1; done
 
-# A made-up sudonix's system closure (body/sudonix/example.nix).
+# A made-up sauronix's system closure (body/sauronix/example.nix).
 build:
 	$(NIX) build '.#nixosConfigurations.example.config.system.build.toplevel'
 
-# The made-up sudonix in a local VM: console login sudox/sudox, ssh -p 2222 sudox@localhost.
+# The made-up sauronix in a local VM: console login sauron/sauron, ssh -p 2222 sauron@localhost.
 vm:
 	$(NIX) build '.#nixosConfigurations.example.config.system.build.vm'
-	QEMU_OPTS="-cpu host -smp 2 -m 4096M -machine type=q35,accel=kvm" ./result/bin/run-sudonix-vm
+	QEMU_OPTS="-cpu host -smp 2 -m 4096M -machine type=q35,accel=kvm" ./result/bin/run-sauronix-vm
 
-# Installs sudonix on TARGET (user@host: a NixOS installer, or any Linux) with
-# this checkout as sudox, ERASING one of its disks: it asks which, and before.
+# Installs sauronix on TARGET (user@host: a NixOS installer, or any Linux) with
+# this checkout as sauron, ERASING one of its disks: it asks which, and before.
 # See body/README.md.
-install-sudonix:
-	@test -n "$(TARGET)" || { echo "Usage: make install-sudonix TARGET=<user@host>" >&2; exit 2; }
-	$(NIX) run '.#install' -- --sudox 'git+file://$(CURDIR)' $(TARGET)
+install-sauronix:
+	@test -n "$(TARGET)" || { echo "Usage: make install-sauronix TARGET=<user@host>" >&2; exit 2; }
+	$(NIX) run '.#install' -- --sauron 'git+file://$(CURDIR)' $(TARGET)
 
 # Builds the server's own config (its /etc/nixos: machine.nix, facter.json)
-# here, with this checkout as sudox, and switches the server to it over SSH;
+# here, with this checkout as sauron, and switches the server to it over SSH;
 # the server fetches what it can from the binary cache itself. Extra ssh
 # options go in NIX_SSHOPTS.
 deploy:
@@ -61,10 +61,10 @@ deploy:
 	  exit 1; }
 	@dir=$$(mktemp -d); trap 'rm -rf "$$dir"' EXIT; \
 	ssh $(NIX_SSHOPTS) $(SERVER) tar -C /etc/nixos -cf - . | tar -C "$$dir" -xf - && \
-	nixos-rebuild switch --flake "path:$$dir#sudonix" --override-input sudox "git+file://$(CURDIR)" \
+	nixos-rebuild switch --flake "path:$$dir#sauronix" --override-input sauron "git+file://$(CURDIR)" \
 	  --target-host $(SERVER) --sudo --use-substitutes
 
-# Signs sudox in to your ChatGPT subscription: it prints a code to enter on any
+# Signs sauron in to your ChatGPT subscription: it prints a code to enter on any
 # phone or computer.
 login:
-	ssh $(NIX_SSHOPTS) -t $(SERVER) sudox login
+	ssh $(NIX_SSHOPTS) -t $(SERVER) sauron login

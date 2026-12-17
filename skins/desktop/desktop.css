@@ -1,4 +1,4 @@
-/* The desktop's skin: sudox's bubble and panel, under its eye on the bar, in
+/* The desktop's skin: sauron's bubble and panel, under its eye on the bar, in
    the desktop's own colors (Dracula, as the bar is). Flat, compact, sized in
    px. Each popup is a window of its own, transparent around what it shows:
    the panel fills its window, the bubble is as high as it says (desktop.js). */
@@ -21,7 +21,7 @@
   --mono: "JetBrains Mono", "Hack", "DejaVu Sans Mono", monospace;
 }
 
-/* What sudox does, by color (--mode), as its eye on the bar shows it. */
+/* What sauron does, by color (--mode), as its eye on the bar shows it. */
 body {
   --mode: var(--ink);
 }
@@ -112,7 +112,7 @@ button {
   stroke-linejoin: round;
 }
 
-/* sudox's face, small, in its state's color on the popup's. */
+/* sauron's face, small, in its state's color on the popup's. */
 .avatar {
   --on: var(--mode);
   --accent: var(--bg);
@@ -249,7 +249,7 @@ details.steps ol {
   text-overflow: ellipsis;
 }
 
-/* What sudox wrote: Markdown, as HTML (markdown.js). */
+/* What sauron wrote: Markdown, as HTML (markdown.js). */
 .text {
   overflow-wrap: anywhere;
 }
@@ -445,7 +445,7 @@ details.steps ol {
   font-size: 12px;
 }
 
-/* The bubble, while sudox is talked to: as high as what it says. */
+/* The bubble, while sauron is talked to: as high as what it says. */
 .bubble {
   display: flex;
   flex-direction: column;

@@ -1,52 +1,54 @@
-# sudox's voice: what we learned
+# sauron's voice: what we learned
 
-sudox was called grog until December 2026: "Grog" in quotes below is that
-name as it was said, and as speech to text wrote it.
-
-Context for whoever improves sudox's voice next, or trains one of its own:
+Context for whoever improves sauron's voice next, or trains one of its own:
 what was tried in October 2026, what it measured, what the user liked, and
-why sudox speaks the way it does. The numbers come from sudonix itself unless
+why sauron speaks the way it does. The numbers come from sauronix itself unless
 said otherwise.
 
-## December 16, 2026: Sudox
+## December 17, 2026: Sauron
 
-grog became sudox, said "SÚ-doks". How Parakeet TDT 0.6B v3 writes it was
-measured on a laptop (Core Ultra 9 386H) with the station's models: fp32
-for what's said, int8 for partials (the int8 tarball at its December
-content, see below).
+Its first name, one syllable, wasn't heard often enough: from afar or said
+quietly, the VAD started late and the name lost its start, and Parakeet
+took what was left for other words ("Droga", "Group", "Garage") or a
+letter. Its second, two syllables ending in "ks", was heard well, but the
+user didn't like it. 41 names were screened, with wake.py as it was, on a
+laptop (Core Ultra 9 386H) with the station's models:
 
-- **Synthesized**: 7 phrases (the name alone, "Súdox, que horas são?",
-  "Ei, Súdox, acende a luz da sala."...) by Supertonic's 10 voices at
-  speeds 1 and 1.3 and Piper's faber and jeff, 154 clips. The name came out
-  "Sudox" most of the time, and Cyrillic for 32 of 44 clips of the name
-  alone ("Судокс", "Суд", "Судас"): Parakeet tells the language from the
-  audio, and on 0.7 s of it takes the name for Russian. Then the rest of a
-  short phrase can go too ("Судокс." for "Súdox, que horas são?" at 1.3).
-  In longer phrases, no Cyrillic, and "Sudox" in 38 to 42 of 44.
-- **The user**, on the laptop's own mic, `sudox-voice listen`: in phrases,
-  "Sudox" and once "Sudx" (the unstressed syllable swallowed); alone,
-  "Sudoks" (3), "Pseudox", "So dox" and "Showdox": taken for English.
-- What wake.py matches since then (`sound` and `_alike`): a last "x" sounds
-  like "ks"; Cyrillic is read as the Latin letters that sound alike;
-  "pseu" first as "su"; the last vowel of a name with two at least may be
-  lost between consonants; another sibilant first (s, x/ch, j) for a name
-  of 5 sounds at least, as with plosives; and a name split in two words,
-  only when together they sound just like it. Before, the user's 13 times
-  were 6 called, synthesized 99 of 154 (fp32); after, 13 of 13 (the rules
-  were made from them: of the 7 of the second round, the first round's
-  rules called 5) and 119 of 154. Neither "Grog, ..." nor "Sudoeste" or
-  "Tudo bem?" called it.
-- **False wakes**, against every form of hunspell's pt_BR dictionary (10.5
-  million, unmunched): no word alone sounds like "Sudox", before or after.
-  Pairs of a short first word and a second ending in a k sound (22
-  million): joined as loosely as one word, 730 woke it, "Só toca" and "Só
-  toque" among them (through "Calim" for "Kalimba"), hence the split name
-  only matched exactly: then only abbreviations ("sudo csi"). The same
-  193 words wake "Grog" before and after ("blog", "blogue"...).
-- Still missed: the name alone heard short in Cyrillic ("Суд", "Судас"),
-  and "Sudos" (the k lost, 12 of 308 synthesized transcripts): a k-less
-  rule would wake "Felix" with "feliz", "Max" with "mas". Saying the name
-  and the request in one breath works best.
+- **False wakes**: the words that wake each name alone, among the 50,000
+  most said in Brazilian subtitles (OpenSubtitles 2018,
+  hermitdave/FrequencyWords) and hunspell's pt_BR forms (10.5 million,
+  unmunched). Out: Íris ("eles", the 54th most said word), Hórus
+  ("olhos"), Odin ("ótimo"), Tux ("toca", "toque": every "toca ..."),
+  Capitu ("tapete"), Gandalf ("cantar").
+- **Synthesized**: 5 phrases (the name alone, "..., que horas são?", "Ei,
+  ..., acende a luz da sala.", "..., por que meu computador está com a
+  memória alta?", "..., toca Legião Urbana.") by Supertonic's 10 voices at
+  speeds 1 and 1.3 and Piper's faber and jeff, 110 clips a name, fp32.
+  English names said the Brazilian way, Parakeet can't spell: Baymax came
+  out "B Max" (5 of 110 called), Guybrush "Gaibra" (6), Jarvis "Javes"
+  (36). Best: Félix 100, Marvin 98, Fênix 95, Turing 94, Alfred 91. Alone,
+  names Parakeet knows did best (Félix 17 of 22, Turing 16, Marvin 15).
+  Clean synthesized speech doesn't show what sank the first name, though:
+  it called as often as the second (88 and 83).
+- The user picked **Sauron**, said "SÁU-ron": 81 of 110 called (9 of 22
+  alone), written "Sauron" 75 times. Missed: "Eissauron" (6) and
+  "Esauron", an "Ei" said with it written as one word; "Sauro" (3), its
+  last n unheard; "South" (2) and "Сама" alone, taken for English or
+  Russian; "Sauronky" and "Sauronkioras", the "que" after it glued on.
+- What wake.py matches since then: an "Ei" written with a name of 5 sounds
+  or more ("Eissauron"), and a last n or m unheard when the rest is spelled
+  just as the name ("Sauro", not "Saulo"). Then 92 of 110 (12 of 22
+  alone). Of hunspell's pt_BR forms, only "sauro" (a lizard, hardly ever
+  said) wakes it alone; of the 50,000 most said words, only "sauron".
+- Learned with the second name: Parakeet tells the language from the
+  audio, and on 0.7 s of a name alone may take it for Russian and write it
+  in Cyrillic, which wake.py reads as the Latin letters that sound alike;
+  a name it doesn't know may come out split in two words, matched only
+  when together they sound just like it (joined as loosely as one word,
+  hundreds of pairs of Portuguese words would call it); its unstressed
+  last vowel may go ("Saurn"); and a longer name's first sibilant may come
+  out as another. Saying the name and the request in one breath works
+  best.
 - The int8 Parakeet's release asset (sherpa-onnx's `asr-models`) changed
   upstream: its hash no longer matches `voice-models.nix`. Machines that
   already have it build as before; new ones fail to fetch it.
@@ -75,7 +77,7 @@ and count Assist POSTs (expected zero). The installed code measured 6200,
 6173 and 6173 ms and did three refreshes; the candidate measured 162, 3 and
 2 ms and did one. This measures the fallback in an outage, not model latency
 or the time to audible speech in production. Neither live service changed.
-`brain/test/sudox/assist_test.clj` checks fast and delayed refresh, cancelled
+`brain/test/sauron/assist_test.clj` checks fast and delayed refresh, cancelled
 turns, and the fast action path with local fakes.
 
 Voice now synthesizes while an earlier listening or acknowledgment chime
@@ -93,7 +95,7 @@ cover those APIs, but testing still needs a project API key. Anthropic's
 Claude API documents text output and text/image input, not an equivalent
 speech-to-speech API; API credits on eligible Claude plans do not change
 that. No cloud audio was sent. A first comparison should use synthetic
-pt-BR prompts, keep the wake word local, and route tools through sudox's
+pt-BR prompts, keep the wake word local, and route tools through sauron's
 existing approval and cancellation paths.
 
 ## Earlier wake chime
@@ -116,14 +118,14 @@ speaker were not used for either test.
 
 ## Where it stands
 
-- It runs on an asus oled now, a Core Ultra 7 155H, rather than sudonix's
-  Celeron: see "Round 3" below. The rest of this file is about sudonix
+- It runs on an asus oled now, a Core Ultra 7 155H, rather than sauronix's
+  Celeron: see "Round 3" below. The rest of this file is about sauronix
   unless said otherwise.
-- sudox speaks with **Pocket TTS** (Kyutai, CC-BY-4.0), its 24-layer
+- sauron speaks with **Pocket TTS** (Kyutai, CC-BY-4.0), its 24-layer
   Portuguese model, in the voice **deep-calm**: a voice designed with
   Qwen3-TTS, cloned by Pocket TTS. The user picked the voice, then, having
   heard it live, the 24 layers (see "Live, and an A/B" below). It runs on
-  **OpenVINO's CPU plugin**, from ONNX graphs sudox makes of the model
+  **OpenVINO's CPU plugin**, from ONNX graphs sauron makes of the model
   (`voice/tools/export_pocket.py`), its speech playing 80 ms at a time as
   it's made, without torch: see "Pocket TTS on OpenVINO" below. On the
   station, 6 threads (`tts.threads`).
@@ -131,53 +133,53 @@ speaker were not used for either test.
   OK from his recordings, then went back to deep-calm, the user not happy
   with it: see "Accents" below. Its answers kept their carioca words (the
   `instructions` setting, in its own config) until October 27, 2026: nearly
-  every one opened or closed with one, which sounded canned, so sudox's
+  every one opened or closed with one, which sounded canned, so sauron's
   built-in prompt gives it a character of its own instead.
-- sudonix speaks with **Supertonic 3** (Supertone, May 2026), voice **M1**,
+- sauronix speaks with **Supertonic 3** (Supertone, May 2026), voice **M1**,
   in Portuguese (`pt`), on OpenVINO too: the official fp32 ONNX graphs from
   `Supertone/supertonic-3`, pinned at revision
   `3cadd1ee6394adea1bd021217a0e650ede09a323`, 4 threads, 5 steps, at speed
   1.4 (`tts.speed`, see "Speed" below). Pocket TTS wasn't measured there
-  (`body/sudonix/default.nix` picks Supertonic, `tts.engine`).
+  (`body/sauronix/default.nix` picks Supertonic, `tts.engine`).
 - Piper stays available (`tts.engine = "piper"`, `tts.voice` = a `.onnx`).
 - It hears with Parakeet TDT 0.6B v3 in int8, or fp32 with
-  `services.sudox.voice.sttPrecision` (see "The ears" below).
-- sudox can ask it to listen now (someone touched its face on the skin), to
-  stop answering (pw-cat killed, the connection to sudox shut down, which
-  ends sudox's turn), or to switch its mic off (pw-cat for the mic stopped:
+  `services.sauron.voice.sttPrecision` (see "The ears" below).
+- sauron can ask it to listen now (someone touched its face on the skin), to
+  stop answering (pw-cat killed, the connection to sauron shut down, which
+  ends sauron's turn), or to switch its mic off (pw-cat for the mic stopped:
   nothing recorded), over `GET /v1/voice/commands`
-  (`voice/sudox_voice/commands.py`). Until then sudox-voice could only tell
-  sudox what it was doing. sudox also tells it when its music plays, to
+  (`voice/sauron_voice/commands.py`). Until then sauron-voice could only tell
+  sauron what it was doing. sauron also tells it when its music plays, to
   listen for its name in short windows over it (see "Music" below).
-- Since October 27, 2026 sudox can ask it to say something though no one
-  asked (`say`): a timer going off (`brain/src/sudox/timers.clj`). Its
+- Since October 27, 2026 sauron can ask it to say something though no one
+  asked (`say`): a timer going off (`brain/src/sauron/timers.clj`). Its
   alarm sound (about -11 dBFS, 1.6 s, louder and longer than the other
   earcons), then what the timer says, through the answer's path
   (`Mouth.announce`: calmed, its echo known), once it's done answering;
   stopped like an answer, and an answer starting stops it first. It tells
-  sudox it's `announcing`, not `speaking`: no turn of sudox's is said then
+  sauron it's `announcing`, not `speaking`: no turn of sauron's is said then
   (the ReSpeaker's ring breathes amber).
-- It listens while sudox answers: its name then cuts the answer off, and
-  what follows it is answered instead. While sudox's sounds play, only what's
+- It listens while sauron answers: its name then cuts the answer off, and
+  what follows it is answered instead. While sauron's sounds play, only what's
   louder than their echo is heard, which with the station's speaker at full
   volume, beside its mics, is nothing: see "Interruptions" below.
 - Since October 26, 2026 the station hears through a ReSpeaker XVF3800, a
   USB mic array with an echo canceller of its own, whose ring shows what
-  sudox-voice does and whose button switches sudox's mic, and speaks through
+  sauron-voice does and whose button switches sauron's mic, and speaks through
   its screen's speaker (HDMI) until one is plugged into the ReSpeaker: see
   "The ReSpeaker XVF3800" below.
 - Long answers crackled on the station: its CPU, too hot with its lid
   closed, made Pocket TTS fall behind real time. See "Long answers" below.
-- Code: `voice/sudox_voice/pocket.py` and `voice/sudox_voice/supertonic.py`
+- Code: `voice/sauron_voice/pocket.py` and `voice/sauron_voice/supertonic.py`
   (text handling, pure), the `Pocket`, `Supertonic` and `Piper` classes in
-  `voice/sudox_voice/speech.py`, the `tts.*` settings in
-  `voice/sudox_voice/config.py`, the models in
+  `voice/sauron_voice/speech.py`, the `tts.*` settings in
+  `voice/sauron_voice/config.py`, the models in
   `body/packages/voice-models.nix`, the NixOS options (`ttsEngine`,
-  `ttsModel`, `ttsVoice`) in `body/modules/sudox.nix`, and Pocket TTS's
+  `ttsModel`, `ttsVoice`) in `body/modules/sauron.nix`, and Pocket TTS's
   export in `voice/tools/` (`export_pocket.py`, `pocket_portuguese.yaml`).
-- What Supertonic costs over Piper on sudonix: answers start 1 to 3 s
+- What Supertonic costs over Piper on sauronix: answers start 1 to 3 s
   later, ~1 GB more RAM (the text to speech alone peaked at 1.19 GB on the
-  laptop), ~400 MB of model files, ~235 MB more in sudox-voice's closure
+  laptop), ~400 MB of model files, ~235 MB more in sauron-voice's closure
   (openvino 135 MB, opencv 76 MB, small libraries). Pocket TTS's 24-layer
   model takes ~2.9 GB of RAM at its peak and ~1.3 GB of model files (its
   6-layer one: as much RAM as Supertonic, ~405 MB of files), and
@@ -193,30 +195,30 @@ speaker were not used for either test.
 
 ## Constraints
 
-- **The machine**: sudonix is an Intel Celeron N5095 (Jasper Lake, 4 Tremont
+- **The machine**: sauronix is an Intel Celeron N5095 (Jasper Lake, 4 Tremont
   cores, 2.0 GHz, bursts to 2.9 GHz). SSE4.2 only: no AVX, AVX2, AVX-512 or
   VNNI, so int8 kernels bring little and most runtimes fall back to their
   slowest paths. 7.7 GB of RAM, ~4.3 GB free with everything running
-  (sudox-voice alone used ~1.3 GB, plus ~0.8 GB for its partials worker). Its
+  (sauron-voice alone used ~1.3 GB, plus ~0.8 GB for its partials worker). Its
   iGPU is an Intel UHD Graphics, Gen11, 16 EUs at 750 MHz (PCI 8086:4E55,
   i915).
-- **No cloud, nothing paid** (the user's call): the voice runs on sudonix.
+- **No cloud, nothing paid** (the user's call): the voice runs on sauronix.
 - **Dependencies from nixpkgs only**; models are fetched by Nix (pinned URLs
   and hashes), never at runtime.
-- **Brazilian Portuguese** first: sudox answers in the user's language, which
+- **Brazilian Portuguese** first: sauron answers in the user's language, which
   is pt-BR here.
-- **Privacy**: sudox-voice never logs or keeps what it hears or says.
-- **Speed that keeps up**: sudox-voice synthesizes an answer a chunk at a time
+- **Privacy**: sauron-voice never logs or keeps what it hears or says.
+- **Speed that keeps up**: sauron-voice synthesizes an answer a chunk at a time
   while the rest streams in (`chunks.py`: sentences, and a first chunk that
   may end at a clause). Synthesis must stay well under real time, or speech
   stops between chunks, and the first chunk's synthesis is added to the wait
-  before sudox speaks (the LLM's first words already take ~2 to 3 s).
+  before sauron speaks (the LLM's first words already take ~2 to 3 s).
 
 ## How we measured
 
 - **RTF**: seconds of computing per second of speech. Piper does 0.19 on
-  sudonix. Above ~0.7, long answers start to stall; above 1, they always do.
-- **On sudonix, in bursts**: three answers of 2, 1 and 3 sentences, with 8 s
+  sauronix. Above ~0.7, long answers start to stall; above 1, they always do.
+- **On sauronix, in bursts**: three answers of 2, 1 and 3 sentences, with 8 s
   of silence between answers, like real use, never back to back:
 
   > Amanhã deve fazer 28 graus em São Paulo, com chance de chuva no fim da
@@ -227,20 +229,20 @@ speaker were not used for either test.
 
   We noted each sentence's time, the first sentence of each answer (the
   wait it adds), the overall RTF, and the CPU clock while synthesizing.
-- **Watch for noise**: sudox-voice keeps listening during a benchmark, and
+- **Watch for noise**: sauron-voice keeps listening during a benchmark, and
   people talking in the room make it transcribe (165% CPU), which shows up as
   sentences suddenly twice as slow (`top`, `journalctl --user -u
-  sudox-voice`). When it speaks for real, it only transcribes what's louder
+  sauron-voice`). When it speaks for real, it only transcribes what's louder
   than its voice (see "Interruptions").
-- **Without installing anything there**: scripts ran with sudox-voice's own
+- **Without installing anything there**: scripts ran with sauron-voice's own
   Python (the site directories listed in its store path's
-  `bin/.sudox-voice-wrapped`); other tools were built on the laptop from this
+  `bin/.sauron-voice-wrapped`); other tools were built on the laptop from this
   flake's nixpkgs and sent with `nix copy --no-check-sigs --to
-  ssh-ng://sudox@sudonix.local` (sudox is a trusted user). Clean up afterwards.
+  ssh-ng://sauron@sauronix.local` (sauron is a trusted user). Clean up afterwards.
 - **Checking the audio**: Parakeet (`stt.model`) transcribed every sample,
   which catches skipped words, mangled numbers and silence. Then the user
   listens: the transcript can't tell a voice is unpleasant.
-- **The same sentence for every sample**: "Oi, eu sou o Grog. Posso ver a
+- **The same sentence for every sample**: "Oi, eu sou o Sauron. Posso ver a
   previsão do tempo, tocar uma música ou responder suas perguntas. Amanhã
   deve fazer 28 graus em São Paulo, com chance de chuva no fim da tarde."
 
@@ -258,7 +260,7 @@ Two rounds of samples, all with the sentence above.
    24-layer models); Microsoft's neural voices (Francisca, Antonio, Thalita),
    as a cloud reference. Then the user ruled out cloud and paid options.
 
-## Speed on sudonix
+## Speed on sauronix
 
 Piper `faber` medium (piper1-gpl, ONNX Runtime): RTF 0.19, 0.3 to 0.9 s for
 an answer's first sentence, loaded in 2.3 s.
@@ -285,7 +287,7 @@ With ONNX Runtime, more threads made it slower. With 2 threads the clock
 stayed near 2.7 GHz.
 
 Supertonic 3 through **OpenVINO 2026.1.2's CPU plugin**, the official fp32
-graphs, M1 (the setup sudox uses is 4 threads, 5 steps):
+graphs, M1 (the setup sauron uses is 4 threads, 5 steps):
 
 | Setup | RTF | First sentence |
 | --- | --- | --- |
@@ -297,7 +299,7 @@ graphs, M1 (the setup sudox uses is 4 threads, 5 steps):
 
 - 4 threads were the fastest here, although 3 were slower than 2 (a single
   run: it may have been noise). Most sentences took 0.47 to 0.54 s per second
-  of speech with 4 threads; the slower ones coincided with sudox-voice
+  of speech with 4 threads; the slower ones coincided with sauron-voice
   transcribing the room.
 - OpenVINO is about twice as fast as ONNX Runtime on this CPU, for the same
   model.
@@ -317,7 +319,7 @@ Ultra 7 155H, with AVX2): Piper 0.08, Supertonic 3 with sherpa int8 0.12 to
 
 ## The iGPU: a dead end, for now
 
-OpenVINO's GPU plugin sees sudonix's iGPU with nixpkgs'
+OpenVINO's GPU plugin sees sauronix's iGPU with nixpkgs'
 `intel-compute-runtime-legacy1` (24.35, the OpenCL runtime for Gen8 to Gen11;
 `intel-compute-runtime` is for Gen12 and newer): "Intel(R) UHD Graphics
 (iGPU)", FP16 capable, 1.88 GiB per allocation. For a test, pointing
@@ -353,7 +355,7 @@ iGPU. Gen12 and newer use the maintained runtime.
 ## How Supertonic works
 
 From Supertone's own Python example (`py/helper.py` in
-supertone-inc/supertonic, MIT), which sudox follows:
+supertone-inc/supertonic, MIT), which sauron follows:
 
 - **Files** (`Supertone/supertonic-3` on Hugging Face):
   - `onnx/duration_predictor.onnx` (3.7 MB), `onnx/text_encoder.onnx` (36 MB);
@@ -381,8 +383,8 @@ supertone-inc/supertonic, MIT), which sudox follows:
   1.0 in sherpa (the samples the user picked) and 1.05 in the SDK. At 1.0
   it speaks slowly: the first test sentence lasts 6.8 s, against Piper's
   4.7 s.
-- **Speed**: sudox divides the predicted duration by `tts.speed` (Piper's
-  `length_scale` too). Once sudox ran on a faster machine, the user noticed
+- **Speed**: sauron divides the predicted duration by `tts.speed` (Piper's
+  `length_scale` too). Once sauron ran on a faster machine, the user noticed
   it was still reading what came before a tool call when the model had
   long answered: answers stream all the way, but the model is done in 2 to
   7 s, and speaking took 7 to 29 s after the question. M1 on the sample
@@ -411,19 +413,19 @@ supertone-inc/supertonic, MIT), which sudox follows:
   - It reads digits badly ("28" came out as gibberish, so numbers need spelling out), and the 6-layer model skips words now and then.
   - Its training code is open since August 2026.
   - sherpa-onnx runs it, from a reference recording, but only exports the English model. There are unofficial ONNX exports for Portuguese (`Alias-Alias/pocket-3-3-0-tts-onnx`, int8).
-  - Too slow on sudonix in PyTorch, by the laptop numbers; the ONNX path the station runs (round 3) wasn't measured there.
+  - Too slow on sauronix in PyTorch, by the laptop numbers; the ONNX path the station runs (round 3) wasn't measured there.
 - **Kokoro** (82M, Apache-2.0):
   - Three pt-BR voices, with a more neutral, pan-Lusophone accent.
   - A community note says its int8 exports give NaN in Portuguese, so use fp32.
-  - Never measured on sudonix; the user didn't like its voices.
+  - Never measured on sauronix; the user didn't like its voices.
 - **Piper**:
   - Only four official pt_BR voices: cadu, edresson (low), faber, jeff.
   - OpenVoiceOS trained `dii` and `miro` on synthetic data (the latter is CC-BY-NC-SA per a mirror's card).
   - Community training checkpoints were never exported or heard: `freds0/piper-ptbr-brspeech-medium`, `MatheusMarquesEiras/piper-gpl-portugues`.
 - **MOSS-TTS-Nano** (OpenMOSS, 0.1B, Apache-2.0):
   - 20 languages including Portuguese, voice cloning, 48 kHz stereo, official ONNX export (670 MB in fp32).
-  - Autoregressive, likely too slow on sudonix; not tried.
-- **GPU-class open models with pt-BR**, too heavy for sudonix:
+  - Autoregressive, likely too slow on sauronix; not tried.
+- **GPU-class open models with pt-BR**, too heavy for sauronix:
   - Chatterbox Multilingual (Resemble AI, MIT, 500M; it has a pt-BR single-language model);
   - Qwen3-TTS (0.6B and 1.7B, Apache-2.0);
   - OmniVoice (k2-fsa, on Qwen3-0.6B, CC-BY-NC);
@@ -435,20 +437,20 @@ supertone-inc/supertonic, MIT), which sudox follows:
 
 ## The ears: mics and speech to text
 
-Tried in October 2026 on a laptop running sudox (Core Ultra 7 155H, 16 GB).
+Tried in October 2026 on a laptop running sauron (Core Ultra 7 155H, 16 GB).
 Every take was recorded by two mics at once, then run offline through
-sudox-voice's own pipeline (VAD, endpointing, Parakeet, the wake word), so
-both heard the same words. Counted: utterances starting with "Grog" that
-sudox would answer. The scripts ran with sudox-voice's own Python, as above.
+sauron-voice's own pipeline (VAD, endpointing, Parakeet, the wake word), so
+both heard the same words. Counted: utterances starting with its name that
+sauron would answer. The scripts ran with sauron-voice's own Python, as above.
 
 - **A USB speakerphone with its own noise suppression**: 1 of 12, missing
-  "Grog" even at 40 cm in a quiet room. 83 to 89% of what it gives is digital
+  its name even at 40 cm in a quiet room. 83 to 89% of what it gives is digital
   silence, each word starts 10 to 20 dB down for its first ~50 ms, and pieces
   in the middle go missing: Parakeet heard "Yeah" and "Well". Its level was
   fine (peaks at -15 to -25 dBFS), and nothing brings back what it cut. It
   did cancel its own echo.
 - **The laptop's two built-in mics** (digital, mixed to mono by PipeWire):
-  12 of 15, all of them at 1 m; the misses were at 3 m, mostly "Grog." said
+  12 of 15, all of them at 1 m; the misses were at 3 m, mostly its name said
   alone. Speech peaked at -16 to -28 dBFS with the mic at 100%, 26 to 32 dB
   over the room's noise.
 - **Lid closed**: the same at 1 m. At 3 m, ~2 dB quieter, 2 to 3 dB less
@@ -463,30 +465,30 @@ sudox would answer. The scripts ran with sudox-voice's own Python, as above.
   speakerphone. In bursts on the Core Ultra 7, for 1.5 to 3.5 s utterances:
   int8 0.24 s median with 2 threads, 0.14 s with 4; fp32 0.56 s with 2, 0.20
   s with 4. Memory: +1.2 GB per Parakeet in int8, +2.5 GB in fp32, and
-  sudox-voice runs two with partials. Hence `sttPrecision`, int8 by default.
+  sauron-voice runs two with partials. Hence `sttPrecision`, int8 by default.
 - **Echo cancellation**: PipeWire's echo-cancel module (WebRTC, the
   canceller alone, no noise suppression or gain control), with the speaker
-  right next to the mic. sudox's echo went from -13.5 to -25 dBFS on
+  right next to the mic. sauron's echo went from -13.5 to -25 dBFS on
   average, but it clipped the mic at 0 dBFS to begin with, and when someone
-  talked over sudox, their words went too. Not worth it there, as tried
+  talked over sauron, their words went too. Not worth it there, as tried
   again for interruptions (see "Interruptions").
 - **The listening earcon over speech**: it plays while someone talks on
-  after sudox's name. Added to the recordings peaking at -1 dBFS (as the
+  after sauron's name. Added to the recordings peaking at -1 dBFS (as the
   speaker beside the mic gave it), the question was lost in 2 of 15
   utterances and the name in 1 more; at -20 dBFS, no worse than without.
   Hence: keep the speaker away from the mic.
-- **How Parakeet wrote "Grog"**: matched as "Grog", "Grogue", "Drogue",
-  "Drog" (with more after), "Groggy", "Grogu"; missed as "Droga", "Garage",
-  "Graguinho", "Grogi", "Krogi", "Group", "G". Short and alone, from 3 m, is
-  the hardest.
+- **How Parakeet wrote its name then**, one syllable: matched as itself,
+  as spellings that sound alike, or with another first plosive ("Drog",
+  "Drogue"); missed as other words ("Droga", "Garage", "Group") or a
+  letter ("G"). Short and alone, from 3 m, is the hardest.
 
 ## Round 3: the asus oled (late October 2026)
 
-sudox moved from sudonix to the user's old laptop, an ASUS Zenbook 14
+sauron moved from sauronix to the user's old laptop, an ASUS Zenbook 14
 UX3405MA (Core Ultra 7 155H: 6 performance cores with two threads each, 10
-efficient ones, AVX2 and AVX-VNNI; 16 GB, ~10 GB free with sudox running;
+efficient ones, AVX2 and AVX-VNNI; 16 GB, ~10 GB free with sauron running;
 an Arc iGPU, Xe-LPG; an NPU without its driver, so OpenVINO sees CPU and
-GPU only). It runs sudox as a boot entry of its own, a NixOS specialisation
+GPU only). It runs sauron as a boot entry of its own, a NixOS specialisation
 in the user's dotfiles, and uses its built-in mics and speaker. Samples
 were made on another laptop (Core Ultra 9 386H, 32 GB) in a throwaway
 Docker lab with CPU PyTorch; speed numbers are from the 155H unless said
@@ -495,9 +497,9 @@ otherwise.
 ### Its CPU ran without turbo
 
 auto-cpufreq's `turbo = "auto"` (the dotfiles', on AC) only turns turbo on
-under sustained load, too late for sudox's bursts: they ran at the base
+under sustained load, too late for sauron's bursts: they ran at the base
 clock, 1.4 GHz (TLP was on too, fighting it). Turned on for a test
-(`intel_pstate/no_turbo`, up to 4.5 GHz), with sudox-voice listening on, in
+(`intel_pstate/no_turbo`, up to 4.5 GHz), with sauron-voice listening on, in
 bursts:
 
 | | Turbo off | Turbo on |
@@ -523,7 +525,7 @@ bursts:
 ### The Arc iGPU
 
 OpenVINO's GPU plugin sees "Intel(R) Arc(TM) Graphics" through
-intel-compute-runtime (Gen12 and newer). Unlike sudonix's Gen11, its
+intel-compute-runtime (Gen12 and newer). Unlike sauronix's Gen11, its
 results are right (Parakeet transcribes them perfectly) and running a
 smaller size after a bigger one works. But for Supertonic it's slower than
 the CPU:
@@ -561,7 +563,7 @@ voices ~85 to 155 Hz).
   MIT, 0.5B): cloned all six designs without a single wrong word, but at
   RTF 5.4 to 6.9 on the 386H's CPU. It needs a GPU.
 - **MOSS-TTS-Nano** (Apache-2.0, 0.1B, 48 kHz): unreliable in Portuguese,
-  up to 65% wrong words, and "Grog" came out "Rock", "Gauge", "Urogue".
+  up to 65% wrong words, and its name came out "Rock" or "Gauge".
 - **Pocket TTS** (Kyutai, CC-BY-4.0, 100M):
   - Cloning needs the gated `kyutai/pocket-tts`; the user okayed
     `lunahr/pocket-tts-ungated`, a CC-BY copy of an older release
@@ -577,7 +579,7 @@ voices ~85 to 155 Hz).
     synthesizes a whole sentence first. On the 386H, in bursts, `pocket_tts`
     sets 1 torch thread: 6 layers RTF 0.37 (0.24 with 2 threads, no better
     with more); 24 layers 1.18 (0.70 with 2, 0.53 with 4).
-  - Someone did for a woman's voice what sudox would need for one of its
+  - Someone did for a woman's voice what sauron would need for one of its
     own (`marcosremar2/pocket-tts-erinome-pt`, CC-BY-4.0): 7.3 h of a
     Brazilian voice generated with Qwen3-TTS, the 24-layer Portuguese model
     fine-tuned on it (1,000 steps), then distilled to 6 layers (16,000
@@ -593,7 +595,7 @@ voices ~85 to 155 Hz).
   4090), OmniVoice (CC-BY-NC), Sopro (European Portuguese only).
 
 The samples' page is the lab's `samples/index.html` (in
-`~/.cache/sudox-voicelab` on the laptop that made them).
+`~/.cache/sauron-voicelab` on the laptop that made them).
 
 ### What the user heard
 
@@ -610,13 +612,13 @@ The samples' page is the lab's `samples/index.html` (in
   Twice as slow as on the 386H with PyPI's torch 2.14, but real time with
   room to spare, as it streams.
 - Then the user picked the 6-layer Pocket TTS clone of "deep-calm" for
-  sudox.
+  sauron.
 
 ### Pocket TTS on OpenVINO
 
-Running `pocket_tts` itself means torch (~1 GB more in sudox-voice's
+Running `pocket_tts` itself means torch (~1 GB more in sauron-voice's
 closure) and a package nixpkgs doesn't have, at RTF 0.5 on the station.
-Instead, sudox-voice runs ONNX graphs of the model on OpenVINO, as for
+Instead, sauron-voice runs ONNX graphs of the model on OpenVINO, as for
 Supertonic:
 
 - **The export** (`voice/tools/export_pocket.py`, in the lab, with
@@ -631,7 +633,7 @@ Supertonic:
     (`voices/deep-calm.npz`: 113 frames, 5.5 MB).
   - The graphs follow `marcosremar2/pocket-tts-erinome-pt`'s
     `onnx/export.py`. Run again, the export gives the same bytes. It's
-    sudox's GitHub release `pocket-tts-pt-v1`, with its README.md crediting
+    sauron's GitHub release `pocket-tts-pt-v2`, with its README.md crediting
     Kyutai (CC-BY-4.0), pinned in `body/packages/voice-models.nix`.
 - **Synthesis** (`speech.Pocket`): for each piece of at most 50 tokens
   (sentences together, long ones cut at commas), the text goes into the
@@ -650,7 +652,7 @@ Supertonic:
   PyTorch, at most 4.9e-6 apart (latent) and 1.1e-5 (cache); the first
   step, from speech starts, identical to pocket_tts's; Mimi 2.4e-6 from
   pocket_tts's streaming decoder.
-- **Words**: 30 sentences like sudox's answers, transcribed by Parakeet:
+- **Words**: 30 sentences like sauron's answers, transcribed by Parakeet:
   5.6% wrong words (16 of 285) from the graphs, 6.3% from pocket_tts's 6
   layers, 5.6% from its 24, 6.0% from Supertonic's M1 at 1.4. Some are
   Parakeet's ("7h30" for "sete e meia").
@@ -659,14 +661,14 @@ Supertonic:
   with 4, 0.174 and 0.173 with 6; the first sound 0.03 to 0.05 s after a
   sentence comes. Supertonic is ~3 times as fast (0.062), but only speaks a
   sentence once it's all made: 0.14 to 0.28 s for the first. In the module's
-  VM test (2 cores, the fake LLM), sudox started speaking 0.09 and 0.20 s
+  VM test (2 cores, the fake LLM), sauron started speaking 0.09 and 0.20 s
   after the answer's first words with Pocket TTS, 1.07 s with Supertonic.
 - **Memory**: ~1.0 GB at its peak, in the lab (Supertonic: ~1.1 GB).
 
 ### Live, and an A/B
 
 Heard live on the station, the 6-layer deep-calm sounded "very artificial
-in pt-BR" to the user, unlike the samples they had picked it from. sudox
+in pt-BR" to the user, unlike the samples they had picked it from. sauron
 fed it differently from those:
 
 - The chunker cut an answer's first sentence at a comma (for Supertonic,
@@ -685,7 +687,7 @@ or fewer with the next (pocket_tts's own bound for short texts), the
 sentences already waiting together (`mouth.gathered`), as pocket_tts reads
 a text, and noise seeded by the text.
 
-Then an A/B of four answers like sudox's, as sudox would say them (in the
+Then an A/B of four answers like sauron's, as sauron would say them (in the
 lab's `samples/answers`), each answer transcribed alone by Parakeet:
 
 | Variant | What Parakeet got wrong |
@@ -705,11 +707,11 @@ layers: 0.18 and 0.175, 0.03 s): real time with room to spare, as it
 streams. It peaks at ~2.9 GB in the lab (6 layers: 1.0): OpenVINO's CPU
 plugin keeps ~1.7 times its 1.26 GB of weights, from ONNX or from its own
 IR alike (2.15 and 2.13 GB once compiled). The station had 6.7 GB
-available with sudox running.
+available with sauron running.
 
 ## Accents
 
-The user wanted sudox carioca, or mineiro. All in the lab, then on the
+The user wanted sauron carioca, or mineiro. All in the lab, then on the
 station:
 
 - **Measuring it**: the carioca mark any text shows is the chiado, a
@@ -720,7 +722,7 @@ station:
   "caixa"): 0 for [s], 1 for [ʃ]. The passage has no ti, di, te or de near
   them (they say [tʃi]). Mineiro has no mark like it: its melody, its R,
   its swallowed endings are for the ear.
-- **sudox's voices**: deep-calm 0.03, radio −0.03.
+- **sauron's voices**: deep-calm 0.03, radio −0.03.
 - **Qwen3-TTS doesn't do accents**: VoiceDesign asked for a carioca or a
   mineiro (in English and in Portuguese), and for Lisbon as a control,
   gave −0.1 to −0.2 every time. The description changes the voice, not its
@@ -737,11 +739,11 @@ station:
   liked, are out: its terms forbid using its output to develop competing
   models, and its library is mostly clones of real people.
 - **A real carioca, who agreed**: a friend of the user's recorded 37 s,
-  then 20 sentences like sudox's answers, one per file (~66 s of speech, MP3
+  then 20 sentences like sauron's answers, one per file (~66 s of speech, MP3
   at 128 kbps). His own chiado: 0.9. Every prompt cut from them kept it,
   0.78 to 0.93 on another text, "sexta" included (no other voice said it).
   - Of 15 prompts, the steadiest is five of his sentences (15 s, 189
-    frames): 4.6% of the words wrong in 30 sentences like sudox's answers
+    frames): 4.6% of the words wrong in 30 sentences like sauron's answers
     (deep-calm 4.2%), 9 of 79 in 20 short ones like "Claro!" and "Pronto,
     desliguei o microfone." (deep-calm 11; Parakeet itself loses "Ok",
     "Sim" and "Tá bom").
@@ -775,7 +777,7 @@ every frame came in time, even after a minute idle. Pocket TTS itself:
   says them well (other seeds: 2 of 30, other texts each time).
 - The first 800 ms tell: above 0.03 there, 27 of 28 breathy renderings,
   and 9 of 222 good ones.
-- So sudox-voice makes a piece of 8 words or fewer 800 ms ahead before it
+- So sauron-voice makes a piece of 8 words or fewer 800 ms ahead before it
   plays, and again with other noise while that sounds breathy, up to 3
   times, keeping the least breathy (`pocket.steadiest`). Breathy ones: 5 to
   0 of 30 in the carioca voice, 6 to 4 in deep-calm (one-word answers left,
@@ -793,7 +795,7 @@ every frame came in time, even after a minute idle. Pocket TTS itself:
   16 short answers, 61% come out well (0.02 at most, their loudest 80 ms
   frame at -32 dBFS or more) against 50%, and every answer has a good one
   (3 had none). Temperature 0.5: 66%; the 6-layer model, no better.
-- So sudox-voice pads them too, takes a try as murmured past 0.015, or
+- So sauron-voice pads them too, takes a try as murmured past 0.015, or
   quieter than -32 dBFS at its loudest, and keeps the least murmured of 3.
   Over 27 short answers, renderings past 0.015: 9 to 3 (the worst 0.076 to
   0.026, "De boa!" 0.029 to 0.002). Their first sound comes 0.6 s after
@@ -815,48 +817,48 @@ every frame came in time, even after a minute idle. Pocket TTS itself:
 
 ## Pauses between sentences
 
-The user found sudox hardly paused between sentences. Pocket TTS pauses
+The user found sauron hardly paused between sentences. Pocket TTS pauses
 ~0.33 s between sentences it reads together (0.26 to 0.43 s in the
-carioca voice), but sudox-voice says the first sentence alone, to start
+carioca voice), but sauron-voice says the first sentence alone, to start
 sooner, and the next piece came right after it: 0.1 s, or no pause at all.
 So a piece that ends a sentence is followed by silence, up to 0.4 s of
 quiet at its end (`pocket.pause`): 0.40 to 0.46 s there now, in either
 voice. The mouth plays it only before more speech, and only what's left
 of it by then (`mouth.Pauses`): not at the end of an answer, where it
-would hold off a quick "Sim" to a question (while sudox's sound plays, only
-what's louder than it is heard), nor after a wait for sudox's tools. Inside a piece, the carioca voice still sometimes
+would hold off a quick "Sim" to a question (while sauron's sound plays, only
+what's louder than it is heard), nor after a wait for sauron's tools. Inside a piece, the carioca voice still sometimes
 runs sentences together (0.1 s), as he does himself (his pauses: 0.1 to
 0.4 s).
 
 ## Exclamations
 
 The user always found the voice too cheerful where an answer had "!". So
-sudox-voice reads them as periods, whichever voice speaks
-(`mouth.calmed`: "Claro!" as "Claro.", "Sério?!" as "Sério?"); what sudox
+sauron-voice reads them as periods, whichever voice speaks
+(`mouth.calmed`: "Claro!" as "Claro.", "Sério?!" as "Sério?"); what sauron
 shows keeps them. Over 8 answers like "Pronto! Desliguei a luz da sala.",
 each said twice in deep-calm, its pitch went from 156 Hz to 126 Hz (the
 median, 3.7 semitones lower) and its voice 2.5 dB quieter.
 
 ## Music
 
-Once sudox played music on its own speaker (the station: a laptop, its
+Once sauron played music on its own speaker (the station: a laptop, its
 speaker right next to its mics), it couldn't hear its name over it. The
-log said "not for sudox: 15.0 s, 14.6 s of it speech, peak -3 dBFS" over
+log said "not for sauron: 15.0 s, 14.6 s of it speech, peak -3 dBFS" over
 and over. Silero took the music for speech, so every utterance ran to
 `maxUtteranceSeconds`. The name was somewhere in 15 s of lyrics, past the
 two words allowed before it, and partials only cover an utterance's first
-2.5 s. Alexa handles it in three steps, and sudox now does too:
+2.5 s. Alexa handles it in three steps, and sauron now does too:
 
-1. **Echo cancellation of the music only**: sudox-music plays into
+1. **Echo cancellation of the music only**: sauron-music plays into
    PipeWire's echo-cancel module (WebRTC's canceller alone), and
-   sudox-voice records from its source, `sudox-mic` (see body/README.md,
+   sauron-voice records from its source, `sauron-mic` (see body/README.md,
    "Echo cancellation"). The canceller's reference is the music alone.
-   sudox's own voice and earcons go straight to the speaker, as before (see
+   sauron's own voice and earcons go straight to the speaker, as before (see
    "Echo cancellation" under "The ears": on them, it clipped and ate the
-   words of someone talking over sudox; and "Interruptions").
-2. **Windows** (`ears.py`, `Ears._window`): sudox tells sudox-voice whether
+   words of someone talking over sauron; and "Interruptions").
+2. **Windows** (`ears.py`, `Ears._window`): sauron tells sauron-voice whether
    music plays (`GET /v1/voice/commands`: `music` in the snapshot, and a
-   `music` event when it changes). While it does, and sudox-voice waits for
+   `music` event when it changes). While it does, and sauron-voice waits for
    its name (not once awake, or asked), what the VAD takes for speech is
    cut into windows of `musicUtteranceSeconds` (4 s), each starting
    `MUSIC_OVERLAP_S` (1 s) before the last one ends, so a name said across
@@ -869,12 +871,12 @@ two words allowed before it, and partials only cover an utterance's first
    one. Without the name, what came before the next window is let go of,
    so utterances over music no longer run to 15 s. With it, the utterance
    starts over from that window: what follows the name is the request, as
-   with "Grog, que horas são?" said in one breath. From there it ends as
+   with "Sauron, que horas são?" said in one breath. From there it ends as
    usual, with `maxUtteranceSeconds` counted from that window. What's
    shown and asked starts at the name, never at the lyrics or someone else's
    words before it. Once the music stops, it's back to the usual at the
    next frame.
-3. **Ducking**: sudox lowers the music once sudox-voice says it hears
+3. **Ducking**: sauron lowers the music once sauron-voice says it hears
    someone talking to it (`hearing`), so the request ends at a pause as
    usual.
 
@@ -886,49 +888,49 @@ partials, none past 2.5 s. A 4 s window every 3 s costs the main Parakeet
 3), so it's busy ~7% of the time, about a quarter of a core. That's an
 estimate, and it only applies while music plays and the VAD hears speech.
 
-Measured on the station (October 22, 2026), with the user calling sudox
+Measured on the station (October 22, 2026), with the user calling sauron
 from where they talk to it (1 to 2 m), the speaker at 100%, the mic at its
 0.68, levels in 0.5 s blocks (recordings deleted once measured):
 
 - **The canceller takes ~30 dB of the music out**: the raw mic got it at
-  -10 to -16 dBFS RMS, peaking near 0 dBFS; `sudox-mic`, at -45 to -50.
+  -10 to -16 dBFS RMS, peaking near 0 dBFS; `sauron-mic`, at -45 to -50.
   The VAD stopped taking the music for speech: no utterance at all while
   it played.
-- **With sudox-music at 100 the mic saturates**, and what's left of the
+- **With sauron-music at 100 the mic saturates**, and what's left of the
   music rose to -27 dBFS in loud passages: nothing cancels clipping.
   Turning the mic down to 0.45 got it back to -50, but lowers everyone.
 - **A voice played on the speaker beside the music** (not in the
   canceller's reference) came through 20 to 30 dB above what was left of
-  the music with sudox-music at 70, 15 at 85. It's much louder at the mic
+  the music with sauron-music at 70, 15 at 85. It's much louder at the mic
   than someone 2 m away, though.
-- **The user's own voice didn't**: with sudox-music at 80 and at 60,
-  `sudox-mic` stayed flat through three calls, and sudox-voice heard nothing.
+- **The user's own voice didn't**: with sauron-music at 80 and at 60,
+  `sauron-mic` stayed flat through three calls, and sauron-voice heard nothing.
   The music reaches the mic ~20 dB louder than their voice from there, and
   WebRTC's suppressor took their voice out with the music. At 40 (cubic in
   mpv: ~-24 dB), their voice came through, but the name was only heard
   once in four calls. The lighter canceller (`webrtc.mobile_mode`, AECM)
   wasn't measured with them.
-- So on a laptop, with its speaker beside its mics, sudox can't hear its
+- So on a laptop, with its speaker beside its mics, sauron can't hear its
   name over its own music at listening volumes: it takes a mic array and a
-  speaker apart from it, as Alexa has. The music is controlled on sudox's
+  speaker apart from it, as Alexa has. The music is controlled on sauron's
   screen meanwhile (the skin's now-playing bar), and touching its face
   makes it listen without its name, the music ducked at once. With a
   speaker away from the mics (Bluetooth, across the room), the canceller
   and the windows should do much better: to measure then, with the wake
-  rate from 1 and 3 m, false wakes from lyrics, and CPU (`top`: sudox-voice,
-  sudox-music and the canceller together).
-- **With a Bluetooth speaker paired**, the session's default, sudox spoke
+  rate from 1 and 3 m, false wakes from lyrics, and CPU (`top`: sauron-voice,
+  sauron-music and the canceller together).
+- **With a Bluetooth speaker paired**, the session's default, sauron spoke
   there too, and the user wanted it for the music only: the skin's Speakers
-  pick them apart (the music's is the default; sudox's voice's, kept by the
+  pick them apart (the music's is the default; sauron's voice's, kept by the
   brain), across restarts (brain/README.md, "Speakers"). Its voice on the
   laptop's speaker isn't in the canceller's reference: while it speaks,
-  sudox-voice only hears what's louder than it (see "Interruptions").
-- **Pausing the music left sudox deaf for minutes** (October 24, 2026):
-  every "Grog" after a pause came out "not for sudox". `pw-top` showed the
-  canceller missing ~70 of its 100 cycles a second, `sudox-mic` with them,
-  from the pause on: what sudox-voice heard came in pieces. Restarting the
+  sauron-voice only hears what's louder than it (see "Interruptions").
+- **Pausing the music left sauron deaf for minutes** (October 24, 2026):
+  every call after a pause came out "not for sauron". `pw-top` showed the
+  canceller missing ~70 of its 100 cycles a second, `sauron-mic` with them,
+  from the pause on: what sauron-voice heard came in pieces. Restarting the
   canceller cured it until the next pause. Reproduced inaudibly: an mpv
-  playing pink noise at -70 dBFS into `sudox-music-out`, paused, and 10 s
+  playing pink noise at -70 dBFS into `sauron-music-out`, paused, and 10 s
   later hundreds of xruns, none with silence played instead. Once the
   reference goes from sound to zeros, WebRTC's filters decay into denormal
   floats, which the CPU crawls through, until they reach zero minutes
@@ -940,29 +942,29 @@ from where they talk to it (1 to 2 m), the speaker at 100%, the mic at its
 
 ## Interruptions
 
-The user wanted sudox to take interruptions as Alexa does: while sudox
+The user wanted sauron to take interruptions as Alexa does: while sauron
 thinks, searches or speaks, its name alone stops it and waits for what
-comes next, and "Grog, ..." stops it and does that instead. Until then
-sudox-voice dropped what the mic heard while sudox answered, and only
-touching sudox's face stopped it.
+comes next, and "Sauron, ..." stops it and does that instead. Until then
+sauron-voice dropped what the mic heard while sauron answered, and only
+touching sauron's face stopped it.
 
 Measured on the station (October 25, 2026), its speaker at 100% unless
-said, the mic at its 0.68, levels in 0.5 s blocks, with calls ("Grog, que
+said, the mic at its 0.68, levels in 0.5 s blocks, with calls ("Sauron, que
 horas são?" and the like) made with text to speech and played on the
 station's speaker (recordings deleted once measured):
 
-- **sudox's voice is the loudest thing its mic hears**: it clips it (peaks
+- **sauron's voice is the loudest thing its mic hears**: it clips it (peaks
   at 0 dBFS, -8 to -15 dBFS RMS). A call played 20 dB down peaked at -14
-  to -16 dBFS (-27 to -34 RMS), and speech in the room, in sudox-voice's
-  logs, peaks at -19 to -30 dBFS: sudox's voice reaches the mic ~25 dB
+  to -16 dBFS (-27 to -34 RMS), and speech in the room, in sauron-voice's
+  logs, peaks at -19 to -30 dBFS: sauron's voice reaches the mic ~25 dB
   louder than someone talking to it, by those numbers.
-- **Transcribing the mic while sudox speaks**: none of 6 calls was heard,
-  only sudox's words, and its "Eu sou o Grog" had its name in it: sudox
+- **Transcribing the mic while sauron speaks**: none of 6 calls was heard,
+  only sauron's words, and its "Eu sou o Sauron" had its name in it: sauron
   would call itself.
-- **sudox's voice through the music's echo canceller** (played into
-  `sudox-music-out`): its echo went down to -28 to -45 dBFS RMS, and the
+- **sauron's voice through the music's echo canceller** (played into
+  `sauron-music-out`): its echo went down to -28 to -45 dBFS RMS, and the
   calls went with it: none of 6 heard as loud as above, none 8 dB louder,
-  1 of 6 (garbled) 14 dB louder. With sudox's voice 20 dB down, as from a
+  1 of 6 (garbled) 14 dB louder. With sauron's voice 20 dB down, as from a
   speaker farther away, none of 6 was heard, with the canceller or
   without: Parakeet follows the louder voice. 30 dB down, about as loud as
   the calls, it heard bits of them.
@@ -970,59 +972,59 @@ station's speaker (recordings deleted once measured):
   played at full level reached the mic at ~-47 dBFS RMS, peaking at -28
   to -33.
 
-So sudox's voice still goes straight to the speaker, and sudox-voice listens
-while sudox answers, through an echo gate (`echo.py`):
+So sauron's voice still goes straight to the speaker, and sauron-voice listens
+while sauron answers, through an echo gate (`echo.py`):
 
-- **The mouth says when sudox's sounds play** (`Echo.played`, as each piece
+- **The mouth says when sauron's sounds play** (`Echo.played`, as each piece
   is written to the speaker, after what it still plays), its speech apart
   from its earcons. While they play, and 0.5 s after (`TAIL_S`: the room,
   the speaker's own delay, and the mic's frames, seen stamped up to ~0.35
   s late under load), a frame no louder than their echo gets a speech
   probability of 0: it can't start an utterance. Pocket TTS sometimes falls
-  behind on the station (80 ms pieces every ~120 ms), so sudox's sound comes
+  behind on the station (80 ms pieces every ~120 ms), so sauron's sound comes
   in bits, which the tail joins. Once an utterance started, the rest of it
-  is heard as usual: the earcon saying sudox listens, played while someone
+  is heard as usual: the earcon saying sauron listens, played while someone
   talks on after its name, never cuts them.
 - **How loud their echo is**: the 90th percentile of the levels of every
-  frame heard while sudox spoke, over the last 10 s of it, plus 6 dB
-  (`MARGIN_DB`). Until it has 1 s of them, nothing is heard over sudox's
+  frame heard while sauron spoke, over the last 10 s of it, plus 6 dB
+  (`MARGIN_DB`). Until it has 1 s of them, nothing is heard over sauron's
   sounds. Learning from every frame while they played, earcons included
-  (their echo is quieter), set the limit too low, and sudox's voice started
+  (their echo is quieter), set the limit too low, and sauron's voice started
   an utterance; learning only from frames the VAD took for speech left its
   quieter echo out, and nothing ever got through.
 - **What's heard over them**: as usual, its name heard in a partial or at a
   pause stops the answer at once (the player killed, the connection to
-  sudox shut down), with the earcon saying it listens. Its name alone wakes
-  it up (8 s without the name); "Grog, ..." is answered next. What isn't
-  for sudox is let be, and the answer goes on. What's still being said as
-  the answer ends is the next turn's. "Grog, para" goes to sudox like
-  anything else, which answers it: sudox-voice never decides an answer.
+  sauron shut down), with the earcon saying it listens. Its name alone wakes
+  it up (8 s without the name); "Sauron, ..." is answered next. What isn't
+  for sauron is let be, and the answer goes on. What's still being said as
+  the answer ends is the next turn's. "Sauron, para" goes to sauron like
+  anything else, which answers it: sauron-voice never decides an answer.
 - **The brain**, hung up on, stops the turn at once, even mid web search
   (its provider's stream checks every 200 ms), as stopped rather than
   failed. The conversation keeps the question and what was answered so
-  far, marked " …", and with the next question sudox-voice says how much
+  far, marked " …", and with the next question sauron-voice says how much
   of the answer was said aloud, its sentences played to their end
   (`cutOff`): the conversation keeps only that of it, so "continua" goes
   on from where the user stopped hearing.
-- While sudox speaks, the VAD now runs on every frame (they were dropped);
+- While sauron speaks, the VAD now runs on every frame (they were dropped);
   with nothing over the gate, nothing is transcribed.
 
-Live on the station, with a test copy of sudox-voice (its service stopped
+Live on the station, with a test copy of sauron-voice (its service stopped
 meanwhile) and the brain as it was:
 
-- Calling sudox while it thought cut the answer off, and what was asked
+- Calling sauron while it thought cut the answer off, and what was asked
   was answered, twice (the first turn "stopped" in the log).
-- With sudox's voice at 100%, the gate's limit came to ~-4 dBFS: nothing
+- With sauron's voice at 100%, the gate's limit came to ~-4 dBFS: nothing
   is heard over it there, as measured above, and it never started an
-  utterance (once, before the gate learned from sudox's speech alone).
-- With sudox's voice played 30 dB down by the test copy, the speaker at
-  50%, as from a speaker farther away: "Grog, que horas são?" over it cut
+  utterance (once, before the gate learned from sauron's speech alone).
+- With sauron's voice played 30 dB down by the test copy, the speaker at
+  50%, as from a speaker farther away: "Sauron, que horas são?" over it cut
   the answer off, and was answered.
-- "Grog!" alone over its voice, at that level, was too quiet for the VAD.
+- Its name alone over its voice, at that level, was too quiet for the VAD.
   The tests cover it.
-- Some calls lost their first "Grog," as with the service as it was: the
+- Some calls lost the name said first, as with the service as it was: the
   VAD started ~1 s into them, past the 0.42 s kept from before speech (the
-  endpointer's preroll), so they weren't for sudox. Offline, keeping the
+  endpointer's preroll), so they weren't for sauron. Offline, keeping the
   VAD's state between utterances or resetting it made no difference: both
   started 1.44 s in. Not fixed (see "Where to go from here").
 
@@ -1042,19 +1044,19 @@ control.
   says. With speech in the room, they were nearly the same signal
   (correlation 0.96, no lag), the right one ~5 dB noisier between words
   (-44 to -46 dBFS RMS against -49 to -53). So the echo canceller mixing
-  them to mono for `sudox-mic` is fine as it is.
+  them to mono for `sauron-mic` is fine as it is.
 - **It's the session's default mic**, picked with `wpctl set-default` as
-  sudox: WirePlumber keeps it, the laptop's mics coming next when it's
-  unplugged. The music's echo canceller records from it, sudox-voice from
-  `sudox-mic`. Speech in the room peaked at -22 to -2 dBFS through it,
+  sauron: WirePlumber keeps it, the laptop's mics coming next when it's
+  unplugged. The music's echo canceller records from it, sauron-voice from
+  `sauron-mic`. Speech in the room peaked at -22 to -2 dBFS through it,
   against -19 to -30 with the laptop's mics: its gain control at work.
 - **Its echo canceller's reference is what it plays itself**, the left
-  channel of its USB output, which its DAC plays: sudox's voice played
+  channel of its USB output, which its DAC plays: sauron's voice played
   through it should be taken out of what it records, and someone heard
-  over sudox while it speaks (see "Interruptions"). It has no speaker: a
+  over sauron while it speaks (see "Interruptions"). It has no speaker: a
   3.5 mm jack, and inside the case (three clips hold it) a JST PH 2.0
   connector for a speaker of up to 5 W on its amplifier. A 4 Ω 5 W
-  enclosed speaker for it is on its way, for sudox's voice more than music,
+  enclosed speaker for it is on its way, for sauron's voice more than music,
   which stays on the Bluetooth speaker.
 - **Its firmware** went from 2.0.6 to 2.1.1 (October 26, 2026), the 48 kHz
   2-channel image (`respeaker_xvf3800_usb_dfu_firmware_v2.1.1_48k2ch.bin`,
@@ -1066,66 +1068,66 @@ control.
   (2.0.10), its headphone and speaker gain set over USB, 8 dB by default
   (2.1.0), and its button's events with its own mute off (2.1.1). It came
   back with the same nodes, still the default mic, recording and playing
-  at 48 kHz: sudox's voice through it won't stop at 8 kHz, and PipeWire,
+  at 48 kHz: sauron's voice through it won't stop at 8 kHz, and PipeWire,
   running at 48 kHz, resamples less.
 - **Its control interface**: USB vendor control transfers on endpoint 0,
   0.2 to 0.6 ms each (Seeed's `python_control/xvf_host.py` lists the
   commands); a command its firmware lacks answers status 65. Its usbfs
-  node is root's: the NixOS module's udev rule gives it to sudox-voice's
+  node is root's: the NixOS module's udev rule gives it to sauron-voice's
   user. Reading its mute pin back (GPO_READ_VALUES) lags a write behind,
-  so sudox-voice keeps track of it. A press of its button once failed the
-  transfer under way (EPROTO) without it going away: sudox-voice tries
+  so sauron-voice keeps track of it. A press of its button once failed the
+  transfer under way (EPROTO) without it going away: sauron-voice tries
   again before taking it as gone. With its own mute off, a press latches
   an event bit (GPI_EVENT_PENDING_ALL, read and cleared), and sends no key
   through its HID inputs, which GNOME could take for a mic mute key.
 - **Its ring** (`ring.py`), as the user picked on it: off at rest; pointing
   at who talks (its DoA effect) in the skin's hearing green, at 6% around;
-  spinning in the thinking indigo while sudox thinks (the per-LED mode, 12
-  frames a second), picked over breathing; lit green while sudox speaks
+  spinning in the thinking indigo while sauron thinks (the per-LED mode, 12
+  frames a second), picked over breathing; lit green while sauron speaks
   (the skin's awake green at 60%: its coral looked red on the ring, and
   breathing, the user wanted it steady); red a moment on errors, dim red
-  while sudox's mic is off, amber without a mic; breathing amber while it
+  while sauron's mic is off, amber without a mic; breathing amber while it
   says a timer going off.
 - **Where speech comes from** (`DOA_VALUE`, resource 20, command 18: an
   angle from 0 to 359 and whether it's speech) is read every 0.25 s, its
   angles kept 2 s. Seen from above, its LEDs up, 0 points at its USB port
   and angles go clockwise (Seeed's diagram, `doc/doa.jpg` in their
-  repository). While someone talks to sudox, the mean of those angles, from
+  repository). While someone talks to sauron, the mean of those angles, from
   straight ahead (`ring.front`, or else the mean of where the last 20
-  utterances for sudox came from), goes to the brain with sudox-voice's
+  utterances for sauron came from), goes to the brain with sauron-voice's
   state (`direction`, degrees to the right as seen facing the screen),
-  again once it moved 10°, and sudox's face looks there (14 px at most,
+  again once it moved 10°, and sauron's face looks there (14 px at most,
   from 45° on). Since October 27, 2026; not yet checked with someone
   talking from known places.
 - **Its mute**: raising its mute pin (X0D30) silenced its mics (-119 dBFS
-  RMS at `sudox-mic`) and lit its red LED: sudox's mic off raises it. While
-  sudox-voice runs, its button's own mute is off, and a press asks sudox to
+  RMS at `sauron-mic`) and lit its red LED: sauron's mic off raises it. While
+  sauron-voice runs, its button's own mute is off, and a press asks sauron to
   switch its mic (POST /v1/actions/mic), the pin following at once, asked
-  again while sudox can't be reached, muted meanwhile. Once sudox-voice
+  again while sauron can't be reached, muted meanwhile. Once sauron-voice
   stops (SIGTERM included), its own mute is back on.
-- **Meanwhile sudox speaks through its screen's speaker** (the MPI7009's,
-  over HDMI, picked for sudox's voice on its screen), 3 dB over full
+- **Meanwhile sauron speaks through its screen's speaker** (the MPI7009's,
+  over HDMI, picked for sauron's voice on its screen), 3 dB over full
   volume (`wpctl set-volume` 1.12, a gain of 1.405), as it's weak. That
   speaker is only there while the screen is on. Under cage the kiosk turns
   the screen off with `wlr-randr --off` after `skin.screenOffMinutes`,
   which takes its HDMI audio too (no ELD), and only turns it on once
-  sudox-voice hears sudox's name, as it plays the sound saying it listens:
+  sauron-voice hears sauron's name, as it plays the sound saying it listens:
   that sound is mostly lost. The audio is back 65 ms after the screen is
   turned on. The user chose to keep it that way until the ReSpeaker has
   its speaker.
 - The screen's HDMI audio is also the session's default speaker: asked by
-  voice, sudox made it so with its hands (`shell`). So the music plays there
+  voice, sauron made it so with its hands (`shell`). So the music plays there
   while the screen is on, and while it sleeps WirePlumber falls back to
   the Bluetooth speaker, or the laptop's.
 
 ## Long answers
 
-On October 26, 2026 the user heard sudox's long answers fall apart on the
+On October 26, 2026 the user heard sauron's long answers fall apart on the
 station: noise, sometimes like reverb, stutters "as if something were
 loading the CPU". Measured without playing anything: three answers like
-sudox's (22 to 26 s of speech, 3 or 4 sentences, the first one alone and
+sauron's (22 to 26 s of speech, 3 or 4 sentences, the first one alone and
 the rest together, as the mouth gets them) made by the station's own Pocket
-TTS (24 layers, deep-calm, 6 threads) while sudox-voice listened, played on
+TTS (24 layers, deep-calm, 6 threads) while sauron-voice listened, played on
 a simulated speaker with pw-cat's 50 ms (WAVs deleted once measured):
 
 - **It fell behind real time**: 1.10 to 1.35 s per second of speech, and
@@ -1142,7 +1144,7 @@ a simulated speaker with pw-cat's 50 ms (WAVs deleted once measured):
   piece's end). At a steady 2.4 GHz, steps went from 36 to 52 ms over such
   a piece.
 - Not the screen's speaker boost: the voice peaks at -2.5 to -3.9 dBFS, so
-  its +2.95 dB clipped 0.002% of the samples at most. Nor swap: sudox-voice
+  its +2.95 dB clipped 0.002% of the samples at most. Nor swap: sauron-voice
   had 3.4 GB in zram, but nothing came back from it while it spoke.
 
 So:
@@ -1166,15 +1168,15 @@ So:
   station's config can ask auto-cpufreq for `scaling_max_freq = 2400000`
   on AC; its lid open would let it run faster.
 
-## What isn't for sudox
+## What isn't for sauron
 
 The station's logs for the week to October 26, 2026: 5,144 utterances not
-for sudox, against 172 turns, most of them 15 s long (`maxUtteranceSeconds`):
+for sauron, against 172 turns, most of them 15 s long (`maxUtteranceSeconds`):
 a TV, or people talking. Each was transcribed whole at its end, and again
 at each of its pauses (in case that was the end), on the fp32 Parakeet:
-while people talked, sudox-voice used ~0.4 of a core for nothing. sudox's
+while people talked, sauron-voice used ~0.4 of a core for nothing. sauron's
 name has to come in the first two words (`wake.MAX_LEADING_WORDS`), so now,
-until a guess shows an utterance is for sudox, it's only transcribed as far
+until a guess shows an utterance is for sauron, it's only transcribed as far
 as its first 3 s (`ears.HEAD_S`): at pauses until then, once when it gets
 longer, and at its end if not yet. When that start has the name (the
 partials missed it), the whole is transcribed then. Over music, and once
@@ -1182,9 +1184,9 @@ awake, as before.
 
 ## Steadier levels
 
-On October 27, 2026 the user asked for sudox's loudness to be steadier from
+On October 27, 2026 the user asked for sauron's loudness to be steadier from
 an answer to the next. Measured without playing anything: 24 answers like
-sudox's, short and long, cut as the mouth cuts them, each piece made 3 times
+sauron's, short and long, cut as the mouth cuts them, each piece made 3 times
 with other noise by the station's Pocket TTS (24 layers, deep-calm), their
 level being their active level (the mean power of their 32 ms windows
 within 15 dB of their loudest):
@@ -1204,7 +1206,7 @@ So each piece's speech is brought to -19 dB, about the long pieces' median
 first 800 ms call for, +4 dB at most; then as what's said after them calls
 for, down by 3 dB a frame (80 ms) at most, up by 0.5 once 320 ms of it are
 speech; between -6 and +8 dB, its peaks rounded off above -1 dBFS. The
-same answers, said by the station's sudox-voice that way:
+same answers, said by the station's sauron-voice that way:
 
 - Answers 6.9 dB apart (-25 to -18 dB, std 1.3), 3.4 without the murmur
   (std 0.7), which comes out at -25; an answer's pieces 2.3 dB apart at
@@ -1216,14 +1218,14 @@ same answers, said by the station's sudox-voice that way:
   only what was already made ahead waits for its gain. Making long pieces
   ahead too would have made them start later.
 
-## While sudox looks something up
+## While sauron looks something up
 
 On October 27, 2026, the station's turns took ~2.9 s from the end of
-speech to sudox's first sound without a tool (0.6 s of silence ending it,
-~0.2 s in sudox, ~1.4 s to the model's first words, ~0.7 s to their sound),
-and ~5.4 s with one, silent after the tick unless sudox said something
-first. So when sudox starts using a tool that looks something up before it
-said anything, sudox-voice says so, as the user asked: "Buscando." or
+speech to sauron's first sound without a tool (0.6 s of silence ending it,
+~0.2 s in sauron, ~1.4 s to the model's first words, ~0.7 s to their sound),
+and ~5.4 s with one, silent after the tick unless sauron said something
+first. So when sauron starts using a tool that looks something up before it
+said anything, sauron-voice says so, as the user asked: "Buscando." or
 "Procurando." for a web search, "Checando." or "Tô vendo." for the
 weather, its machine's state or Home Assistant's (GetLiveContext), taking
 turns (`fillers.py`). Once a turn, and none for tools that act (the
@@ -1238,42 +1240,40 @@ least flawed try is kept; the others pass by their first or third try.
 
 ## Follow-ups
 
-sudox needed its name for every turn but those after its name alone or a
+sauron needed its name for every turn but those after its name alone or a
 question. Since October 27, 2026, after any other answer, what's said in
 the next 8 s (`followUpSeconds`) needs none either, when it comes from
-within 30° of where whoever sudox answered talked from
+within 30° of where whoever sauron answered talked from
 (`loop.FOLLOW_DEGREES`), as the ReSpeaker hears it (`Ring.angle`: the mean
 of the angles it read while they spoke, 4 a second, at least two).
 Without a direction, as before. What's said then is transcribed whole,
-and the voice decides once it's over. Meanwhile it tells sudox it's
+and the voice decides once it's over. Meanwhile it tells sauron it's
 `following`, not `awake`, which would duck the music after every answer:
 the skin says "Go on", its face on whoever asked, the ring points at them,
 dimmer. Not while music plays, which the VAD takes for speech, nor for
 what started before the answer was over. Its log says how far off each one was ("a follow-up, 12°
-off where sudox was asked from"). To check on the station: follow-ups
+off where sauron was asked from"). To check on the station: follow-ups
 taken from someone else in the same direction, or a TV, and ones missed.
 
 ## Where to go from here
 
 ### Ears
 
-- "Grogi" and "Krogi" (keys `KRuJ`) could count as the name: no Portuguese
-  word sounds like them. Check for false wakes first.
-- A wake word model of its own (openWakeWord, microWakeWord) for "Grog"
+- A wake word model of its own (openWakeWord, microWakeWord) for its name
   alone from afar, where speech to text struggles most.
-- Calling sudox while it speaks, on the station: sudox's voice on the
+- Calling sauron while it speaks, on the station: sauron's voice on the
   ReSpeaker's own speaker, for its echo canceller to take out (see "The
   ReSpeaker XVF3800"). Otherwise an echo canceller that keeps the words of
-  someone talking over sudox (WebRTC's ate them; its lighter AECM wasn't
+  someone talking over sauron (WebRTC's ate them; its lighter AECM wasn't
   tried), or a speaker away from the mics (see "Interruptions").
-- A quiet "Grog" said first is sometimes lost, the VAD starting late (see
+- A quiet name said first is sometimes lost, the VAD starting late (see
   "Interruptions"): a longer preroll, or a lower `start_prob`, may keep it.
   Check what else starts an utterance then.
-- What's heard while sudox speaks could be checked against what it says,
-  so that its own words ("Eu sou o Grog") never call it, should they get
+- What's heard while sauron speaks could be checked against what it says,
+  so that its own words ("Eu sou o Sauron") never call it, should they get
   over the gate (they haven't so far).
 
-### A voice of sudox's own
+### A voice of sauron's own
 
 - **Mix Supertonic's styles.** A voice is two small arrays, so blending M1
   with the other nine styles costs nothing to try and needs no training.
@@ -1281,7 +1281,7 @@ taken from someone else in the same direction, or a TV, and ones missed.
   (Topping1/Supertonic-Voice-Mixer).
 - **Train a Piper voice** (piper1-gpl's training, VITS, on a GPU), ideally
   fine-tuning an existing pt_BR checkpoint.
-  - It would run at Piper's speed on sudonix (RTF 0.19), but the user found Piper's voices flat, so the architecture may cap what training gets.
+  - It would run at Piper's speed on sauronix (RTF 0.19), but the user found Piper's voices flat, so the architecture may cap what training gets.
   - Data could be real recordings (a speaker who agrees to it, hours of clean speech) or synthetic speech from a model whose license allows it.
   - OpenRAIL-M usually counts a model trained on another's outputs (distillation) as a derivative: allowed, but it inherits the use restrictions. Read Supertone's LICENSE before training on M1's output.
   - pt-BR datasets to check, licenses included: Edresson Casanova's TTS-Portuguese Corpus (Piper's `edresson` voice), CML-TTS.
@@ -1289,7 +1289,7 @@ taken from someone else in the same direction, or a TV, and ones missed.
   layers (see "Pocket TTS on OpenVINO" and "Live, and an A/B"). Fine-tuning
   the 24-layer model on hours of that voice, like the Erinome one (see
   round 3), would make it steadier, and distilling it to 6 layers would make
-  it 3 times as fast for slower CPUs. Measure the ONNX path on sudonix
+  it 3 times as fast for slower CPUs. Measure the ONNX path on sauronix
   before it speaks that way there.
 - **The carioca voice, steadier**, should the user want it back (see
   "Accents"):
@@ -1298,7 +1298,7 @@ taken from someone else in the same direction, or a TV, and ones missed.
     GB with a batch of 16 times 4). Minervus00/ft_pocket_tts tuned a voice
     from 5.5 h in ~1,000 steps, at ~1.8 steps per second on an A100.
     Nothing here has one: renting one is paid, the user's call.
-  - Or keep sudox-voice from derailing: speech gone quiet for over a second
+  - Or keep sauron-voice from derailing: speech gone quiet for over a second
     mid-piece, without the model saying it's done, is a derailment to stop
     (or to retry with other noise). The check for breathy short answers
     (see "Breathy short answers") misses it: its noise comes after the
@@ -1320,19 +1320,19 @@ taken from someone else in the same direction, or a TV, and ones missed.
 
 ### Open questions
 
-- The real wait on sudonix, measured during conversations, when sudox-voice
+- The real wait on sauronix, measured during conversations, when sauron-voice
   isn't transcribing while it speaks.
-- Calling sudox over its voice from a speaker away from the mics (a
+- Calling sauron over its voice from a speaker away from the mics (a
   Bluetooth one across the room): how often it's heard from 1 and 3 m,
   whether 6 dB over its echo is the right margin, and whether anything
   else starts an utterance then.
-- With sudox's voice on the ReSpeaker's own speaker: how much of it its
-  echo canceller takes out, whether sudox can then be called while it
+- With sauron's voice on the ReSpeaker's own speaker: how much of it its
+  echo canceller takes out, whether sauron can then be called while it
   speaks, and how often the ReSpeaker hears its name from 1 and 3 m
   against the laptop's mics.
 - Portuguese text handling: for Pocket TTS, `pocket.py` spells out
   numbers, money, times, degrees, percentages and ordinals; abbreviations,
   and English words in Portuguese sentences, are left to the models.
-- `tts.language` has to match the language sudox answers in (the brain's
+- `tts.language` has to match the language sauron answers in (the brain's
   `language` setting, or the user's). It could follow it by itself.
-- RAM headroom on sudonix with everything running, after this change.
+- RAM headroom on sauronix with everything running, after this change.

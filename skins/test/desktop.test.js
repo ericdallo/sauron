@@ -8,7 +8,7 @@ const now = 1_800_000_000_000;
 
 function state(extra = {}) {
   return {
-    name: "sudox",
+    name: "sauron",
     auth: "subscription",
     actions: ["listen", "stop", "mic", "send"],
     startedAt: now - 3_600_000,
@@ -21,7 +21,7 @@ function state(extra = {}) {
 
 const voice = (s) => ({ state: s, since: now - 1_000, seen: now - 500, conversation: "desktop" });
 
-describe("clicking sudox's eye", () => {
+describe("clicking sauron's eye", () => {
   it("left talks to it, again sends what was said, or stops it", () => {
     assert.deepEqual(click("left", state(), now), { action: "listen" });
     assert.deepEqual(click("left", state({ voice: voice("awake") }), now), { action: "stop" });
@@ -37,14 +37,14 @@ describe("clicking sudox's eye", () => {
     assert.deepEqual(click("right", null, now, true), { panel: true });
   });
 
-  it("does nothing while sudox can't be reached, or without its voice", () => {
+  it("does nothing while sauron can't be reached, or without its voice", () => {
     assert.equal(click("left", state(), now, true), null);
     assert.equal(click("left", state({ voice: undefined }), now), null);
   });
 });
 
 describe("the bubble", () => {
-  it("shows while sudox's voice is talked to, and a moment after", () => {
+  it("shows while sauron's voice is talked to, and a moment after", () => {
     assert.equal(bubble(state(), now), false);
     for (const s of ["awake", "hearing", "speaking"]) assert.equal(bubble(state({ voice: voice(s) }), now), true, s);
     const turn = { conversation: "desktop", n: 2, steps: [{ step: "heard", at: now - 2000 }], said: "oi" };
@@ -55,7 +55,7 @@ describe("the bubble", () => {
     assert.equal(bubble(state({ turn: { ...turn, conversation: "default" } }), now), false, "not a typed turn");
   });
 
-  it("says what it heard, then what sudox does and answers", () => {
+  it("says what it heard, then what sauron does and answers", () => {
     const heard = { text: "por que meu", final: false, at: now - 200 };
     assert.deepEqual(bubbleView(state({ voice: voice("hearing"), heard }), now), {
       title: "Hearing you…",
@@ -92,9 +92,9 @@ describe("the bubble", () => {
 });
 
 describe("the panel", () => {
-  it("says what sudox is doing", () => {
-    assert.deepEqual(header(state(), now), { name: "sudox", says: "ready" });
-    assert.deepEqual(header(null, now, true), { name: "sudox", says: "offline" });
+  it("says what sauron is doing", () => {
+    assert.deepEqual(header(state(), now), { name: "sauron", says: "ready" });
+    assert.deepEqual(header(null, now, true), { name: "sauron", says: "offline" });
   });
 
   it("shows the conversation, the tools used in a row together, the answer as HTML", () => {
@@ -138,21 +138,21 @@ describe("notifications", () => {
   const turn = { conversation: "desktop", n: 1, question: "Vai chover amanhã?", doneAt: now, ok: true, parts: [{ text: "Não: **10%** de chance." }] };
 
   it("say the answer, and how to see it all", () => {
-    assert.deepEqual(notice(turn, "sudox", true), {
+    assert.deepEqual(notice(turn, "sauron", true), {
       summary: "Vai chover amanhã?",
       body: "Não: 10% de chance.\nClick to open it in the panel",
       urgency: "normal",
     });
-    assert.deepEqual(notice(turn, "sudox", false), { summary: "sudox answered", body: "Click to open it in the panel", urgency: "normal" });
+    assert.deepEqual(notice(turn, "sauron", false), { summary: "sauron answered", body: "Click to open it in the panel", urgency: "normal" });
   });
 
   it("say what went wrong, and nothing once stopped", () => {
-    assert.deepEqual(notice({ ...turn, ok: false, error: "No internet." }, "sudox", true), {
-      summary: "sudox couldn't answer",
+    assert.deepEqual(notice({ ...turn, ok: false, error: "No internet." }, "sauron", true), {
+      summary: "sauron couldn't answer",
       body: "No internet.\nClick to open it in the panel",
       urgency: "critical",
     });
-    assert.equal(notice({ ...turn, ok: false, stopped: true }, "sudox", true), null);
+    assert.equal(notice({ ...turn, ok: false, stopped: true }, "sauron", true), null);
   });
 
   it("read the answer without markdown's marks", () => {

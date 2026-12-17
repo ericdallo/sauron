@@ -1,4 +1,4 @@
-// sudox's face's poses as data, for faces that don't draw with CSS (the
+// sauron's face's poses as data, for faces that don't draw with CSS (the
 // desktop's eye, ../desktop/eye.js): what face.css says, which
 // test/poses.test.js keeps them to. Lengths in the face's units (its
 // viewBox: px in face.css), angles in degrees, times in ms.

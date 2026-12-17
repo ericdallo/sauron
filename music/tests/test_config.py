@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from sudox_music import config
+from sauron_music import config
 
 
 class ConfigTest(unittest.TestCase):
@@ -20,7 +20,7 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual("mpv", settings["mpv"])
         self.assertEqual(20, settings["duckLevel"])
         self.assertEqual(["socket: expected a path (or --socket), got nothing"], config.problems(settings))
-        self.assertEqual([], config.problems(settings | {"socket": "/run/sudox-music/music.sock"}))
+        self.assertEqual([], config.problems(settings | {"socket": "/run/sauron-music/music.sock"}))
 
     def test_merged_over_the_defaults(self):
         path = self.write(json.dumps({"socket": "/s", "youtubeMusic": {"location": "BR"}}))
@@ -49,9 +49,9 @@ class ConfigTest(unittest.TestCase):
     def test_audio_device(self):
         settings = config.load(None) | {"socket": "/s"}
         self.assertIsNone(settings["audioDevice"])
-        self.assertEqual([], config.problems(settings | {"audioDevice": "pipewire/sudox-music-out"}))
+        self.assertEqual([], config.problems(settings | {"audioDevice": "pipewire/sauron-music-out"}))
         self.assertEqual(
-            ['audioDevice: expected an mpv audio device, like "pipewire/sudox-music-out", or null, got ""'],
+            ['audioDevice: expected an mpv audio device, like "pipewire/sauron-music-out", or null, got ""'],
             config.problems(settings | {"audioDevice": ""}),
         )
 

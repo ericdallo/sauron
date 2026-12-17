@@ -1,27 +1,27 @@
-# A computer sudox acts on, once paired with it (`curl -fsS <sudox's
-# address>:8485 | bash`, run by `user`, while sudox lets a computer pair): its
-# SSH server, through which sudox comes in to run its hands here (the script
-# pairing keeps in ~/.local/share/sudox, nothing to install), and polkit
+# A computer sauron acts on, once paired with it (`curl -fsS <sauron's
+# address>:8485 | bash`, run by `user`, while sauron lets a computer pair): its
+# SSH server, through which sauron comes in to run its hands here (the script
+# pairing keeps in ~/.local/share/sauron, nothing to install), and polkit
 # letting the user suspend the computer and turn it off from there. What
-# sudox may do is the user's to say, in ~/.config/sudox/hands.json
+# sauron may do is the user's to say, in ~/.config/sauron/hands.json
 # (brain/README.md, Computers).
 { config, lib, ... }:
 
 let
-  cfg = config.services.sudox.computer;
+  cfg = config.services.sauron.computer;
 in
 {
-  options.services.sudox.computer = {
+  options.services.sauron.computer = {
     enable = lib.mkEnableOption ''
-      letting a sudox act on this computer, once paired with it: `curl -fsS
-      <sudox's address>:8485 | bash`, run as `user`'';
+      letting a sauron act on this computer, once paired with it: `curl -fsS
+      <sauron's address>:8485 | bash`, run as `user`'';
 
     user = lib.mkOption {
       type = lib.types.str;
       example = "alice";
       description = ''
-        Who sudox acts as here: the user who pairs it, whose
-        ~/.config/sudox/hands.json says what sudox may do.
+        Who sauron acts as here: the user who pairs it, whose
+        ~/.config/sauron/hands.json says what sauron may do.
       '';
     };
 
@@ -30,7 +30,7 @@ in
       default = true;
       description = ''
         Whether `user` may suspend the computer and turn it off from
-        anywhere, through polkit: for sudox to, when it may.
+        anywhere, through polkit: for sauron to, when it may.
       '';
     };
   };

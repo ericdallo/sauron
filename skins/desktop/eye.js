@@ -1,6 +1,6 @@
-// sudox's face on a desktop's bar: the same face as in a page (face.js),
+// sauron's face on a desktop's bar: the same face as in a page (face.js),
 // doing the same (../shared/moves.js) in the same poses (../shared/poses.js),
-// but drawn as frames of SVG for the waybar plugin (waybar/sudox.c), which
+// but drawn as frames of SVG for the waybar plugin (waybar/sauron.c), which
 // draws them in its text's color: its lids, its glint and the gaps of its
 // ring are holes (masks), so it needs no background color. Its parts move
 // as face.css makes them (transitions, with their easings), and play what
@@ -188,7 +188,7 @@ const n = (x) => {
 };
 const near = (a, b) => Math.abs(a - b) < 0.005;
 
-/** sudox's face as frames of SVG, set to a state at a time (see face.js's Face). */
+/** sauron's face as frames of SVG, set to a state at a time (see face.js's Face). */
 export class Eye {
   /**
    * `now()`: the time, in ms; `after(ms, f)` calls `f` in `ms` and gives what
@@ -253,7 +253,7 @@ export class Eye {
     if (!this.quiet && (this.state === "idle" || this.state === "sleepy")) MOVES.clock(this);
   }
 
-  /** Clicked: a quick squash, before sudox does what that asks. */
+  /** Clicked: a quick squash, before sauron does what that asks. */
   poke() {
     MOVES.poke(this);
   }
