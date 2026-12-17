@@ -71,6 +71,11 @@ function spent(state, now) {
   return null;
 }
 
+/** What sudox is doing (a mode()), in a few words, as the desktop says it: ready, running a command... */
+export function says(m) {
+  return SAYS[m.mode] ?? m.label.charAt(0).toLowerCase() + m.label.slice(1);
+}
+
 /**
  * sudox's eye's tooltip at `now`, out of its `state` (null before it said
  * anything; `offline`: it can't be reached). `keys`: what the desktop's keys
@@ -79,8 +84,7 @@ function spent(state, now) {
 export function tooltip(state, now, { offline = false, keys = null } = {}) {
   const m = mode(state, now, offline);
   const name = escape(state?.name || "sudox");
-  const says = SAYS[m.mode] ?? (m.label.charAt(0).toLowerCase() + m.label.slice(1));
-  const lines = [`<b>${name}</b> · ${escape(says)}`];
+  const lines = [`<b>${name}</b> · ${escape(says(m))}`];
   const help = HELPS[m.mode] ?? (m.mode === "error" || m.mode === "restarting" ? m.detail : "");
   if (help) lines.push(dim(escape(help)));
   if (m.mode === "offline" || m.mode === "restarting") return lines.join("\n");

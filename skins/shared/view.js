@@ -598,6 +598,7 @@ function chatTurn(turn, captions, offline) {
     key: `${turn.conversation}:${turn.n}`,
     at: start,
     said: captions ? (turn.said ?? turn.question ?? "") : "",
+    spoken: Boolean(turn.said),
     live: false,
     items,
     end: turn.doneAt
@@ -610,7 +611,8 @@ function chatTurn(turn, captions, offline) {
  * What was said and done, oldest first: the turns before the last
  * (`history`, as sudox last sent it), the last, and after it, what
  * sudox-voice hears for sudox as it comes, for a while. Each {key, at, said,
- * live, items, end}: `said`, what was said for it (as heard, or typed);
+ * spoken, live, items, end}: `said`, what was said for it (as heard, or
+ * typed); `spoken`, whether it was heard rather than typed;
  * `items`, its answer in order, {kind: "text", text} and {kind: "tool", icon,
  * label, detail, running}; `end`, once it's over, {status: done, failed or
  * stopped, took, error}; `live`, what's heard isn't all there yet. What was
@@ -623,7 +625,7 @@ export function chat(state, history = [], now = 0, offline = false) {
   const turns = [...(history ?? []), ...(turn ? [turn] : [])].map((t) => chatTurn(t, captions, offline));
   const between = !turn || (turn.doneAt && heard?.at > turn.doneAt);
   if (captions && heard?.text && between && now - heard.at < CAPTIONS_MS) {
-    turns.push({ key: "heard", at: heard.at, said: heard.text, live: !heard.final, items: [], end: null });
+    turns.push({ key: "heard", at: heard.at, said: heard.text, spoken: true, live: !heard.final, items: [], end: null });
   }
   return turns;
 }

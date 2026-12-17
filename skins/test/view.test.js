@@ -642,6 +642,7 @@ describe("the chat", () => {
         key: "voice:1",
         at: NOW - 3000,
         said: "Sudox, will it rain?",
+        spoken: true,
         live: false,
         items: [
           { kind: "text", text: "Let me check." },
@@ -659,6 +660,7 @@ describe("the chat", () => {
         key: "voice:1",
         at: NOW - 3000,
         said: "",
+        spoken: true,
         live: false,
         items: [{ kind: "tool", icon: "web", label: "Searched the web", detail: "", running: false }],
         end: { status: "done", took: "2.5 s", error: "" },
@@ -670,10 +672,10 @@ describe("the chat", () => {
     const typed = turn([["thinking", 1]], { conversation: "default", question: "hi", parts: [{ text: "Hi!" }] });
     const before = [{ ...typed, doneAt: 2, ok: true }];
     assert.deepEqual(
-      chat(state({ captions: true, turn: { ...said, n: 2 } }), before, NOW).map((t) => [t.key, t.said]),
+      chat(state({ captions: true, turn: { ...said, n: 2 } }), before, NOW).map((t) => [t.key, t.said, t.spoken]),
       [
-        ["default:1", "hi"],
-        ["voice:2", "Sudox, will it rain?"],
+        ["default:1", "hi", false],
+        ["voice:2", "Sudox, will it rain?", true],
       ],
     );
   });
@@ -705,6 +707,7 @@ describe("the chat", () => {
       key: "heard",
       at: NOW - 100,
       said: "Sudox, and",
+      spoken: true,
       live: true,
       items: [],
       end: null,

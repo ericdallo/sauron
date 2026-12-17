@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>sudox</title>
+    <link rel="stylesheet" href="../shared/fonts.css" />
+    <link rel="stylesheet" href="../shared/face.css" />
+    <link rel="stylesheet" href="desktop.css" />
+    <script type="module" src="desktop.js"></script>
+  </head>
+  <body data-mode="offline">
+    <section class="panel" id="panel" aria-label="sudox" hidden>
+      <header>
+        <div class="avatar" id="panel-avatar"></div>
+        <div class="title"><b id="name">sudox</b> <span class="sep">·</span> <span id="says"></span></div>
+        <button class="round" type="button" id="new" title="New conversation" aria-label="New conversation"></button>
+        <button class="round" type="button" id="close" title="Close · Esc" aria-label="Close"></button>
+      </header>
+      <ol class="chat" id="chat"></ol>
+      <div class="empty" id="empty" hidden>
+        <h3>Try</h3>
+        <div class="chips" id="try"></div>
+        <h3 id="recent-title" hidden>Recent</h3>
+        <ul class="recent" id="recent"></ul>
+      </div>
+      <form class="ask" id="ask">
+        <textarea id="input" rows="1" autocomplete="off" spellcheck="true"></textarea>
+        <button class="round" type="button" id="mic" title="Talk" aria-label="Talk"></button>
+      </form>
+      <div class="hint">Enter sends · Shift+Enter new line · Esc closes</div>
+    </section>
+
+    <section class="bubble" id="bubble" role="button" hidden>
+      <div class="top">
+        <div class="avatar" id="bubble-avatar"></div>
+        <div class="title" id="bubble-title"></div>
+      </div>
+      <div class="heard" id="bubble-heard"></div>
+      <ol class="steps" id="bubble-steps"></ol>
+      <div class="answer" id="bubble-answer"></div>
+      <div class="error" id="bubble-error"></div>
+      <div class="hint" id="bubble-hint"></div>
+    </section>
+  </body>
+</html>

@@ -1,0 +1,535 @@
+/* The desktop's skin: sudox's bubble and panel, under its eye on the bar, in
+   the desktop's own colors (Dracula, as the bar is). Flat, compact, sized in
+   px. Each popup is a window of its own, transparent around what it shows:
+   the panel fills its window, the bubble is as high as it says (desktop.js). */
+
+:root {
+  color-scheme: dark;
+  --bg: #282a36;
+  --card: #343746;
+  --line: #44475a;
+  --ink: #f8f8f2;
+  --muted: #6272a4;
+  --soft: #a9b1d6;
+  --green: #50fa7b;
+  --purple: #bd93f9;
+  --pink: #ff79c6;
+  --red: #ff5555;
+  --orange: #ffb86c;
+  --cyan: #8be9fd;
+  --text: "Inter", "DejaVu Sans", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Hack", "DejaVu Sans Mono", monospace;
+}
+
+/* What sudox does, by color (--mode), as its eye on the bar shows it. */
+body {
+  --mode: var(--ink);
+}
+body[data-mode="hearing"],
+body[data-mode="awake"],
+body[data-mode="asked"],
+body[data-mode="following"] {
+  --mode: var(--green);
+}
+body[data-mode="thinking"],
+body[data-mode="still"],
+body[data-mode="tool"] {
+  --mode: var(--purple);
+}
+body[data-mode="answering"],
+body[data-mode="speaking"] {
+  --mode: var(--pink);
+}
+body[data-mode="error"] {
+  --mode: var(--red);
+}
+body[data-mode="no-mic"],
+body[data-mode="deaf"],
+body[data-mode="login"],
+body[data-mode="ringing"] {
+  --mode: var(--orange);
+}
+body[data-mode="muted"],
+body[data-mode="offline"],
+body[data-mode="loading"],
+body[data-mode="restarting"] {
+  --mode: var(--muted);
+}
+body.pleased {
+  --mode: var(--green);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: var(--ink);
+  font: 400 14px/1.45 var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--soft);
+  cursor: pointer;
+}
+
+.round:hover {
+  background: var(--line);
+  color: var(--ink);
+}
+
+.round svg,
+.steps svg,
+.tool svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* sudox's face, small, in its state's color on the popup's. */
+.avatar {
+  --on: var(--mode);
+  --accent: var(--bg);
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.avatar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.panel,
+.bubble {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--mode);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.panel {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.panel .title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title .sep,
+#says {
+  color: var(--soft);
+}
+
+.chat {
+  flex: 1;
+  margin: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.turn + .turn {
+  margin-top: 16px;
+}
+
+/* What was asked: on the right, said or typed. */
+.said {
+  width: fit-content;
+  max-width: 85%;
+  margin: 0 0 8px auto;
+  padding: 7px 11px;
+  border-radius: 10px 10px 2px 10px;
+  background: var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.said.live {
+  color: var(--soft);
+}
+
+.said .how {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The tools it used in a row, folded. */
+details.steps {
+  margin: 4px 0 8px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+details.steps summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+  list-style: none;
+}
+
+details.steps summary::before {
+  content: "▸ ";
+}
+
+details.steps[open] summary::before {
+  content: "▾ ";
+}
+
+details.steps ol {
+  margin: 6px 0 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+}
+
+.tool {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.tool svg {
+  flex: none;
+  align-self: center;
+}
+
+.tool.running {
+  color: var(--purple);
+}
+
+.tool code {
+  overflow: hidden;
+  color: var(--muted);
+  font: 12px var(--mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* What sudox wrote: Markdown, as HTML (markdown.js). */
+.text {
+  overflow-wrap: anywhere;
+}
+
+.text > :first-child {
+  margin-top: 0;
+}
+
+.text > :last-child {
+  margin-bottom: 0;
+}
+
+.text p,
+.text ul,
+.text ol,
+.text pre,
+.text table,
+.text blockquote {
+  margin: 0 0 8px;
+}
+
+.text h1,
+.text h2,
+.text h3,
+.text h4 {
+  margin: 12px 0 6px;
+  font-size: 15px;
+}
+
+.text ul,
+.text ol {
+  padding-left: 22px;
+}
+
+.text code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--card);
+  font: 12.5px var(--mono);
+}
+
+.text pre {
+  overflow-x: auto;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.text pre code {
+  padding: 0;
+  background: none;
+}
+
+.text table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.text th,
+.text td {
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.text th {
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.text .right {
+  text-align: right;
+}
+
+.text .center {
+  text-align: center;
+}
+
+.text blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
+  color: var(--soft);
+}
+
+.text a {
+  color: var(--cyan);
+}
+
+.text hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.end {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.end.failed {
+  color: var(--red);
+}
+
+/* Nothing said yet: what to try, and what was asked lately. */
+.empty {
+  flex: 1;
+  padding: 18px 16px;
+  overflow-y: auto;
+}
+
+.empty h3 {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.chips button,
+.recent button {
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chips button:hover,
+.recent button:hover {
+  border-color: var(--purple);
+}
+
+.recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent button {
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: 6px;
+  color: var(--soft);
+}
+
+.ask {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 12px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.ask:focus-within {
+  border-color: var(--purple);
+}
+
+.ask textarea {
+  flex: 1;
+  max-height: 160px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.ask textarea::placeholder {
+  color: var(--muted);
+}
+
+#mic.on {
+  color: var(--green);
+}
+
+.hint {
+  padding: 6px 14px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The bubble, while sudox is talked to: as high as what it says. */
+.bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 2px;
+  cursor: pointer;
+}
+
+.bubble .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bubble .title {
+  font-weight: 600;
+}
+
+.heard {
+  color: var(--ink);
+}
+
+.heard:empty,
+.answer:empty,
+.error:empty,
+.steps:empty {
+  display: none;
+}
+
+.heard.live {
+  color: var(--soft);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.steps svg {
+  width: 13px;
+  height: 13px;
+}
+
+.steps .active {
+  color: var(--purple);
+}
+
+.steps .failed {
+  color: var(--red);
+}
+
+.answer {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+.answer p {
+  margin: 0 0 4px;
+}
+
+.error {
+  color: var(--red);
+}
+
+.bubble .hint {
+  padding: 0 0 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01s !important;
+  }
+}

@@ -5,6 +5,8 @@
 , gtk4
 , libgudev
 , webkitgtk_6_0
+, libsoup_3
+, gtk4-layer-shell
 , gtk3
 , librsvg
 , pkg-config
@@ -34,9 +36,10 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [ gobject-introspection wrapGAppsHook4 makeWrapper pkg-config ];
   # The windows' libraries, whose typelibs the wrapper points gjs at. GNOME
-  # has them already. libgudev: to hear when the GPU was reset. GTK 3 and
-  # librsvg: for the waybar plugin, in waybar's own GTK 3.
-  buildInputs = [ gjs glib gtk4 libgudev webkitgtk_6_0 gtk3 librsvg ];
+  # has them already. libgudev: to hear when the GPU was reset. libsoup and
+  # gtk4-layer-shell: the desktop's app, asking sudox and showing its popups
+  # under the bar. GTK 3 and librsvg: the waybar plugin, in waybar's GTK 3.
+  buildInputs = [ gjs glib gtk4 libgudev webkitgtk_6_0 libsoup_3 gtk4-layer-shell gtk3 librsvg ];
 
   # sudox's eye on waybar (desktop/waybar/sudox.c), a cffi module.
   buildPhase = ''
@@ -56,14 +59,19 @@ stdenv.mkDerivation {
   '';
 
   # The pages and their fonts, which sudox serves (share/sudox-skins, see
-  # services.sudox.skins), and the windows showing them (lib/sudox-skins).
+  # services.sudox.skins), the apps showing them (lib/sudox-skins, with what
+  # they share), and the waybar plugin.
   installPhase = ''
     runHook preInstall
     web=$out/share/sudox-skins
-    mkdir -p $web/shared $web/station $out/lib/sudox-skins
+    apps=$out/lib/sudox-skins
+    mkdir -p $web/{shared,station,desktop} $apps/{shared,station,desktop}
     cp shared/*.js shared/*.css $web/shared/
     cp station/index.html station/station.css station/station.js $web/station/
-    cp station/kiosk.js $out/lib/sudox-skins/
+    cp desktop/{index.html,desktop.css,desktop.js,markdown.js,show.js,tooltip.js} $web/desktop/
+    cp shared/*.js $apps/shared/
+    cp station/kiosk.js $apps/station/
+    cp desktop/{app,act,bar,eye,notify,popups,sudox,tooltip}.js $apps/desktop/
     install -Dm755 sudox-waybar.so $out/lib/waybar/sudox.so
     fonts=$web/shared/fonts
     mkdir -p $fonts
@@ -75,11 +83,16 @@ stdenv.mkDerivation {
   # wlr-randr: to turn the screen off and on with wlroots compositors, like
   # cage (GNOME has its own way).
   dontWrapGApps = true;
+  # gtk4-layer-shell has to load before libwayland: LD_PRELOAD.
   postFixup = ''
     makeWrapper ${gjs}/bin/gjs $out/bin/sudox-station \
       "''${gappsWrapperArgs[@]}" \
       --prefix PATH : ${lib.makeBinPath [ wlr-randr ]} \
-      --add-flags "-m $out/lib/sudox-skins/kiosk.js"
+      --add-flags "-m $out/lib/sudox-skins/station/kiosk.js"
+    makeWrapper ${gjs}/bin/gjs $out/bin/sudox-desktop \
+      "''${gappsWrapperArgs[@]}" \
+      --prefix LD_PRELOAD : ${gtk4-layer-shell}/lib/libgtk4-layer-shell.so \
+      --add-flags "-m $out/lib/sudox-skins/desktop/app.js"
   '';
 
   meta = {

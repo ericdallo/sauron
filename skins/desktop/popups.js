@@ -1,0 +1,115 @@
+// The desktop's windows under sudox's eye: its bubble (talking to it) and
+// its panel (the conversation, and asking it), each a layer-shell surface
+// (gtk4-layer-shell, which needs loading before libwayland: LD_PRELOAD)
+// showing the desktop's page as sudox serves it (index.html), through
+// WebKit, transparent around it. The page tells the app what it wants
+// (window.webkit.messageHandlers.sudox.postMessage); the app calls it back
+// (window.desktop, desktop.js).
+
+import Gdk from "gi://Gdk?version=4.0";
+import Gtk from "gi://Gtk?version=4.0";
+import LayerShell from "gi://Gtk4LayerShell";
+import WebKit from "gi://WebKit?version=6.0";
+
+// Between the bar and a popup, and between a popup and the screen's edges (px).
+const GAP = 6;
+
+let styled = false;
+
+/** Windows of the desktop's own: transparent, but for what the page draws. */
+function style() {
+  if (styled) return;
+  styled = true;
+  const css = new Gtk.CssProvider();
+  css.load_from_string("window.sudox-popup { background: transparent; }");
+  Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+}
+
+/**
+ * A popup of `app` named `name` (its layer's namespace is sudox-<name>),
+ * showing `url`, `width` wide and `height` high to start with; `keyboard`:
+ * whether it takes keys once clicked; `on(message)` for what its page says.
+ */
+export class Popup {
+  constructor(app, { name, url, width, height, keyboard = false, on }) {
+    style();
+    this.width = width;
+    this.height = height;
+    this.window = new Gtk.Window({ application: app, default_width: width, default_height: height });
+    this.window.add_css_class("sudox-popup");
+    LayerShell.init_for_window(this.window);
+    LayerShell.set_namespace(this.window, `sudox-${name}`);
+    LayerShell.set_layer(this.window, LayerShell.Layer.TOP);
+    LayerShell.set_anchor(this.window, LayerShell.Edge.TOP, true);
+    LayerShell.set_anchor(this.window, LayerShell.Edge.LEFT, true);
+    LayerShell.set_margin(this.window, LayerShell.Edge.TOP, GAP);
+    LayerShell.set_exclusive_zone(this.window, 0);
+    LayerShell.set_keyboard_mode(this.window, keyboard ? LayerShell.KeyboardMode.ON_DEMAND : LayerShell.KeyboardMode.NONE);
+    const content = new WebKit.UserContentManager();
+    content.register_script_message_handler("sudox", null);
+    content.connect("script-message-received::sudox", (_content, value) => {
+      try {
+        on(JSON.parse(value.to_json(0)));
+      } catch (e) {
+        logError(e, `sudox-${name}'s page`);
+      }
+    });
+    this.view = new WebKit.WebView({ user_content_manager: content });
+    this.view.set_background_color(new Gdk.RGBA({ red: 0, green: 0, blue: 0, alpha: 0 }));
+    // Its page only, nothing else: links open in the browser.
+    this.view.connect("decide-policy", (_view, decision, type) => {
+      if (type !== WebKit.PolicyDecisionType.NAVIGATION_ACTION) return false;
+      const uri = decision.get_navigation_action().get_request().get_uri();
+      if (uri.startsWith(url.split("?")[0])) return false;
+      decision.ignore();
+      new Gtk.UriLauncher({ uri }).launch(null, null, null);
+      return true;
+    });
+    this.window.set_child(this.view);
+    this.url = url;
+    this.view.load_uri(url);
+  }
+
+  get shown() {
+    return this.window.get_visible();
+  }
+
+  /** Under sudox's eye, at `x` on its bar and `width` wide, on a screen `screen` wide. */
+  place(x, width, screen) {
+    const left = Math.round(x + width / 2 - this.width / 2);
+    const most = Math.max(GAP, screen - this.width - GAP);
+    LayerShell.set_margin(this.window, LayerShell.Edge.LEFT, Math.min(most, Math.max(GAP, left)));
+  }
+
+  /** `height` high now. */
+  resize(height) {
+    this.height = height;
+    this.window.set_default_size(this.width, height);
+  }
+
+  show() {
+    this.window.present();
+  }
+
+  hide() {
+    this.window.set_visible(false);
+  }
+
+  /** Calls the page: `js`, run in it. */
+  run(js) {
+    this.view.evaluate_javascript(js, -1, null, null, null, null);
+  }
+
+  /** Back to its page, as it is now (after sudox restarted with a new one, say). */
+  reload() {
+    this.view.load_uri(this.url);
+  }
+}
+
+/** How wide the screen popups show on is (logical px), its first one's if it can't tell. */
+export function screenWidth(window) {
+  const display = Gdk.Display.get_default();
+  const surface = window?.get_surface();
+  const monitor = (surface && display.get_monitor_at_surface(surface)) ?? display.get_monitors().get_item(0);
+  return monitor?.get_geometry().width ?? 1920;
+}
