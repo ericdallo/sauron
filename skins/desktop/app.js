@@ -21,7 +21,7 @@ import Gtk from "gi://Gtk?version=4.0";
 import System from "system";
 
 import { activeTurn, face, isNight, mode, timeFormats } from "../shared/view.js";
-import { bubble, click, notice } from "./act.js";
+import { bubble, click, esc, notice } from "./act.js";
 import { Bar } from "./bar.js";
 import { Eye } from "./eye.js";
 import { Sauron } from "./sauron.js";
@@ -118,8 +118,9 @@ class Desktop {
     const { Notifier } = await import("./notify.js");
     this.screenWidth = screenWidth;
     const page = `${url.replace(/\/?$/, "/")}desktop/`;
-    this.panel = new Popup(this.app, { name: "panel", url: `${page}?view=panel`, ...PANEL, keyboard: true, on: (m) => this.said(m) });
-    this.bubbleWindow = new Popup(this.app, { name: "bubble", url: `${page}?view=bubble`, ...BUBBLE, on: (m) => this.said(m) });
+    const escape = () => this.escaped();
+    this.panel = new Popup(this.app, { name: "panel", url: `${page}?view=panel`, ...PANEL, keyboard: true, escape, on: (m) => this.said(m) });
+    this.bubbleWindow = new Popup(this.app, { name: "bubble", url: `${page}?view=bubble`, ...BUBBLE, escape, on: (m) => this.said(m) });
     const icon = GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "eye.svg"]);
     const still = new Eye({ now: () => 0, after: () => 0, cancel: () => {}, quiet: true });
     still.set("idle");
@@ -170,7 +171,13 @@ class Desktop {
     this.hour = hour;
     this.bar.tell("class", classes(m, f));
     this.bar.tell("tooltip", tooltip(s, t, { offline: this.offline, keys: this.keys }));
-    this.showBubble(bubble(s, t, this.offline) || (monotonic() < this.talkingUntil && !activeTurn(s)));
+    const asking = this.asking(s);
+    this.showBubble(bubble(s, t, this.offline) || asking, Boolean(esc(s, t, { offline: this.offline, asking })));
+  }
+
+  /** Whether sauron was just asked to listen from here, and its voice may not have said it does. */
+  asking(state) {
+    return monotonic() < this.talkingUntil && !activeTurn(state);
   }
 
   /** The hour at `t` (0 to 23) in sauron's time zone. */
@@ -221,6 +228,18 @@ class Desktop {
     this.sauron.act(name, body).catch((e) => this.notifier?.show({ summary: "sauron couldn't do it", body: e.message, urgency: "critical" }));
   }
 
+  /** Esc, in the bubble or the panel: sauron stops listening, when it does, dropping what was said; else the panel closes. */
+  escaped() {
+    const s = this.view();
+    const what = esc(s, this.now(), { offline: this.offline, asking: this.asking(s) });
+    if (what) {
+      this.talkingUntil = 0;
+      this.act(what.action, {});
+    } else this.panel?.hide();
+    this.update();
+    return true;
+  }
+
   /** Asks sauron `text`: the panel shows it, or a notification its answer. */
   ask(text) {
     const question = String(text ?? "").trim();
@@ -266,6 +285,8 @@ class Desktop {
 
   openPanel() {
     if (!this.panel) return;
+    // Gone first, with the keyboard it may have.
+    this.showBubble(false);
     this.place(this.panel);
     this.panel.show();
     this.panel.run("window.desktop?.opened()");
@@ -278,10 +299,12 @@ class Desktop {
     this.update();
   }
 
-  showBubble(on) {
+  /** The bubble shows (`on`), unless the panel does, with the keyboard while Esc would stop sauron listening (`grab`). */
+  showBubble(on, grab = false) {
     const b = this.bubbleWindow;
     if (!b) return;
     const show = on && !this.panel?.shown;
+    b.grab(show && grab);
     if (show && !b.shown) {
       this.place(b);
       b.show();

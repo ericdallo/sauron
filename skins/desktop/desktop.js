@@ -250,9 +250,7 @@ if (view === "bubble") {
     $("input").value = "";
     grow();
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") tell({ type: "close" });
-  });
+  // Esc is the app's: it stops sauron listening, or closes the panel.
   const chat = $("chat");
   chat.addEventListener("scroll", () => {
     following = chat.scrollHeight - chat.scrollTop - chat.clientHeight <= END_PX;

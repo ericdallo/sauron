@@ -12,16 +12,19 @@ notifications. Made for waybar, on any Wayland compositor with layer-shell
   how much of your subscription's limits is used.
 - **Clicking it** talks to sauron: its mic goes on, and what you say next
   needs no name. Click again to send it before you pause, or to stop sauron
-  while it answers. Right-click opens the panel, middle-click switches its
-  mic off or on.
+  while it answers. Esc stops it listening, what you said dropped.
+  Right-click opens the panel, middle-click switches its mic off or on.
 - **The bubble**, under the eye while you talk to sauron, shows what it
   hears, its steps and its answer, which it also says out loud. It goes
-  away a few seconds after. Clicking it opens the panel.
+  away a few seconds after. Clicking it opens the panel. While sauron
+  listens, it takes the keyboard, for Esc, and gives it back once it's done
+  listening.
 - **The panel**, with a key or a right-click: the conversation, the
   answers' Markdown (tables, code) shown, the tools sauron used folded, and a
   box to ask it something (Enter sends, Shift+Enter is a new line, Esc
-  closes). What's asked there is answered for reading, not out loud. Empty,
-  it suggests what to try, and what you asked lately.
+  closes, or first stops sauron listening). What's asked there is answered
+  for reading, not out loud. Empty, it suggests what to try, and what you
+  asked lately.
 - **Notifications**: what you asked with the panel closed (rofi, say) comes
   back as one, with the answer; clicking it opens the panel.
 - Its voice listens only when asked (sauron-voice's `listen`: `"asked"`):
@@ -94,8 +97,9 @@ opens the panel when its left click does the action:
 - `app.js` (GJS: GTK 4, WebKitGTK, gtk4-layer-shell, libsoup), the
   `sauron-desktop` service, follows sauron through `GET /v1/events` like any
   skin (`sauron.js`), and serves the bar's plugins on
-  `$XDG_RUNTIME_DIR/sauron/desktop.sock` (`bar.js`). What a click or a key
-  does, when the bubble shows and what a notification says are in `act.js`.
+  `$XDG_RUNTIME_DIR/sauron/desktop.sock` (`bar.js`). What a click, a key or
+  Esc does, when the bubble shows and what a notification says are in
+  `act.js`.
 - `eye.js` draws sauron's face as SVG frames, sent only while it moves (30
   a second at most), in the color of whatever draws them: where its lids
   are down are holes. `tooltip.js` writes its tooltip.
@@ -109,7 +113,10 @@ opens the panel when its left click does the action:
   `index.html` (`desktop.js`, drawing what `show.js` says; `markdown.js`
   for answers), which sauron serves at `/desktop/`. The page tells the app
   what it wants through WebKit's message handler; what's asked goes through
-  the app, so it goes on with the panel closed.
+  the app, so it goes on with the panel closed. Esc reaches the app before
+  the page (`popups.js`); for it, the bubble asks for the keyboard
+  exclusively while sauron listens (shown, a layer only on demand doesn't
+  get it).
 
 The package must be built with the system's nixpkgs (the module does): its
 windows load the system's GPU drivers, and the plugin loads into the

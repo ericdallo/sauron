@@ -42,10 +42,10 @@ export const TRY = [
 
 // What the bubble says sauron is doing, by what sauron-voice is doing.
 const LISTENING = {
-  awake: { title: "Listening…", hint: "Talk now · Click again to cancel" },
-  asked: { title: "Your turn…", hint: "Talk now · Click again to cancel" },
-  following: { title: "Go on…", hint: "Talk now · Click again to cancel" },
-  hearing: { title: "Hearing you…", hint: "Click again, or pause, to send" },
+  awake: { title: "Listening…", hint: "Talk now · Esc or a click cancels" },
+  asked: { title: "Your turn…", hint: "Talk now · Esc or a click cancels" },
+  following: { title: "Go on…", hint: "Talk now · Esc or a click cancels" },
+  hearing: { title: "Hearing you…", hint: "Click again, or pause, to send · Esc cancels" },
 };
 
 /**

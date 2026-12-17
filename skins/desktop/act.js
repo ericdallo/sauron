@@ -1,13 +1,16 @@
 // What sauron's desktop does, out of sauron's state (GET /v1/events): what a
-// click on its eye or a key asks, when the bubble under the eye shows, and
-// what a notification says once a turn asked from the desktop is over with
-// its panel closed. Pure, tested with `node --test`; app.js does it.
+// click on its eye or a key asks, what Esc does, when the bubble under the
+// eye shows, and what a notification says once a turn asked from the
+// desktop is over with its panel closed. Pure, tested with `node --test`;
+// app.js does it.
 
 import { tap, voiceState } from "../shared/view.js";
 
 // What sauron-voice says while someone talks to sauron, from when it's asked
 // to listen until its answer is said.
 const TALKING = ["awake", "hearing", "asked", "following", "answering", "speaking"];
+// What it says while it listens, until what's said is taken.
+const LISTENING = ["awake", "asked", "following", "hearing"];
 
 /** How long the bubble stays once a spoken turn is over. */
 export const LINGER_MS = 8_000;
@@ -29,6 +32,19 @@ export function click(button, state, now, offline = false) {
   if (voiceState(state, now) === "hearing" && can(state, "send")) return { action: "send" };
   const t = tap(state, now, offline);
   return t ? { action: t.action } : null;
+}
+
+/**
+ * What Esc does in the bubble or the panel: {action: "stop"} (POST
+ * /v1/actions/stop) while sauron listens to someone, or was just asked to
+ * (`asking`: a click a moment ago, before sauron-voice says it listens),
+ * what they said so far dropped; null otherwise (the panel closes then).
+ * The bubble takes the keyboard for it meanwhile. `offline`: sauron can't
+ * be reached.
+ */
+export function esc(state, now, { offline = false, asking = false } = {}) {
+  if (offline || !can(state, "stop")) return null;
+  return asking || LISTENING.includes(voiceState(state, now)) ? { action: "stop" } : null;
 }
 
 /**

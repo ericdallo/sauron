@@ -4,8 +4,9 @@
 // showing the desktop's page as sauron serves it (index.html), through
 // WebKit, transparent around it. The page tells the app what it wants
 // (window.webkit.messageHandlers.sauron.postMessage); the app calls it back
-// (window.desktop, desktop.js). While sauron can't serve it (not up yet,
-// restarting), they try again every few seconds, showing nothing meanwhile.
+// (window.desktop, desktop.js), and takes Esc before the page. While sauron
+// can't serve it (not up yet, restarting), they try again every few
+// seconds, showing nothing meanwhile.
 
 import Gdk from "gi://Gdk?version=4.0";
 import GLib from "gi://GLib";
@@ -34,10 +35,12 @@ function style() {
 /**
  * A popup of `app` named `name` (its layer's namespace is sauron-<name>),
  * showing `url`, `width` wide and `height` high to start with; `keyboard`:
- * whether it takes keys once clicked; `on(message)` for what its page says.
+ * whether it takes keys once clicked (or shown); `on(message)` for what its
+ * page says; `escape()` for Esc pressed in it, before its page sees it,
+ * returning whether it did something.
  */
 export class Popup {
-  constructor(app, { name, url, width, height, keyboard = false, on }) {
+  constructor(app, { name, url, width, height, keyboard = false, on, escape }) {
     style();
     this.width = width;
     this.height = height;
@@ -50,7 +53,14 @@ export class Popup {
     LayerShell.set_anchor(this.window, LayerShell.Edge.LEFT, true);
     LayerShell.set_margin(this.window, LayerShell.Edge.TOP, GAP);
     LayerShell.set_exclusive_zone(this.window, 0);
-    LayerShell.set_keyboard_mode(this.window, keyboard ? LayerShell.KeyboardMode.ON_DEMAND : LayerShell.KeyboardMode.NONE);
+    this.keyboard = keyboard ? LayerShell.KeyboardMode.ON_DEMAND : LayerShell.KeyboardMode.NONE;
+    this.grabbing = false;
+    LayerShell.set_keyboard_mode(this.window, this.keyboard);
+    if (escape) {
+      const keys = new Gtk.EventControllerKey({ propagation_phase: Gtk.PropagationPhase.CAPTURE });
+      keys.connect("key-pressed", (_keys, keyval) => keyval === Gdk.KEY_Escape && Boolean(escape()));
+      this.window.add_controller(keys);
+    }
     const content = new WebKit.UserContentManager();
     content.register_script_message_handler("sauron", null);
     content.connect("script-message-received::sauron", (_content, value) => {
@@ -120,6 +130,16 @@ export class Popup {
   resize(height) {
     this.height = height;
     this.window.set_default_size(this.width, height);
+  }
+
+  /**
+   * Takes the keyboard from whatever has it, while it shows (`on`), or gives
+   * it back. Asked for on demand, a layer already shown doesn't get it.
+   */
+  grab(on) {
+    if (this.grabbing === on) return;
+    this.grabbing = on;
+    LayerShell.set_keyboard_mode(this.window, on ? LayerShell.KeyboardMode.EXCLUSIVE : this.keyboard);
   }
 
   show() {

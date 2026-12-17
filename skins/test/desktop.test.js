@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { bubble, click, LINGER_MS, notice, plain } from "../desktop/act.js";
+import { bubble, click, esc, LINGER_MS, notice, plain } from "../desktop/act.js";
 import { bubbleView, conversation, header, recent } from "../desktop/show.js";
 
 const now = 1_800_000_000_000;
@@ -43,6 +43,30 @@ describe("clicking sauron's eye", () => {
   });
 });
 
+describe("Esc", () => {
+  it("stops sauron listening, what was said so far dropped", () => {
+    for (const s of ["awake", "asked", "following", "hearing"]) {
+      assert.deepEqual(esc(state({ voice: voice(s) }), now), { action: "stop" }, s);
+    }
+  });
+
+  it("also once just asked to listen, before its voice says it does", () => {
+    assert.equal(esc(state(), now), null);
+    assert.deepEqual(esc(state(), now, { asking: true }), { action: "stop" });
+  });
+
+  it("leaves the rest alone: sauron answering, or nothing going on (the panel closes then)", () => {
+    for (const s of ["listening", "answering", "speaking", "muted"]) assert.equal(esc(state({ voice: voice(s) }), now), null, s);
+    assert.equal(esc(state({ voice: { ...voice("hearing"), seen: now - 60_000 } }), now), null, "a voice not heard of lately");
+  });
+
+  it("does nothing while sauron can't be reached, or can't stop", () => {
+    assert.equal(esc(state({ voice: voice("hearing") }), now, { offline: true, asking: true }), null);
+    assert.equal(esc(null, now, { asking: true }), null);
+    assert.equal(esc(state({ voice: voice("hearing"), actions: ["listen"] }), now), null);
+  });
+});
+
 describe("the bubble", () => {
   it("shows while sauron's voice is talked to, and a moment after", () => {
     assert.equal(bubble(state(), now), false);
@@ -59,7 +83,7 @@ describe("the bubble", () => {
     const heard = { text: "por que meu", final: false, at: now - 200 };
     assert.deepEqual(bubbleView(state({ voice: voice("hearing"), heard }), now), {
       title: "Hearing you…",
-      hint: "Click again, or pause, to send",
+      hint: "Click again, or pause, to send · Esc cancels",
       heard: "por que meu",
       live: true,
       steps: [],
