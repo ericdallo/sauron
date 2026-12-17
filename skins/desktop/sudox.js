@@ -74,10 +74,11 @@ export class Sudox {
 
   /**
    * Asks sudox `text` in `conversation`, until its answer is all there:
-   * whatever goes on shows through its events. Throws why it couldn't.
+   * whatever goes on shows through its events. Its answer is written: read
+   * on a screen, not aloud. Throws why it couldn't.
    */
   async ask(text, conversation) {
-    const msg = this.message("POST", "/v1/chat", { message: text, conversationId: conversation });
+    const msg = this.message("POST", "/v1/chat", { message: text, conversationId: conversation, written: true });
     msg.get_request_headers().append("Accept", "text/event-stream");
     const stream = await this.asking.send_async(msg, GLib.PRIORITY_DEFAULT, null);
     if (msg.get_status() >= 400) {

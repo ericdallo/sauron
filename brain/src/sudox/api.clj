@@ -113,19 +113,21 @@
 (def ^:private max-cut-off-chars 20000)
 
 (defn ^:private chat-request
-  "The turn a /v1/chat `body` asks for ({:id :message :new? :said
-  :cut-off}), or nil when it doesn't make sense."
+  "The turn a /v1/chat `body` asks for ({:id :message :new? :said :cut-off
+  :written?}), or nil when it doesn't make sense."
   [body]
   (when (map? body)
-    (let [{:keys [conversation-id said cut-off]} body
+    (let [{:keys [conversation-id said cut-off written]} body
           message (some-> (:message body) str str/trim)]
       (when (and (not (str/blank? message))
                  (or (nil? conversation-id) (conversation-id? conversation-id))
                  (or (nil? said) (and (string? said) (<= (count said) max-said-chars)))
-                 (or (nil? cut-off) (and (string? cut-off) (<= (count cut-off) max-cut-off-chars))))
+                 (or (nil? cut-off) (and (string? cut-off) (<= (count cut-off) max-cut-off-chars)))
+                 (or (nil? written) (boolean? written)))
         (cond-> {:id (or conversation-id "default") :message message :new? (true? (:new body))}
           (not (str/blank? said)) (assoc :said said)
-          (some? cut-off) (assoc :cut-off cut-off))))))
+          (some? cut-off) (assoc :cut-off cut-off)
+          (true? written) (assoc :written? true))))))
 
 (defn ^:private chat [ctx req]
   (let [request (chat-request (read-json req))
@@ -133,8 +135,9 @@
     (if-not request
       (json-response 400 {:error (str "Send a JSON body with a \"message\", and maybe a \"conversationId\" (up to 200"
                                       " characters), \"new\": true, what was \"said\" (up to " max-said-chars
-                                      " characters), and \"cutOff\", what of the last answer was said before it"
-                                      " was cut off (up to " max-cut-off-chars " characters).")})
+                                      " characters), \"cutOff\", what of the last answer was said before it"
+                                      " was cut off (up to " max-cut-off-chars " characters), and \"written\": true"
+                                      " when the answer is read on a screen.")})
       (let [gone (promise)]
         (http/as-channel req {:on-open (fn [ch]
                                          (future

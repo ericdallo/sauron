@@ -1,9 +1,10 @@
 """What sudox asks of sudox-voice (sudox's GET /v1/voice/commands): whether
 its mic is on, whether sudox plays music, the speaker it speaks on (sudox's
 pick, or none), and as they come, to listen now, without its name (someone
-touched sudox's face on its screen, say), to stop answering, to say
-something though no one asked (a timer going off), or which speakers there
-are (see speakers.py), making one the music's first, maybe.
+touched sudox's face on its screen, say), that what's being said is over
+(send), to stop answering, to say something though no one asked (a timer
+going off), or which speakers there are (see speakers.py), making one the
+music's first, maybe.
 
 From a thread of its own, which connects again, less and less often, while
 sudox is away: the mic, the music and the speaker stay as sudox last said
@@ -23,7 +24,7 @@ UNSAID = object()
 class Commands:
     """Takes what sudox asks: `connect()` yields it as (type, data), raising
     SudoxError once it can't. It goes to the Voice `attach`ed (set_mic,
-    set_music, set_speaker, listen_now, stop, say, and back: sudox answers,
+    set_music, set_speaker, listen_now, finish, stop, say, and back: sudox answers,
     at first or again after it was away); until then, only whether the mic
     is on, whether music plays, the speaker, and whether sudox is back, are
     kept: `mic_on` and `music`, None until sudox said, and `speaker`, a
@@ -132,6 +133,8 @@ class Commands:
             voice.listen_now()
         elif kind == "stop":
             voice.stop()
+        elif kind == "send":
+            voice.finish()
         elif kind == "say" and isinstance(text := data.get("text"), str):
             sound = data.get("sound")
             voice.say(text, sound if isinstance(sound, str) else None)

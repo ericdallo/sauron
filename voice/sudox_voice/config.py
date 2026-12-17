@@ -29,6 +29,11 @@ DEFAULTS = {
     # list of them. null: sudox's name (its `name` setting). false: none,
     # anything heard gets an answer.
     "wakeWord": None,
+    # When it listens: "always", for its name (wakeWord), or "asked": its mic
+    # is off until sudox asks it to listen (a click, a key: POST
+    # /v1/actions/listen), then takes what's said next without a name, and
+    # is off again once that's over (see loop.Voice.arm).
+    "listen": "always",
     # PipeWire node names, as `wpctl status -n` shows them. null: the defaults.
     "mic": None,
     "speaker": None,
@@ -186,6 +191,7 @@ CHECKS = [
         ),
         "a phrase, a list of phrases, false or null",
     ),
+    ("listen", lambda v: v in ("always", "asked"), '"always" or "asked"'),
     ("mic", _optional(_non_blank), "a PipeWire node name, or null"),
     ("speaker", _optional(_non_blank), "a PipeWire node name, or null"),
     (

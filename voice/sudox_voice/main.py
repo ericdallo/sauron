@@ -21,12 +21,13 @@ NAME_EVERY_S, NAME_RETRY_S = 60.0, 5.0
 
 def wake_words(settings, name=lambda: None):
     """What sudox-voice answers to: a function giving the WakeWords, or None for
-    anything heard. Without a wakeWord setting, sudox's `name()` (it may
-    change), and nothing while sudox didn't say it (None)."""
+    anything heard (wakeWord false, or listening only when asked). Without a
+    wakeWord setting, sudox's `name()` (it may change), and nothing while
+    sudox didn't say it (None)."""
     from .wake import WakeWords
 
     setting = settings["wakeWord"]
-    if setting is False:
+    if setting is False or settings["listen"] == "asked":
         return lambda: None
     if setting is not None:
         words = WakeWords([setting] if isinstance(setting, str) else setting)
@@ -232,7 +233,8 @@ def run(settings):
     try:
         voice = build(
             settings,
-            lambda: Mic(settings["mic"], on=commands.mic_on is not False),
+            # Listening when asked, it's off until sudox asks.
+            lambda: Mic(settings["mic"], on=commands.mic_on is not False and settings["listen"] != "asked"),
             play=True,
             report=report,
             ring=ring,

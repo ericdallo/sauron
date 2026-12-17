@@ -71,11 +71,18 @@ class TurnTest(unittest.TestCase):
     def test_the_turn_line_has_its_timings_in_the_order_they_came(self):
         turn = Turn(speech_end=10.0, speech_s=1.5, peak_db=-2.0, speculated=True)
         turn.marks.update(
-            transcript=11.2, ack=10.6, first_text=12.0, first_chunk=12.1, audio_ready=12.3, first_audio=12.4, done=15.0
+            transcript=11.2,
+            ack=10.6,
+            first_text=12.0,
+            first_chunk=12.1,
+            audio_ready=12.3,
+            first_audio=12.4,
+            done=15.0,
         )
         self.assertIn(
             "since it ended: got it 0.60 s, transcript 1.20 s, first words 2.00 s, first chunk 2.10 s,"
-            " synthesized audio ready 2.30 s, speaking 2.40 s (first speech submitted to playback), done 5.00 s",
+            " synthesized audio ready 2.30 s, speaking 2.40 s (first speech submitted to playback),"
+            " done 5.00 s",
             str(turn),
         )
 
@@ -176,7 +183,8 @@ class AnswerTest(unittest.TestCase):
         # Got it and sudox's first words come as they may; then speaking, then done.
         marks = turn.marks
         self.assertEqual(
-            {"transcript", "ack", "first_text", "first_chunk", "audio_ready", "first_audio", "done"}, set(marks)
+            {"transcript", "ack", "first_text", "first_chunk", "audio_ready", "first_audio", "done"},
+            set(marks),
         )
         self.assertLessEqual(marks["transcript"], marks["ack"])
         self.assertLessEqual(max(marks["ack"], marks["first_text"]), marks["first_audio"])
@@ -193,23 +201,27 @@ class AnswerTest(unittest.TestCase):
                 draining, release, synthesized = (threading.Event() for _ in range(3))
 
                 class HeldChime(Players):
+                    events = (draining, release)
+
                     def __call__(self, rate):
                         player = super().__call__(rate)
                         if len(self.made) == 1:
-                            close = player.close
+                            close, (held, go) = player.close, self.events
 
                             def drain():
-                                draining.set()
-                                release.wait(10)
+                                held.set()
+                                go.wait(10)
                                 close()
 
                             player.close = drain
                         return player
 
                 class Tts(FakeTts):
+                    done = synthesized
+
                     def __call__(self, text):
                         yield from super().__call__(text)
-                        synthesized.set()
+                        self.done.set()
 
                 m = mouth(ask=answering("The answer."), players=HeldChime())
                 m.tts = Tts()

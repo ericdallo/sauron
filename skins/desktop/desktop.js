@@ -56,7 +56,9 @@ function tell(message) {
   }
   const post = (path, body) =>
     fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (message.type === "ask") post("/v1/chat", { message: message.text, conversationId: "desktop" }).catch(() => {});
+  if (message.type === "ask") {
+    post("/v1/chat", { message: message.text, conversationId: "desktop", written: true }).catch(() => {});
+  }
   if (message.type === "act") post(`/v1/actions/${message.name}`, message.body ?? {}).catch(() => {});
   if (message.type === "talk") post("/v1/actions/listen", {}).catch(() => {});
 }

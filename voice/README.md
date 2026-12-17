@@ -194,6 +194,16 @@ also goes as it's said, for the skin to show. What anyone else says never
 leaves it. With its mic switched off ("stop listening", sudox's skin, or
 `sudox mic off`), nothing is recorded.
 
+## Listening when asked
+
+On a desktop, where another sudox may hear its name too, it listens only
+when asked (`"listen": "asked"`): its mic is off, nothing recorded, until
+sudox asks it to listen (`POST /v1/actions/listen`: a click on its eye, a
+key). Its sound says it listens; what's said next, if it starts within 8
+seconds, needs no name; once it's over (a pause, or `send`: a second
+click), its mic is off again before sudox answers, out loud, and `stop`
+cancels it. An answer asking something listens again for the reply.
+
 ## Settings
 
 From `services.sudox.voice.settings`, or a JSON file (`sudox-voice --config`,
@@ -205,6 +215,7 @@ or `$SUDOX_VOICE_CONFIG`), merged over the defaults in
 | `sudoxUrl` | `"http://127.0.0.1:8484"` | The brain |
 | `conversationId` | `"voice"` | The brain's conversation its turns go to |
 | `wakeWord` | `null` | Like `"Ok computer"`, or a list of spellings. `null`: sudox's name. `false`: none, everything gets an answer |
+| `listen` | `"always"` | When it listens: `"always"`, for its name; or `"asked"` ([listening when asked](#listening-when-asked)): its mic off until sudox asks it to listen, then what's said next, without a name |
 | `mic`, `speaker` | `null` | PipeWire node names (`wpctl status -n`). `null`: the session's defaults. A speaker picked on sudox's screen comes before `speaker` |
 | `stt.model` | `null` | A Parakeet TDT model for sherpa-onnx, int8 or fp32. On NixOS: `sttModel`, or `sttPrecision` |
 | `stt.threads` | `2` | 3 is slower on sudonix's 4 cores. fp32 with 4 is as fast as int8 with 2, given AVX2 |

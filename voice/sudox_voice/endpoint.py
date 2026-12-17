@@ -107,6 +107,17 @@ class Endpointer:
         if self.speech is not None:
             del self.speech[: n - n % self.frame_bytes]
 
+    def finish(self):
+        """Ends the utterance under way now (whoever spoke said they're done):
+        its End, or None without one, or with too little speech in it."""
+        if self.speech is None:
+            return None
+        silence_s, speech_s = self.silent * self.frame_s, self.voiced * self.frame_s
+        cut = len(self.speech) - self.silent * self.frame_bytes + self.tail_bytes
+        audio = bytes(self.speech[:cut])
+        self.reset()
+        return End(audio, silence_s, speech_s) if speech_s >= self.min_speech_s else None
+
     def push(self, frame, prob):
         """Pause, Resume, End or None."""
         if self.speech is None:

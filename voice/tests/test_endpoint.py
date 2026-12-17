@@ -122,6 +122,20 @@ class EndpointerTest(unittest.TestCase):
         self.assertFalse(ep.talking, "a pause")
         self.assertTrue(ep.started)
 
+    def test_finished_when_whoever_spoke_says_so(self):
+        ep = endpointer()
+        self.assertIsNone(ep.finish(), "nothing said")
+        feed(ep, [SILENCE] * 3 + [SPEECH] * 4 + [SILENCE])
+        end = ep.finish()
+        self.assertEqual(bytes(range(1, 8)), end.audio, "what was said, and its tail so far")
+        self.assertAlmostEqual(0.4, end.speech_s)
+        self.assertFalse(ep.started, "over")
+        ep = endpointer(min_speech_s=0.5)
+        feed(ep, [SPEECH] * 3)
+        self.assertTrue(ep.started)
+        self.assertIsNone(ep.finish(), "hardly anything said: a click")
+        self.assertFalse(ep.started)
+
     def test_reset_forgets_the_utterance(self):
         ep = endpointer()
         feed(ep, [SPEECH] * 5)

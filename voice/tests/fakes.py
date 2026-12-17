@@ -18,7 +18,10 @@ SETTINGS = {
     "maxUtteranceSeconds": 15,
     "musicUtteranceSeconds": 4,
     "followUpSeconds": 8,
+    "listen": "always",
 }
+# Listening when asked (see loop.Voice.arm).
+ASKED = {**SETTINGS, "listen": "asked"}
 # Partials: what was said so far, transcribed while they talk.
 PARTIAL = {**SETTINGS, "partialMs": 300}
 HEARD, ANSWER = "que horas são", "São dez e quinze. Mais alguma coisa?"

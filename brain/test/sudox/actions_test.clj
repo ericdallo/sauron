@@ -53,7 +53,7 @@
 (def ^:private refused (constantly {:exit 1 :output ""}))
 
 (deftest what-it-can-do
-  (let [voice ["listen" "stop" "mic" "speakers" "new-conversation" "connect"]]
+  (let [voice ["listen" "send" "stop" "mic" "speakers" "new-conversation" "connect"]]
     (with-redefs [actions/service? (constantly false)]
       (is (= voice (actions/available config/defaults)))
       (is (= (into voice ["volume" "wifi" "reboot" "power-off"])
@@ -150,17 +150,20 @@
                                         true))
     got))
 
-(deftest asks-sudox-voice-to-listen-or-stop
+(deftest asks-sudox-voice-to-listen-send-or-stop
   (let [ctx (context false)]
     (testing "only when it's there"
-      (is (thrown-with-msg? clojure.lang.ExceptionInfo #"voice isn't there" (actions/perform! ctx "listen"))))
+      (doseq [action ["listen" "send"]]
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"voice isn't there" (actions/perform! ctx action)))))
     (let [got (voice-watcher ctx)]
       (actions/perform! ctx "listen")
+      (testing "what was said so far, taken as it is"
+        (is (= {:ok true} (actions/perform! ctx "send"))))
       (testing "stopping, the turn under way ends stopped"
         (events/publish! (:events ctx) {:type :turn :conversation "voice" :n 1})
         (actions/perform! ctx "stop")
         (is (true? (get-in (state ctx) [:turn :stopping]))))
-      (is (= [["snapshot" {:mic "on" :music false :speaker nil}] ["listen" {}] ["stop" {}]] @got)))))
+      (is (= [["snapshot" {:mic "on" :music false :speaker nil}] ["listen" {}] ["send" {}] ["stop" {}]] @got)))))
 
 (deftest turns-the-mic-on-or-off
   (let [ctx (context false)

@@ -764,7 +764,7 @@
                                           :throw false}))
 
 (deftest what-was-said-for-a-message
-  (h/with-fake [fake [(answer "Sunny.")]]
+  (h/with-fake [fake [(answer "Sunny.") (answer "Plenty.")]]
     (with-redefs [http/api-key (constantly "k")]
       (let [srv (start-server-at (:url fake) (h/temp-dir) #(assoc-in % [:skin :captions] true))
             url (str "http://127.0.0.1:" (:port srv))
@@ -782,6 +782,13 @@
           (testing "up to a point"
             (is (= 400 (:status (post-chat url {:message "hi" :said (apply str (repeat 1001 "a"))}))))
             (is (= 400 (:status (post-chat url {:message "hi" :said 7})))))
+          (testing "an answer read aloud, unless it's written: read on a screen"
+            (is (str/includes? (get-in @(:requests fake) [0 :body :instructions]) "read aloud"))
+            (is (= 400 (:status (post-chat url {:message "hi" :written "yes"}))))
+            (is (= 200 (:status (post-chat url {:message "how much memory?" :written true}))))
+            (let [instructions (get-in @(:requests fake) [1 :body :instructions])]
+              (is (str/includes? instructions "read on a screen"))
+              (is (not (str/includes? instructions "read aloud")))))
           (finally
             (close!)
             (server/stop! srv)))))))
@@ -794,8 +801,9 @@
         (let [resp (post-chat url {:message "hi" :conversationId id})]
           (is (= 400 (:status resp)) (pr-str id))
           (is (= (str "Send a JSON body with a \"message\", and maybe a \"conversationId\" (up to 200 characters),"
-                      " \"new\": true, what was \"said\" (up to 1000 characters), and \"cutOff\", what of the last"
-                      " answer was said before it was cut off (up to 20000 characters).")
+                      " \"new\": true, what was \"said\" (up to 1000 characters), \"cutOff\", what of the last"
+                      " answer was said before it was cut off (up to 20000 characters), and \"written\": true when"
+                      " the answer is read on a screen.")
                  (:error (config/parse (:body resp)))))))
       (finally
         (server/stop! srv)))))

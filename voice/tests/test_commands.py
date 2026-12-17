@@ -23,6 +23,9 @@ class FakeVoice:
     def listen_now(self):
         self.did.append("listen")
 
+    def finish(self):
+        self.did.append("send")
+
     def stop(self):
         self.did.append("stop")
 
@@ -89,6 +92,7 @@ class CommandsTest(unittest.TestCase):
                 ("snapshot", {"mic": "on"}),
                 ("listen", {}),
                 ("message", {}),
+                ("send", {}),
                 ("stop", {}),
                 ("mic", {"mic": "off"}),
             ],
@@ -104,7 +108,7 @@ class CommandsTest(unittest.TestCase):
             attached.set()
             self.assertTrue(connect.said_all.wait(5))
         self.assertEqual(
-            [("mic", True), "back", "listen", "stop", ("mic", False), ("mic", True), "back"],
+            [("mic", True), "back", "listen", "send", "stop", ("mic", False), ("mic", True), "back"],
             v.did,
         )
         self.assertEqual(

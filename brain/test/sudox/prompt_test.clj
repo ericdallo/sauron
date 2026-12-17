@@ -77,6 +77,13 @@
       (is (str/includes? p "\n- If you don't know or aren't sure, say so instead of making things up.\n\nYour character:"))
       (is (str/includes? p "they live in, saying you'll save it. When they say it, save it with the settings tool.\n")))))
 
+(deftest written-answers
+  (let [p (prompt/system-prompt config/defaults now {:written true})]
+    (is (str/includes? p "Your answers are read on a screen, so:\n- Answer in the language the user writes to you.\n"))
+    (is (str/includes? p "\n- Use Markdown when it makes the answer easier to read"))
+    (is (not (str/includes? p "read aloud")))
+    (is (str/includes? p "\n- If you don't know or aren't sure, say so instead of making things up.\n"))))
+
 (deftest what-it-remembers
   (is (str/ends-with? (prompt/system-prompt config/defaults now {:memory ["A Ana é minha esposa." "O lixo passa terça."]})
                       (str "save it with the settings tool.\n"

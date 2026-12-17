@@ -51,8 +51,9 @@
 
 (defn variables
   "What templates can use, at instant `now` (a ZonedDateTime), knowing
-  `memory` (what sudox remembers, sudox.memory)."
-  [config ^ZonedDateTime now {:keys [memory]}]
+  `memory` (what sudox remembers, sudox.memory), and whether the answer is
+  `written` (read on a screen, not aloud)."
+  [config ^ZonedDateTime now {:keys [memory written]}]
   {:name (:name config)
    :language (:language config)
    :now (format-date-time now)
@@ -61,7 +62,8 @@
    :model (provider/model config)
    :web_search (boolean (get-in (config/provider-config config) [:web-search :enable]))
    :weather (boolean (get-in config [:weather :enable]))
-   :memory (not-empty (vec memory))})
+   :memory (not-empty (vec memory))
+   :written (boolean written)})
 
 (defn system-prompt
   "The system prompt for `config` at instant `now` (a ZonedDateTime), with

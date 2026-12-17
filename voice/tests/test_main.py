@@ -79,6 +79,8 @@ class WakeWordsTest(unittest.TestCase):
         self.assertEqual("x", wake_words(settings("Jarvis"))().match("Jarvis, x"))
         words = wake_words(settings(["Jarvis", "Computador"]))()
         self.assertEqual(("x", "y"), (words.match("Jarvis, x"), words.match("Computador, y")))
+        asked = {**settings("Jarvis"), "listen": "asked"}
+        self.assertIsNone(wake_words(asked)(), "listening when asked: anything said then")
 
     def test_sudox_name_by_default(self):
         names = [None, "Grog", "Grog", "Jarvis"]

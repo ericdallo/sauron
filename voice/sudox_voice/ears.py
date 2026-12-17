@@ -159,7 +159,8 @@ class Ears:
     answered talked from (see loop.Voice.follow): transcribed whole then,
     the voice deciding once it's over; `where(start, end)`, where speech
     heard between two times came from (an angle, see ring.Ring.angle), or
-    None."""
+    None. `expires` says until when (time.monotonic()) an utterance may
+    start, or None: after that, listen() gives up (see loop.Voice.arm)."""
 
     def __init__(
         self,
@@ -181,10 +182,12 @@ class Ears:
         called=lambda: None,
         follows=lambda: False,
         where=lambda start, end: None,
+        expires=lambda: None,
         frame_bytes=FRAME_BYTES,
         frame_s=FRAME_S,
     ):
         self.mic, self.vad, self.stt, self.partial_stt = mic, vad, stt, partial_stt
+        self.expires = expires
         self.wake, self.awake, self.tell, self.chime = wake, awake, tell, chime
         self.report_heard, self.captions, self.music = report_heard, captions, music
         self.echo, self.busy, self.called = echo, busy, called
@@ -197,6 +200,7 @@ class Ears:
         self.held = False  # partials, since the last utterance ended
         self.discarding = False
         self.forgetting = False  # what was being said is to be forgotten (see forget)
+        self.finishing = False  # what's being said is over, as whoever said it says (see finish)
         self.heard_at = time.monotonic()  # when it last took a frame from the mic, or found none
         self.endpointer = Endpointer(
             frame_bytes,
@@ -234,7 +238,9 @@ class Ears:
         echo doesn't start one (see echo.py). Tells sudox when someone talks
         to it, and when it's no longer awake: not when anyone else talks.
         While sudox answers, `until` says when that's over: then, with nobody
-        talking, it returns None."""
+        talking, it returns None. It also does when nobody started talking
+        by when `expires` says, or what's said is over (see finish) before
+        anything was."""
         self.endpointer.reset()
         self.vad.reset()
         if self.held:
@@ -254,6 +260,8 @@ class Ears:
             if read is None:
                 continue
             t, frame = read
+            if not self.endpointer.started and (deadline := self.expires()) is not None and t >= deadline:
+                return None
             if self.forgetting:
                 self.forgetting = False
                 discard = self.discarding and self.endpointer.started
@@ -265,6 +273,13 @@ class Ears:
             if self.echo is not None and not self.endpointer.started:
                 prob = self.echo.gate(t, frame, prob)
             event = self.endpointer.push(frame, prob)
+            if self.finishing and not isinstance(event, End):
+                self.finishing = False
+                event = self.endpointer.finish()
+                if event is None:
+                    # Nothing said yet, or hardly: nothing to take.
+                    self.vad.reset()
+                    return None
             if discard:
                 discard = self.endpointer.started and not isinstance(event, End)
                 if not discard:
@@ -328,6 +343,11 @@ class Ears:
         """How long `heard` was, how much of it speech and how loud: never
         what was said."""
         return f"{heard.seconds:.1f} s, {heard.speech_s:.1f} s of it speech, {sounded(heard.peak_db)}"
+
+    def finish(self):
+        """What's being said is over, as whoever said it says (a click): taken
+        as it is with the next frame, as if they had paused."""
+        self.finishing = True
 
     def forget(self, *, discard=False):
         """Forgets what was being said, if anything, with the next frame:

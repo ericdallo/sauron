@@ -7,6 +7,7 @@ from fakes import (
     ACK,
     ALARM,
     ANSWER,
+    ASKED,
     BACK,
     ECHO,
     FRAME,
@@ -625,6 +626,90 @@ class AskedBySudoxTest(unittest.TestCase):
         self.assertTrue(result.turn.stopped)
         self.assertIsNone(v.awake())
         self.assertTrue(ask.conn.hung_up.is_set())
+
+
+class ListenWhenAskedTest(unittest.TestCase):
+    """Listening only when asked (listen: asked): its mic off but for what's
+    said once sudox asks it to listen."""
+
+    def test_its_mic_goes_on_when_asked_and_off_once_it_heard_what_was_said(self):
+        v = voice(mic=slow_mic(("S", 1.0), (".", 1.0)), settings=ASKED)
+        self.assertEqual([], v.ears.mic.switched, "off until asked")
+        v.listen_now()
+        self.assertEqual([True], v.ears.mic.switched)
+        self.assertEqual("awake", v.reported[-1])
+        result = v.turn()
+        self.assertEqual(("answered", HEARD), (result.kind, result.command), "no name needed")
+        self.assertEqual([True, False], v.ears.mic.switched, "off before sudox answers")
+        self.assertEqual(["awake", "hearing", "answering", "speaking"], v.reported)
+        self.assertEqual([[LISTENING], [ACK], [t.encode() for t in v.mouth.tts.texts]], written(v))
+
+    @mock.patch.object(loop, "AWAKE_S", 0.2)
+    def test_nobody_talks_its_mic_goes_off_again(self):
+        v = voice(mic=slow_mic((".", 5.0)), settings=ASKED)
+        v.listen_now()
+        with self.assertLogs("sudox_voice", "INFO") as logs:
+            result = v.turn()
+        self.assertEqual("cancelled", result.kind)
+        self.assertEqual([True, False], v.ears.mic.switched)
+        self.assertEqual("listening", v.reported[-1])
+        self.assertEqual(["INFO:sudox_voice:nothing said"], logs.output)
+
+    def test_what_was_said_so_far_is_taken_as_whoever_said_it_says(self):
+        v = voice(mic=slow_mic(("S", 10.0), (".", 1.0)), settings=ASKED)
+        v.listen_now()
+        threading.Timer(0.3, v.finish).start()
+        result = v.turn()
+        self.assertEqual("answered", result.kind)
+        self.assertLess(result.heard.seconds, 5, "not all ten seconds")
+
+    def test_over_before_anything_was_said_nothing_is_asked(self):
+        ask = answering("Oi.")
+        v = voice(mic=slow_mic((".", 5.0)), settings=ASKED, ask=ask)
+        v.listen_now()
+        v.finish()
+        with self.assertLogs("sudox_voice", "INFO"):
+            result = v.turn()
+        self.assertEqual("cancelled", result.kind)
+        self.assertEqual([], ask.asked)
+        self.assertEqual([True, False], v.ears.mic.switched)
+
+    def test_stopped_its_mic_goes_off(self):
+        v = voice(settings=ASKED)
+        v.listen_now()
+        v.stop()
+        self.assertEqual([True, False], v.ears.mic.switched)
+        self.assertFalse(v.armed)
+        self.assertEqual("listening", v.reported[-1])
+
+    def test_switched_on_its_mic_waits_to_be_asked_and_switched_off_it_isnt(self):
+        v = voice(settings=ASKED)
+        v.set_mic(False)
+        v.listen_now()
+        self.assertEqual([], v.ears.mic.switched, "switched off: not even when asked")
+        self.assertEqual("muted", v.reported[-1])
+        v.set_mic(True)
+        self.assertEqual([], v.ears.mic.switched, "switched on: still waits to be asked")
+        v.listen_now()
+        v.set_mic(False)
+        self.assertEqual([True, False], v.ears.mic.switched)
+
+    def test_an_answer_asking_something_listens_again_once_said(self):
+        v = voice(frames(("S", 1.0), (".", 1.0)), settings=ASKED, ask=answering("Posso apagar a luz?"))
+        v.listen_now()
+        with self.assertLogs("sudox_voice", "INFO"), self.assertRaises(MicError):
+            v.run()
+        self.assertEqual([True, False, True], v.ears.mic.switched)
+        self.assertEqual("asked", v.reported[-1])
+
+    def test_healthy_while_not_asked(self):
+        v = voice(settings=ASKED)
+        v.ears.heard_at -= 2 * loop.STUCK_S
+        self.assertTrue(v.healthy(), "its mic is off: nothing to take")
+        v.listen_now()
+        self.assertTrue(v.healthy(), "asked just now")
+        v.ears.heard_at -= 2 * loop.STUCK_S
+        self.assertFalse(v.healthy(), "asked, and nothing comes from its mic")
 
 
 @mock.patch.object(loop, "SAY_POLL_S", 0.01)

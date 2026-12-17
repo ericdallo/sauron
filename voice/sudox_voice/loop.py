@@ -8,7 +8,9 @@ answer, what's said from where whoever sudox answered talked from needs no
 wake word for a while, as far as a ReSpeaker tells where speech comes from
 (see follow). sudox may also ask it to listen now, to stop answering, to
 turn its mic off, or to say something though no one asked (a timer going
-off), and tells it when it plays music (see commands.py)."""
+off), and tells it when it plays music (see commands.py). Listening only
+when asked (the listen setting, on a desktop), its mic is off but for what's
+said once sudox asks it to listen (see arm)."""
 
 import logging
 import threading
@@ -106,6 +108,11 @@ class Voice:
     ):
         self.report = report
         self.ring = ring
+        # Listening only when asked, and asked: its mic on (see arm).
+        self.asked = settings["listen"] == "asked"
+        self.armed = False
+        # Its answer asked something: it listens again once it's said.
+        self.ask_back = False
         self.awake_until = 0.0
         self.awake_why = None  # why what's said until then needs no wake word (see awake)
         self.follow_s = settings["followUpSeconds"]
@@ -154,6 +161,7 @@ class Voice:
             called=self._called,
             follows=self.follows,
             where=ring.angle if ring is not None else lambda start, end: None,
+            expires=lambda: self.awake_until if self.armed else None,
             frame_bytes=frame_bytes,
             frame_s=frame_s,
         )
@@ -192,6 +200,9 @@ class Voice:
                 else:
                     log.info("%s", result.turn)
             self.mouth.quiet()
+            if self.ask_back:
+                self.ask_back = False
+                self.arm("asked")
 
     def turn(self, heard=None):
         """Listens for an utterance, unless given one (`heard`, heard while
@@ -203,6 +214,13 @@ class Voice:
         answered."""
         if heard is None:
             heard = self.ears.listen()
+        if heard is None:
+            # Asked to listen, nobody talked, or it was over before they did.
+            log.info("nothing said")
+            self.disarm()
+            self.tell(self.idle())
+            return Result("cancelled", heard)
+        self.disarm()
         with self._turn_lock:
             if self.ears.forgetting:
                 return Result("cancelled", heard)
@@ -270,6 +288,8 @@ class Voice:
                 return turn, None
             if turn.stopped:
                 self.cut_off = turn.said
+            elif turn.answer.rstrip().endswith("?") and self.asked:
+                self.ask_back = then is None
             elif turn.answer.rstrip().endswith("?"):
                 self.wake_up("asked")
                 if then is not None:
@@ -347,17 +367,56 @@ class Voice:
     def healthy(self):
         """Whether it takes what the mic hears, as it should (see
         watchdog.py): lately, or there's nothing to take, its mic switched
-        off or none."""
-        return self.muted or self.no_mic or time.monotonic() - self.ears.heard_at < STUCK_S
+        off or none, or it listens when asked and wasn't."""
+        if self.muted or self.no_mic or (self.asked and not self.armed):
+            return True
+        return time.monotonic() - self.ears.heard_at < STUCK_S
 
     def listen_now(self):
         """Listens to what's said next without its name, as if called, once
         it stopped what it was saying, if anything, and dropped what it was
-        to announce: its sound says it listens."""
+        to announce: its sound says it listens. Listening when asked, its
+        mic goes on for it (see arm)."""
         self._hush()
         self.mouth.stop()
+        if self.asked:
+            self.arm("awake")
+            return
         self.wake_up("awake")
         self.mouth.chime("listening")
+
+    def arm(self, why):
+        """Listening when asked: its mic on, and what's said next taken
+        without a name, if it starts within AWAKE_S, `why` being awake (sudox
+        asked it to listen) or asked (its answer asked something). Its sound
+        says it listens. Once that's over, or nobody talked, its mic is off
+        again (see disarm). Not while its mic is switched off."""
+        if self.muted:
+            self.tell(self.idle())
+            return
+        self.ears.finishing = False
+        self.wake_up(why)
+        self.armed = True
+        self.ears.heard_at = time.monotonic()
+        if (switch := getattr(self.ears.mic, "switch", None)) is not None:
+            switch(True)
+        self.ears.forget()
+        self.mouth.chime("listening")
+        self.tell(why)
+
+    def disarm(self):
+        """Listening when asked: its mic off again, until sudox asks."""
+        if not self.armed:
+            return
+        self.armed = False
+        self.awake_until = 0.0
+        if (switch := getattr(self.ears.mic, "switch", None)) is not None:
+            switch(False)
+
+    def finish(self):
+        """What's being said is over, as whoever said it says (sudox's
+        `send`, a click): taken as it is, at once."""
+        self.ears.finish()
 
     def say(self, text, sound=None):
         """Says `text` though no one asked (sudox's timer going off), after
@@ -431,6 +490,8 @@ class Voice:
             self.ears.forget(discard=True)
             self._hush()
             self.mouth.stop()
+            self.ask_back = False
+            self.disarm()
             self.tell("listening")
 
     def set_mic(self, on):
@@ -442,7 +503,10 @@ class Voice:
         if self.muted == (not on):
             return
         self.muted = not on
-        if (switch := getattr(self.ears.mic, "switch", None)) is not None:
+        if self.asked:
+            # Its mic only goes on when asked to listen.
+            self.disarm()
+        elif (switch := getattr(self.ears.mic, "switch", None)) is not None:
             switch(on)
         self.ears.forget()
         log.info("mic %s", "on" if on else "off")

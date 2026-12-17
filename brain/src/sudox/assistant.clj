@@ -159,9 +159,10 @@
   is out (sudox.actions/after-answer!); without it, the model can't.
   `cancel`: a promise delivered once whoever asked went away: the turn
   stops then, what was asked and what was answered so far kept, marked as
-  cut off. Returns the full answer; throws when there's none. Whoever
+  cut off. `written?`: its answer is read on a screen, not aloud (asked on a
+  desktop). Returns the full answer; throws when there's none. Whoever
   watches sees the turn go (sudox.events), stopped when cancelled."
-  [{:keys [store memory turns] :as ctx} {:keys [id message new? said later cut-off cancel]} on-text on-tool]
+  [{:keys [store memory turns] :as ctx} {:keys [id message new? said later cut-off cancel written?]} on-text on-tool]
   (let [lock (turn-lock id)]
     (locking lock
       (when new?
@@ -214,7 +215,7 @@
                   done)
               (let [_ (check-cancel!)
                     offered (tools/available config)
-                    request {:system (prompt/system-prompt config clock {:memory @memory})
+                    request {:system (prompt/system-prompt config clock {:memory @memory :written written?})
                              ;; Said just before the question and not kept (sudox.prompt/time-note).
                              :messages (into heard [(prompt/time-note clock) (peek messages)])
                              :location (:location config)

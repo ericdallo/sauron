@@ -45,8 +45,8 @@
 
 ;; What can be asked of sudox, on some machines only (see `available`).
 (def known
-  #{"listen" "stop" "mic" "speakers" "volume" "wifi" "new-conversation" "connect" "update" "restart" "reboot"
-    "power-off"})
+  #{"listen" "send" "stop" "mic" "speakers" "volume" "wifi" "new-conversation" "connect" "update" "restart"
+    "reboot" "power-off"})
 
 (defn exit!
   "Ends sudox with `code` (tests redefine it)."
@@ -73,13 +73,14 @@
     (hands? config) (into ["reboot" "power-off"])))
 
 (defn available
-  "What can be asked of sudox with `config`: to listen or stop, its mic and
-  its speakers (when sudox-voice is there to ask), forgetting its
+  "What can be asked of sudox with `config`: to listen, to take what was said
+  so far (send) or stop, its mic and its speakers (when sudox-voice is there
+  to ask), forgetting its
   conversations, connecting something, the volume and the Wi-Fi with hands,
   updating itself with the update service and hands, and going away
   (`going-away`)."
   [config]
-  (into (cond-> ["listen" "stop" "mic" "speakers" "new-conversation" "connect"]
+  (into (cond-> ["listen" "send" "stop" "mic" "speakers" "new-conversation" "connect"]
           (hands? config) (into ["volume" "wifi"])
           (update/available? config) (conj "update"))
         (going-away config)))
@@ -108,7 +109,7 @@
                         "update" "it can't update itself here: no update service, or no hands to start it"
                         (str "there's no action called " name))
                       {:type ::unavailable})))
-    (when (and (or (#{"listen" "speakers"} name)
+    (when (and (or (#{"listen" "send" "speakers"} name)
                    (and (= "stop" name) (not (player/there? config))))
                (not (voice/there? (:voice ctx))))
       (throw (ex-info "its voice isn't there to ask" {:type ::unavailable})))
@@ -157,6 +158,13 @@
   (when (= "off" (voice/mic voice))
     (voice/set-mic! ctx true))
   (voice/ask! voice :listen)
+  {:ok true})
+
+(defn ^:private send!
+  "Asks sudox-voice to take what's being said as it is, now: whoever said it
+  says it's over (a second click, listening when asked)."
+  [{:keys [voice]}]
+  (voice/ask! voice :send)
   {:ok true})
 
 (defn ^:private stop!
@@ -221,6 +229,7 @@
    (log/info "action:" name)
    (case name
      "listen" (listen! ctx)
+     "send" (send! ctx)
      "stop" (stop! ctx)
      "mic" (mic! ctx args)
      "speakers" (speakers! ctx args)
