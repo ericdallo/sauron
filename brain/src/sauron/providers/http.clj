@@ -47,10 +47,10 @@
                       {:type ::http-error :status (:status resp)})))))
 
 (defn cancelled
-  "What a turn throws once whoever asked went away (its `cancel`, a promise,
-  delivered): it stops, as nobody waits for it."
+  "What a turn throws once its `cancel` (a promise) is delivered: whoever
+  asked went away, or asked sauron to stop."
   []
-  (ex-info "The turn was cut off: whoever asked went away." {:type ::cancelled}))
+  (ex-info "The turn was cut off." {:type ::cancelled}))
 
 (defn read-events!
   "Calls (f events) with the lazy seq of the SSE events in `stream` (from

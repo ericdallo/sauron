@@ -7,7 +7,8 @@
 
 import { Face } from "../shared/face.js";
 import { ICONS } from "../shared/icons.js";
-import { face, isNight, mode, timeFormats } from "../shared/view.js";
+import { activeTurn, face, isNight, mode, timeFormats, voiceState } from "../shared/view.js";
+import { click } from "./act.js";
 import { escape } from "./markdown.js";
 import { bubbleView, conversation, header, recent, TRY } from "./show.js";
 
@@ -30,6 +31,12 @@ const EVENTS = ["snapshot", "voice", "turn", "tool", "tool-detail", "text", "don
 const END_PX = 24;
 // What the voice says while it listens to someone.
 const LISTENING = ["awake", "asked", "following", "hearing"];
+// What's typed and not sent yet, kept across reloads (sauron restarting).
+const DRAFT = "draft";
+// What the panel's last line says, unless something went wrong.
+const HINT = "Enter sends · Shift+Enter new line · Esc closes";
+// How long it says what went wrong there.
+const WARN_MS = 6000;
 
 const view = new URLSearchParams(location.search).get("view") === "bubble" ? "bubble" : "panel";
 const app = window.webkit?.messageHandlers?.sauron ?? null;
@@ -42,6 +49,13 @@ let offline = true;
 let lost = false;
 let skew = 0;
 let following = true;
+// The app was asked to listen, until then (this page's clock): see window.desktop.
+let askingUntil = 0;
+// What the bubble last drew of its steps and answer: what the page has
+// isn't what it was given (its markup serialized again).
+let drawnSteps = null;
+let drawnAnswer = null;
+let warning = 0;
 const now = () => Date.now() + skew;
 const rendered = new Map();
 const opened = new Set();
@@ -69,6 +83,8 @@ function hourAt(timezone, t) {
 }
 
 function draw() {
+  // Hidden, there's nothing to draw: it draws again once shown (visibilitychange).
+  if (document.hidden) return;
   const t = now();
   const s = state ? { ...state, history } : null;
   const m = mode(s, t, offline);
@@ -76,6 +92,7 @@ function draw() {
   document.body.dataset.mode = m.mode;
   document.body.classList.toggle("pleased", f.state === "pleased");
   avatar.set(f.state, f.icon, f.look);
+  document.title = header(s, t, offline).name;
   if (view === "bubble") drawBubble(s, t);
   else drawPanel(s, t);
 }
@@ -83,14 +100,36 @@ function draw() {
 function drawPanel(s, t) {
   const h = header(s, t, offline);
   $("name").textContent = h.name;
+  $("panel").setAttribute("aria-label", h.name);
   $("says").textContent = h.says;
   $("input").placeholder = `Ask ${h.name}, or tell it to do something…`;
-  $("mic").classList.toggle("on", LISTENING.includes(s?.voice?.state));
+  $("input").setAttribute("aria-label", $("input").placeholder);
+  drawMic(s, t);
   const turns = s ? conversation(s, history, t, offline) : [];
   $("chat").hidden = turns.length === 0;
   $("empty").hidden = turns.length > 0;
   if (turns.length) drawChat(turns);
   else drawEmpty(s);
+}
+
+/**
+ * The button by the box: what clicking sauron's eye does (act.js click()),
+ * green while sauron listens, a square while a turn is under way, which it
+ * stops.
+ */
+function drawMic(s, t) {
+  const mic = $("mic");
+  const action = click("left", s, t, offline)?.action;
+  const stops = action === "stop" && Boolean(activeTurn(s));
+  mic.classList.toggle("on", !offline && LISTENING.includes(voiceState(s, t)));
+  const shape = stops ? "stop" : "voice";
+  if (mic.dataset.icon !== shape) {
+    mic.dataset.icon = shape;
+    mic.innerHTML = icon(shape);
+  }
+  const label = { send: "Send what you said", stop: stops ? "Stop" : "Stop listening" }[action] ?? "Talk";
+  mic.title = label;
+  mic.setAttribute("aria-label", label);
 }
 
 /** A turn of the chat, as HTML. */
@@ -175,21 +214,48 @@ function question(q) {
   return b;
 }
 
+/** Asks sauron `text`, unless it can't be reached (the box says so): whether it did. */
 function ask(text) {
   const q = String(text ?? "").trim();
-  if (!q) return;
+  if (!q) return false;
+  if (offline) {
+    refuse();
+    return false;
+  }
   following = true;
   tell({ type: "ask", text: q });
+  return true;
+}
+
+/** The box shakes, red: what was typed couldn't go. */
+function refuse() {
+  const form = $("ask");
+  form.classList.remove("refused");
+  // Its animation starts again.
+  void form.offsetWidth;
+  form.classList.add("refused");
+}
+
+/** The panel's last line says `text` for a while, in red. */
+function warn(text) {
+  const hint = $("hint");
+  hint.textContent = text;
+  hint.classList.add("error");
+  clearTimeout(warning);
+  warning = setTimeout(() => {
+    hint.textContent = HINT;
+    hint.classList.remove("error");
+  }, WARN_MS);
 }
 
 function drawBubble(s, t) {
-  const b = bubbleView(s, t, offline);
+  const b = bubbleView(s, t, offline, Date.now() < askingUntil);
   $("bubble-title").textContent = b.title;
   $("bubble-heard").textContent = b.heard;
   $("bubble-heard").classList.toggle("live", b.live);
   const steps = b.steps.map((x) => `<li class="${x.status}">${icon(x.icon)}${escape(x.label)}</li>`).join("");
-  if ($("bubble-steps").innerHTML !== steps) $("bubble-steps").innerHTML = steps;
-  if ($("bubble-answer").innerHTML !== b.answer) $("bubble-answer").innerHTML = b.answer;
+  if (steps !== drawnSteps) $("bubble-steps").innerHTML = drawnSteps = steps;
+  if (b.answer !== drawnAnswer) $("bubble-answer").innerHTML = drawnAnswer = b.answer;
   $("bubble-error").textContent = b.error;
   $("bubble-hint").textContent = b.hint;
 }
@@ -227,6 +293,11 @@ function connect() {
 if (view === "bubble") {
   $("bubble").hidden = false;
   $("bubble").addEventListener("click", () => tell({ type: "open" }));
+  // No browser menu on it: the panel, as the eye's right click.
+  $("bubble").addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    tell({ type: "open" });
+  });
   // The window is as high as what it says.
   let height = 0;
   new ResizeObserver(() => {
@@ -237,19 +308,27 @@ if (view === "bubble") {
   $("panel").hidden = false;
   $("new").innerHTML = icon("plus");
   $("close").innerHTML = icon("close");
-  $("mic").innerHTML = icon("voice");
   $("new").addEventListener("click", () => tell({ type: "act", name: "new-conversation" }));
   $("close").addEventListener("click", () => tell({ type: "close" }));
   $("mic").addEventListener("click", () => tell({ type: "talk" }));
   $("ask").addEventListener("submit", (e) => e.preventDefault());
-  $("input").addEventListener("input", grow);
-  $("input").addEventListener("keydown", (e) => {
+  const input = $("input");
+  input.value = sessionStorage.getItem(DRAFT) ?? "";
+  grow();
+  input.addEventListener("input", () => {
+    grow();
+    sessionStorage.setItem(DRAFT, input.value);
+  });
+  input.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
     e.preventDefault();
-    ask($("input").value);
-    $("input").value = "";
+    if (!ask(input.value)) return;
+    input.value = "";
+    sessionStorage.removeItem(DRAFT);
     grow();
   });
+  // Shown already, after a reload: its box takes the keys again.
+  if (!document.hidden) input.focus();
   // Esc is the app's: it stops sauron listening, or closes the panel.
   const chat = $("chat");
   chat.addEventListener("scroll", () => {
@@ -263,6 +342,8 @@ if (view === "bubble") {
       if (e.target.open) opened.add(id);
       else opened.delete(id);
       rendered.delete(key);
+      // What was opened stays in view: the end isn't followed until it's back there.
+      following = false;
     },
     true,
   );
@@ -277,8 +358,25 @@ window.desktop = {
     const chat = $("chat");
     if (chat) chat.scrollTop = chat.scrollHeight;
   },
+  /** sauron was asked to listen: the bubble says so at once, for `ms` at most, before its voice does. */
+  asking(ms) {
+    askingUntil = Date.now() + ms;
+    draw();
+  },
+  /** `text`, asked here, couldn't be (`error`): back in the box, unless something else is there, and why. */
+  failed(text, error) {
+    const input = $("input");
+    if (!input) return;
+    if (!input.value.trim()) {
+      input.value = text;
+      sessionStorage.setItem(DRAFT, text);
+      grow();
+    }
+    warn(error || "It couldn't be asked");
+  },
 };
 
+document.addEventListener("visibilitychange", draw);
 connect();
 draw();
 setInterval(draw, 1000);

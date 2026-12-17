@@ -9,11 +9,13 @@
 //   sauron-desktop talk|panel|mic|stop        what clicking it, or a key, asks
 //   sauron-desktop ask TEXT...                asks sauron: the answer comes as a notification
 //   sauron-desktop recent                     the last questions, a line each (for rofi)
+//   sauron-desktop name                       what sauron is called (for rofi)
 //   sauron-desktop quit
 //
 // URL is sauron's (http://127.0.0.1:8484/, or SAURON_URL); TEXT, what the
 // desktop's keys do, for the eye's tooltip. Run with `gjs -m app.js`; once
-// it runs, the commands go to it (GApplication).
+// it runs, the commands go to it (GApplication); without it running, they
+// say so, rather than starting another.
 
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
@@ -27,11 +29,16 @@ import { Eye } from "./eye.js";
 import { Sauron } from "./sauron.js";
 import { classes, tooltip } from "./tooltip.js";
 
+// gtk4-layer-shell, which its wrapper preloads, is loaded by now: not for
+// what it starts (WebKit's processes, a browser opening a link).
+GLib.unsetenv("LD_PRELOAD");
+
 const ID = "io.github.ericdallo.sauron.Desktop";
 // The conversation what's asked from the desktop goes to.
 const CONVERSATION = "desktop";
-// A frame every so often, while the eye moves.
-const FRAME_MS = 33;
+// A frame every so often, while the eye moves: 20 a second, for an eye a
+// few pixels high.
+const FRAME_MS = 50;
 // After a click asking sauron to listen, the bubble shows this long before
 // sauron-voice says it does.
 const EAGER_MS = 4_000;
@@ -54,6 +61,16 @@ function words(args) {
     else out.push(args[i]);
   }
   return out;
+}
+
+/**
+ * Where a plugin's eye is, from what it said after `at` (or a click's
+ * button): {x, width} on its bar, and its screen's logical geometry
+ * {monitor: {x, y, width, height}}, null when it didn't say.
+ */
+function where([x, width, ...monitor]) {
+  const [mx, my, mw, mh] = monitor.map(Number);
+  return { x: Number(x), width: Number(width), monitor: mw > 0 && mh > 0 ? { x: mx, y: my, width: mw, height: mh } : null };
 }
 
 const monotonic = () => GLib.get_monotonic_time() / 1000;
@@ -87,15 +104,20 @@ class Desktop {
     this.offline = true;
     this.skew = 0;
     this.talkingUntil = 0;
-    // Questions asked from here whose turns haven't started, and turns of theirs.
-    this.pending = 0;
-    this.mine = new Set();
+    // What sauron-voice was doing when Esc let the keyboard go: the bubble
+    // takes it again only once it does something else (see update()).
+    this.released = null;
     this.formats = new Map();
     this.hour = null;
     this.frames = 0;
-    this.at = null;
+    // The plugin last clicked: its bar's screen is where popups go.
+    this.clickedOn = null;
 
-    this.bar = new Bar(GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "desktop.sock"]), (w) => this.heard(w));
+    this.bar = new Bar(
+      GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "desktop.sock"]),
+      (w, client) => this.heard(w, client),
+      () => this.plugged(),
+    );
     this.eye = new Eye({ now: monotonic, ...timers(), onchange: () => this.animate() });
     this.update();
     GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
@@ -114,13 +136,19 @@ class Desktop {
 
   /** The bubble, the panel and notifications: WebKit and layer-shell load only here. */
   async windows(url) {
-    const { Popup, screenWidth } = await import("./popups.js");
+    const { Popup } = await import("./popups.js");
     const { Notifier } = await import("./notify.js");
-    this.screenWidth = screenWidth;
     const page = `${url.replace(/\/?$/, "/")}desktop/`;
     const escape = () => this.escaped();
     this.panel = new Popup(this.app, { name: "panel", url: `${page}?view=panel`, ...PANEL, keyboard: true, escape, on: (m) => this.said(m) });
-    this.bubbleWindow = new Popup(this.app, { name: "bubble", url: `${page}?view=bubble`, ...BUBBLE, escape, on: (m) => this.said(m) });
+    this.bubbleWindow = new Popup(this.app, {
+      name: "bubble",
+      url: `${page}?view=bubble`,
+      ...BUBBLE,
+      escape,
+      related: this.panel,
+      on: (m) => this.said(m),
+    });
     const icon = GLib.build_filenamev([GLib.get_user_runtime_dir(), "sauron", "eye.svg"]);
     const still = new Eye({ now: () => 0, after: () => 0, cancel: () => {}, quiet: true });
     still.set("idle");
@@ -133,30 +161,36 @@ class Desktop {
     return Date.now() + this.skew;
   }
 
+  /** What sauron is called. */
+  name() {
+    return this.state?.name || "sauron";
+  }
+
   /** sauron's state with its history, as the skins take it; null before it said anything. */
   view() {
     return this.state ? { ...this.state, history: this.history } : null;
   }
 
-  received(type, { event, state }) {
+  received(_type, { state }) {
     this.state = state;
     if (state.history) this.history = state.history;
     this.skew = state.now - Date.now();
     this.offline = false;
-    if (type === "turn" && event?.conversation === CONVERSATION && this.pending > 0) {
-      this.pending--;
-      this.mine.add(`${event.conversation}:${event.n}`);
-    }
-    if ((type === "done" || type === "failed") && this.mine.delete(`${event?.conversation}:${event?.n}`)) {
-      this.answered(state.turn);
-    }
     this.update();
   }
 
-  /** A turn asked from here is over: said in a notification, unless the panel shows it. */
-  answered(turn) {
-    if (this.panel?.shown) return;
-    const n = notice(turn, this.state?.name || "sauron", Boolean(this.state?.captions));
+  /**
+   * A question asked from here is over, as asking it got ({question,
+   * answer}, {question, stopped} or {question, error, early}): a
+   * notification says it, unless the panel shows it; one that couldn't be
+   * asked goes back to the panel's box.
+   */
+  answered(asked) {
+    if (this.panel?.shown) {
+      if (asked.early) this.panel.run(`window.desktop?.failed(${JSON.stringify(asked.question)}, ${JSON.stringify(asked.error)})`);
+      return;
+    }
+    const n = notice(asked, this.name(), Boolean(this.state?.captions));
     if (n) this.notifier?.show(n);
   }
 
@@ -172,12 +206,19 @@ class Desktop {
     this.bar.tell("class", classes(m, f));
     this.bar.tell("tooltip", tooltip(s, t, { offline: this.offline, keys: this.keys }));
     const asking = this.asking(s);
-    this.showBubble(bubble(s, t, this.offline) || asking, Boolean(esc(s, t, { offline: this.offline, asking })));
+    const grab = Boolean(esc(s, t, { offline: this.offline, asking })) && this.released !== this.voiceNow();
+    this.showBubble(bubble(s, t, this.offline) || asking, grab);
   }
 
   /** Whether sauron was just asked to listen from here, and its voice may not have said it does. */
   asking(state) {
     return monotonic() < this.talkingUntil && !activeTurn(state);
+  }
+
+  /** What sauron-voice is doing, and since when, as one value: "hearing:1797..." */
+  voiceNow() {
+    const voice = this.state?.voice;
+    return voice ? `${voice.state}:${voice.since}` : "";
   }
 
   /** The hour at `t` (0 to 23) in sauron's time zone. */
@@ -186,26 +227,39 @@ class Desktop {
     return Number(this.formats.get(timezone).hour.format(t));
   }
 
-  /** Frames for the bar while the eye moves. */
+  /** Frames for the bar while the eye moves, while there's a bar to draw them. */
   animate() {
-    if (this.frames) return;
+    if (this.frames || !this.bar.clients.size) return;
     this.frames = GLib.timeout_add(GLib.PRIORITY_DEFAULT, FRAME_MS, () => {
       const t = monotonic();
       this.bar.tell("frame", this.eye.svg(t));
-      if (this.eye.moving(t)) return GLib.SOURCE_CONTINUE;
+      if (this.eye.moving(t) && this.bar.clients.size) return GLib.SOURCE_CONTINUE;
       this.frames = 0;
       return GLib.SOURCE_REMOVE;
     });
   }
 
-  /** What a plugin said: where the eye is, or what was clicked. */
-  heard([what, ...rest]) {
-    const [a, b, c] = rest;
-    if (what === "at") this.at = { x: Number(a), width: Number(b) };
+  /** A plugin connected: the eye as it is now, the frames skipped without any being old. */
+  plugged() {
+    this.bar.tell("frame", this.eye.svg(monotonic()));
+    this.animate();
+  }
+
+  /** What a plugin (`client`) said: where its eye is, or what was clicked. */
+  heard([what, ...rest], client) {
+    if (what === "at") client.at = where(rest);
     if (what === "click") {
-      this.at = { x: Number(b), width: Number(c) };
-      this.clicked(a);
+      client.at = where(rest.slice(1));
+      this.clickedOn = client;
+      this.clicked(rest[0]);
     }
+  }
+
+  /** Where popups go: under the eye last clicked, else under one of them. */
+  get at() {
+    const clients = this.bar.clients;
+    const bar = clients.has(this.clickedOn) ? this.clickedOn : clients.values().next().value;
+    return bar?.at ?? null;
   }
 
   /** Clicked with `button` (left, middle, right), or its key. */
@@ -219,21 +273,36 @@ class Desktop {
     if (what.action === "listen") {
       this.eye.poke();
       this.talkingUntil = monotonic() + EAGER_MS;
+      this.released = null;
+      this.bubbleWindow?.run(`window.desktop?.asking(${EAGER_MS})`);
       this.update();
     }
     this.act(what.action, what.body);
   }
 
   act(name, body) {
-    this.sauron.act(name, body).catch((e) => this.notifier?.show({ summary: "sauron couldn't do it", body: e.message, urgency: "critical" }));
+    this.sauron.act(name, body).catch((e) => {
+      // It won't listen: the bubble goes.
+      if (name === "listen") {
+        this.talkingUntil = 0;
+        this.update();
+      }
+      this.notifier?.show({ summary: `${this.name()} couldn't do it`, body: e.message });
+    });
   }
 
-  /** Esc, in the bubble or the panel: sauron stops listening, when it does, dropping what was said; else the panel closes. */
+  /**
+   * Esc, in the bubble or the panel: sauron stops listening, when it does,
+   * dropping what was said, and the keyboard goes back at once, whatever
+   * sauron answers; else the panel closes.
+   */
   escaped() {
     const s = this.view();
     const what = esc(s, this.now(), { offline: this.offline, asking: this.asking(s) });
     if (what) {
       this.talkingUntil = 0;
+      this.released = this.voiceNow();
+      this.bubbleWindow?.grab(false);
       this.act(what.action, {});
     } else this.panel?.hide();
     this.update();
@@ -244,14 +313,10 @@ class Desktop {
   ask(text) {
     const question = String(text ?? "").trim();
     if (!question) return;
-    this.pending++;
-    this.sauron.ask(question, CONVERSATION).catch((e) => {
-      // Failed before its turn started: no event will say so.
-      if (this.pending > 0) {
-        this.pending--;
-        if (!this.panel?.shown) this.notifier?.show({ summary: `${this.state?.name || "sauron"} couldn't answer`, body: e.message, urgency: "critical" });
-      }
-    });
+    this.sauron.ask(question, CONVERSATION).then(
+      (result) => this.answered({ question, ...result }),
+      (e) => this.answered({ question, error: e.message, early: Boolean(e.early) }),
+    );
   }
 
   /** What a popup's page said. */
@@ -279,8 +344,8 @@ class Desktop {
   }
 
   place(popup) {
-    const screen = this.screenWidth(popup.window);
-    popup.place(this.at?.x ?? screen / 2, this.at?.width ?? 0, screen);
+    const at = this.at;
+    popup.place(at?.x ?? null, at?.width ?? 0, at?.monitor ?? null);
   }
 
   openPanel() {
@@ -348,6 +413,9 @@ class Desktop {
         if (lines) cmdline.print_literal(`${lines}\n`);
         return 0;
       }
+      case "name":
+        cmdline.print_literal(`${this.name()}\n`);
+        return 0;
       case "quit":
         this.app.quit();
         return 0;
@@ -362,15 +430,25 @@ const app = new Gtk.Application({ application_id: ID, flags: Gio.ApplicationFlag
 let desktop = null;
 app.connect("command-line", (_app, cmdline) => {
   const args = cmdline.get_arguments().slice(1);
-  if (!desktop) {
-    const url = option(args, "--url") ?? GLib.getenv("SAURON_URL") ?? "http://127.0.0.1:8484/";
-    desktop = new Desktop(app, url, option(args, "--keys"));
-    app.hold();
+  const said = words(args);
+  let status;
+  if (!desktop && said.length) {
+    // Not running: a command would start it here, out of its service, and
+    // `recent` would never come back.
+    cmdline.printerr_literal("sauron-desktop isn't running (systemctl --user start sauron-desktop)\n");
+    status = 1;
+  } else {
+    if (!desktop) {
+      const url = option(args, "--url") ?? GLib.getenv("SAURON_URL") ?? "http://127.0.0.1:8484/";
+      desktop = new Desktop(app, url, option(args, "--keys"));
+      app.hold();
+    }
+    status = desktop.command(said, cmdline);
   }
-  const status = desktop.command(words(args), cmdline);
   // Done now, not once the garbage collector says so: the command waits until then.
   cmdline.set_exit_status(status);
   cmdline.done();
   return status;
 });
-await app.runAsync([System.programInvocationName, ...ARGV]);
+// Its exit status, or the running app's for a command it was given.
+System.exit(await app.runAsync([System.programInvocationName, ...ARGV]));

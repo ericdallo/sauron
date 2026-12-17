@@ -58,10 +58,12 @@
   or server-sent events when `events?` (text, tool, then done or error). The
   200 status is only sent with the first chunk, so failures before any answer
   (bad key, network, API errors) become a 502 with a JSON error; later ones are
-  appended inline. When the client goes away (`gone`), the turn stops, cut
-  off (sauron.assistant/reply!'s cancel). Once the answer is out, the actions
-  the model asked for are taken."
-  [ctx ch gone request events?]
+  appended inline. Once `cancel` is delivered, the turn stops, cut off
+  (sauron.assistant/reply!'s cancel): when the client went away (`gone`), or
+  someone asked sauron to stop (:stopped), which the client is told (an
+  error event saying it stopped, or [stopped]). Once the answer is out, the
+  actions the model asked for are taken."
+  [ctx ch gone cancel request events?]
   (let [later (atom [])
         started? (volatile! false)
         headers (if events? event-headers text-headers)
@@ -82,7 +84,7 @@
                     (send! (sse/message "tool" {:name name}))))]
     (try
       ;; An answer always started: there's no answer without text.
-      (assistant/reply! ctx (assoc request :later later :cancel gone) on-text on-tool)
+      (assistant/reply! ctx (assoc request :later later :cancel cancel) on-text on-tool)
       (when events?
         (send! (sse/message "done" {})))
       (http/close ch)
@@ -93,6 +95,13 @@
             (or (= ::client-gone (:type (ex-data e))) (realized? gone))
             (log/info "chat cancelled: the client went away")
 
+            (= :stopped (deref cancel 0 nil))
+            (do (log/info "chat stopped: asked to")
+                (try (start!)
+                     (send! (if events? (sse/message "error" {:error "Stopped." :stopped true}) "\n[stopped]"))
+                     (http/close ch)
+                     (catch Exception _ nil)))
+
             @started?
             (do (log/info "chat error:" (error-kind e))
                 (http/send! ch (if events? (sse/message "error" {:error msg}) (str "\n[error] " msg)) false)
@@ -101,6 +110,17 @@
             :else
             (do (log/info "chat error:" (error-kind e))
                 (http/send! ch (json-response 502 {:error msg}) true))))))))
+
+(defn ^:private stoppable!
+  "Lets the stop action (sauron.actions) stop a turn under way, delivering
+  its `cancel` (:stopped), until the function returned is called: written
+  turns only (asked on a screen, the desktop's panel), as sauron-voice
+  stops its own, hanging up, and `sauron ask` stops with Ctrl-C."
+  [{:keys [running]} cancel]
+  (when running
+    (let [k (Object.)]
+      (swap! running assoc k #(deliver cancel :stopped))
+      #(swap! running dissoc k))))
 
 (defn ^:private conversation-id?
   "Whether `id` can name a conversation."
@@ -138,16 +158,22 @@
                                       " characters), \"cutOff\", what of the last answer was said before it"
                                       " was cut off (up to " max-cut-off-chars " characters), and \"written\": true"
                                       " when the answer is read on a screen.")})
-      (let [gone (promise)]
+      (let [gone (promise)
+            cancel (promise)]
         (http/as-channel req {:on-open (fn [ch]
                                          (future
-                                           (try
-                                             (stream-reply ctx ch gone request (boolean events?))
-                                             ;; The turn may have changed its name.
-                                             (finally (assistant/publish-status! ctx)))))
+                                           (let [running (when (:written? request) (stoppable! ctx cancel))]
+                                             (try
+                                               (stream-reply ctx ch gone cancel request (boolean events?))
+                                               ;; The turn may have changed its name.
+                                               (finally
+                                                 (when running (running))
+                                                 (assistant/publish-status! ctx))))))
                               ;; Without it, http-kit doesn't notice the client
                               ;; leaving, and send! keeps returning true.
-                              :on-close (fn [_ _] (deliver gone true))})))))
+                              :on-close (fn [_ _]
+                                          (deliver gone true)
+                                          (deliver cancel :gone))})))))
 
 (defn ^:private stream
   "Streams server-sent events to whoever asked: `watch!` gets a key and a

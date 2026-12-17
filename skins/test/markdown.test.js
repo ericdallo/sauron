@@ -22,10 +22,22 @@ describe("markdown", () => {
     assert.equal(markdown("`**x**`"), "<p><code>**x**</code></p>");
     assert.equal(
       markdown("see [the docs](https://example.com/a?b=1) or https://x.dev/y."),
-      '<p>see <a href="https://example.com/a?b=1">the docs</a> or <a href="https://x.dev/y">https://x.dev/y</a>.</p>',
+      '<p>see <a href="https://example.com/a?b=1" title="https://example.com/a?b=1">the docs</a> or <a href="https://x.dev/y" title="https://x.dev/y">https://x.dev/y</a>.</p>',
     );
     assert.equal(markdown("[no](javascript:alert(1))"), "<p>[no](javascript:alert(1))</p>");
     assert.equal(markdown("snake_case_name and 2*3*4"), "<p>snake_case_name and 2*3*4</p>");
+  });
+
+  it("leaves links as they are: no marks inside, parentheses balanced, where they go on hover", () => {
+    const init = "https://docs.python.org/3/reference/datamodel.html#object.__init__";
+    assert.equal(markdown(`See ${init} now`), `<p>See <a href="${init}" title="${init}">${init}</a> now</p>`);
+    const wiki = "https://en.wikipedia.org/wiki/Foo_(bar)";
+    assert.equal(markdown(`[wiki](${wiki}) end`), `<p><a href="${wiki}" title="${wiki}">wiki</a> end</p>`);
+    assert.equal(markdown(`(see ${wiki})`), `<p>(see <a href="${wiki}" title="${wiki}">${wiki}</a>)</p>`);
+    assert.equal(
+      markdown("(see https://example.com/a_b_c), **then** [`ls` *now*](https://x.dev/*y*)"),
+      '<p>(see <a href="https://example.com/a_b_c" title="https://example.com/a_b_c">https://example.com/a_b_c</a>), <strong>then</strong> <a href="https://x.dev/*y*" title="https://x.dev/*y*"><code>ls</code> <em>now</em></a></p>',
+    );
   });
 
   it("makes lists, ordered or not, and quotes", () => {
@@ -36,6 +48,11 @@ describe("markdown", () => {
 
   it("keeps fenced code as it is", () => {
     assert.equal(markdown("```sh\nfree -h\n  ls *.txt\n```"), '<pre><code class="language-sh">free -h\n  ls *.txt</code></pre>');
+    assert.equal(
+      markdown('```python title="x.py"\nprint(1)\n```\nafter'),
+      '<pre><code class="language-python">print(1)</code></pre><p>after</p>',
+      "whatever its info string says after the language",
+    );
   });
 
   it("makes tables, lined up as their rule says", () => {

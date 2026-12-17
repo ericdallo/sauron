@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { easing, Eye, keyframes, parseTransform, sample } from "../desktop/eye.js";
@@ -190,5 +191,14 @@ describe("Eye", () => {
     eye.set("idle");
     assert.match(eye.svg(), /fill="currentColor" stroke="currentColor"/);
     assert.match(eye.svg(undefined, { color: "#50fa7b" }), /^<svg [^>]*color="#50fa7b"/);
+  });
+
+  it("sleeps on the bar as the plugin draws it without the app (its OFFLINE frame)", () => {
+    const c = readFileSync(new URL("../desktop/waybar/sauron.c", import.meta.url), "utf8");
+    const literal = /static const char OFFLINE\[\] =([\s\S]*?);\n/.exec(c)[1];
+    const offline = [...literal.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, s]) => s.replace(/\\(.)/g, "$1")).join("");
+    const eye = new Eye({ ...clock(), quiet: true });
+    eye.set("offline");
+    assert.equal(offline, eye.svg(0), "redo sauron.c's OFFLINE from eye.js's offline pose");
   });
 });

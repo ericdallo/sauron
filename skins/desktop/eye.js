@@ -216,8 +216,9 @@ export class Eye {
     this.gx = 0;
     this.gy = 0;
     this.tweens = Object.fromEntries(PARTS_OF.map((k) => [k, new Tween(0)]));
-    this.retarget(true);
+    // Before retarget: its onchange() may ask for a frame at once.
     this.animations = [];
+    this.retarget(true);
     if (!quiet) blinking(this, this.after, this.now);
   }
 

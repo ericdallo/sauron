@@ -5,8 +5,10 @@
 // is closed (offline), and clicks go to waybar's on-click, if any.
 //
 // Lines from the app: `frame <svg>`, `tooltip <markup>` (newlines and
-// backslashes escaped: \n, \\) and `class <names>`. To it: `at <x> <width>`
-// and `click <left|middle|right> <x> <width>`, in the bar's logical pixels.
+// backslashes escaped: \n, \\) and `class <names>`. To it: `at <x> <width>
+// <screen>` and `click <left|middle|right> <x> <width> <screen>`, in the
+// bar's logical pixels, <screen> being its screen's logical geometry (x y
+// width height), left out when it can't tell: popups go there.
 //
 // Its config (waybar's): module_path; socket, the app's (by default
 // $XDG_RUNTIME_DIR/sauron/desktop.sock); size, how high its eye's drawing is
@@ -164,10 +166,24 @@ static gboolean where(Eye *eye) {
   return TRUE;
 }
 
+// Its screen's logical geometry, " x y width height" in `out`, or nothing when
+// it can't tell.
+static void screen_of(Eye *eye, char *out, size_t size) {
+  out[0] = '\0';
+  GdkWindow *window = eye->events ? gtk_widget_get_window(eye->events) : NULL;
+  GdkMonitor *monitor = window ? gdk_display_get_monitor_at_window(gtk_widget_get_display(eye->events), window) : NULL;
+  if (!monitor) return;
+  GdkRectangle g;
+  gdk_monitor_get_geometry(monitor, &g);
+  g_snprintf(out, size, " %d %d %d %d", g.x, g.y, g.width, g.height);
+}
+
 static void tell_where(Eye *eye) {
-  char msg[64];
+  char msg[128];
+  char screen[64];
   if (!where(eye)) return;
-  g_snprintf(msg, sizeof msg, "at %d %d\n", eye->x, eye->width);
+  screen_of(eye, screen, sizeof screen);
+  g_snprintf(msg, sizeof msg, "at %d %d%s\n", eye->x, eye->width, screen);
   tell(eye, msg);
 }
 
@@ -185,12 +201,12 @@ static void set_tooltip(Eye *eye, const char *markup) {
   if (eye->tooltips) gtk_widget_set_tooltip_markup(eye->box, markup && *markup ? markup : NULL);
 }
 
-// Without the app: its eye closed.
+// Without the app: its eye closed. What sauron is called, the app says.
 static void asleep(Eye *eye) {
   g_clear_pointer(&eye->frame, g_free);
   g_clear_object(&eye->drawn);
   set_classes(eye, "offline");
-  set_tooltip(eye, "<b>sauron</b> · offline");
+  set_tooltip(eye, "sauron-desktop isn't running");
 }
 
 static void disconnect(Eye *eye) {
@@ -276,11 +292,15 @@ static void connect_now(Eye *eye) {
   g_object_unref(address);
 }
 
-// The frame, in `ink`: its root says the color it draws with.
+// The frame, in `ink`: its root says the color it draws with, its alpha with
+// a point whatever the locale (GTK sets LC_NUMERIC: a comma in pt_BR, which
+// librsvg takes for no color, black).
 static RsvgHandle *parse(const char *svg, const GdkRGBA *ink) {
   if (!g_str_has_prefix(svg, "<svg")) return NULL;
-  char *colored = g_strdup_printf("<svg color=\"rgba(%d,%d,%d,%.3f)\"%s", (int)(ink->red * 255 + 0.5),
-                                  (int)(ink->green * 255 + 0.5), (int)(ink->blue * 255 + 0.5), ink->alpha, svg + 4);
+  char alpha[G_ASCII_DTOSTR_BUF_SIZE];
+  g_ascii_formatd(alpha, sizeof alpha, "%.3f", ink->alpha);
+  char *colored = g_strdup_printf("<svg color=\"rgba(%d,%d,%d,%s)\"%s", (int)(ink->red * 255 + 0.5),
+                                  (int)(ink->green * 255 + 0.5), (int)(ink->blue * 255 + 0.5), alpha, svg + 4);
   RsvgHandle *handle = rsvg_handle_new_from_data((const guint8 *)colored, strlen(colored), NULL);
   g_free(colored);
   return handle;
@@ -320,9 +340,11 @@ static gboolean pressed(GtkWidget *events, GdkEventButton *e, gpointer data) {
   if (!eye->conn || e->type != GDK_BUTTON_PRESS) return FALSE;
   const char *which = e->button == 1 ? "left" : e->button == 2 ? "middle" : e->button == 3 ? "right" : NULL;
   if (!which) return FALSE;
-  char msg[96];
+  char msg[160];
+  char screen[64];
   where(eye);
-  g_snprintf(msg, sizeof msg, "click %s %d %d\n", which, eye->x, eye->width);
+  screen_of(eye, screen, sizeof screen);
+  g_snprintf(msg, sizeof msg, "click %s %d %d%s\n", which, eye->x, eye->width, screen);
   tell(eye, msg);
   return TRUE;
 }

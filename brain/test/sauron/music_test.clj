@@ -300,9 +300,8 @@
         (testing "without sauron-voice too"
           (is (= {:ok true} (actions/perform! ctx "stop")))
           (is (h/eventually 2000 #(= ["pause"] (commands player))))))))
-  (testing "without a player nor sauron-voice, there's nothing to stop"
-    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"its voice isn't there"
-                          (actions/perform! (context nil) "stop")))))
+  (testing "without a player nor sauron-voice too: the timers, and the written turns under way"
+    (is (= {:ok true} (actions/perform! (context nil) "stop")))))
 
 (defn ^:private music-sent
   "What sauron-voice was told of the music, in order, through a watcher of

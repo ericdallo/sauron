@@ -743,6 +743,84 @@
             (server/stop! srv)
             ((:stop! upstream))))))))
 
+(defn ^:private chatty-upstream
+  "A provider answering in chunks every 100 ms, for 10 s: {:url :stop! :closed}
+  (:closed delivered once sauron hangs up)."
+  []
+  (let [closed (promise)]
+    (assoc (h/start-handler!
+            (fn [req]
+              (http-server/as-channel
+               req
+               {:on-open (fn [ch]
+                           (future
+                             (http-server/send! ch {:status 200 :headers {"Content-Type" "text/event-stream"}} false)
+                             (loop [n 0]
+                               (when (http-server/send!
+                                      ch (h/sse {:type "response.output_text.delta" :delta (str "chunk " n ". ")}) false)
+                                 (Thread/sleep 100)
+                                 (when (< n 100) (recur (inc n)))))))
+                :on-close (fn [_ _] (deliver closed true))})))
+           :closed closed)))
+
+(defn ^:private open-chat
+  "Asks sauron at `port` `body` (JSON) for server-sent events, on a socket of
+  its own: the socket, once the answer started."
+  [port body]
+  (let [socket (java.net.Socket. "127.0.0.1" (int port))]
+    (.setSoTimeout socket 5000)
+    (.write (.getOutputStream socket)
+            (.getBytes (str "POST /v1/chat HTTP/1.1\r\nHost: 127.0.0.1\r\nAccept: text/event-stream\r\n"
+                            "Content-Type: application/json\r\nContent-Length: " (count (.getBytes ^String body "UTF-8"))
+                            "\r\n\r\n" body)
+                       "UTF-8"))
+    (.flush (.getOutputStream socket))
+    (.read (.getInputStream socket) (byte-array 64))
+    socket))
+
+(defn ^:private read-for
+  "What `socket` gets until `pred` holds for all of it, or `ms` go by."
+  [^java.net.Socket socket pred ms]
+  (let [in (.getInputStream socket)
+        buf (byte-array 4096)
+        deadline (+ (System/currentTimeMillis) ms)]
+    (.setSoTimeout socket 100)
+    (loop [got ""]
+      (if (or (pred got) (> (System/currentTimeMillis) deadline))
+        got
+        (let [n (try (.read in buf) (catch java.net.SocketTimeoutException _ 0))]
+          (if (neg? n) got (recur (str got (String. buf 0 (max n 0) "UTF-8")))))))))
+
+(deftest the-stop-action-stops-a-written-turn
+  (let [upstream (chatty-upstream)]
+    (with-redefs [http/api-key (constantly "k")]
+      (let [srv (start-server (:url upstream))
+            url (str "http://127.0.0.1:" (:port srv))
+            stop! #(:status (http-client/post (str url "/v1/actions/stop")
+                                              {:headers {"content-type" "application/json"} :body "{}"}))]
+        (try
+          (testing "asked on a screen (the desktop's panel): it stops, saying so"
+            (with-open [socket (open-chat (:port srv) "{\"message\": \"talk a lot\", \"conversationId\": \"desktop\", \"written\": true}")]
+              (is (= 200 (stop!)))
+              (let [got (read-for socket #(str/includes? % "stopped") 5000)]
+                (is (str/includes? got "event: error"))
+                (is (str/includes? got "\"stopped\":true")))))
+          (is (deref (:closed upstream) 5000 false) "and so did the provider's stream")
+          (testing "stopped rather than failed, keeping what was asked and answered so far, cut off"
+            (is (true? (get-in (events/snapshot (:events (:ctx srv))) [:turn :stopped])))
+            (let [[question answer] (get-in @(:store (:ctx srv)) ["desktop" :messages])]
+              (is (= {:role "user" :content "talk a lot"} question))
+              (is (str/ends-with? (:content answer) " …"))))
+          (testing "a spoken one is sauron-voice's to stop: it hangs up"
+            (with-open [socket (open-chat (:port srv) "{\"message\": \"talk a lot\", \"conversationId\": \"voice\"}")]
+              (is (= 200 (stop!)))
+              (let [got (read-for socket (constantly false) 600)]
+                (is (str/includes? got "chunk"))
+                (is (not (str/includes? got "stopped"))))))
+          (finally
+            (server/stop! srv)
+            ((:stop! upstream))))))))
+
 (deftest a-client-going-away-while-the-model-searches-stops-it-at-once
   (let [upstream-closed (promise)
         upstream (h/start-handler!

@@ -29,8 +29,9 @@
   what it asks of sauron-voice (sauron.voice), what it consumed (sauron.usage),
   how connecting something goes (sauron.connect), the MCP servers running
   (sauron.servers), the calls asked of the user first (sauron.asks), the
-  timers set (sauron.timers) and what it knows of the machine it runs on
-  (sauron.place, nil until it read it)."
+  timers set (sauron.timers), what it knows of the machine it runs on
+  (sauron.place, nil until it read it) and how to stop the written turns
+  under way."
   [config]
   (let [overrides (settings/load-overrides config)
         live-config (atom (settings/apply-overrides config overrides))]
@@ -53,7 +54,10 @@
      :assist-auth (atom nil)
      :asks (atom {})
      :timers (atom (timers/load-timers config))
-     :machine (atom nil)}))
+     :machine (atom nil)
+     ;; How to stop the written turns under way (sauron.api), for the stop
+     ;; action (sauron.actions).
+     :running (atom {})}))
 
 (defn publish-status!
   "Tells whoever watches (sauron.events) who sauron is (its revision too), how
@@ -159,9 +163,9 @@
   before it was cut off, when it was (see `cut`). `later`: an atom getting
   the actions the model asks for, for the caller to take once the answer
   is out (sauron.actions/after-answer!); without it, the model can't.
-  `cancel`: a promise delivered once whoever asked went away: the turn
-  stops then, what was asked and what was answered so far kept, marked as
-  cut off. `written?`: its answer is read on a screen, not aloud (asked on a
+  `cancel`: a promise delivered once whoever asked went away, or someone
+  asked sauron to stop (sauron.api): the turn stops then, what was asked and
+  what was answered so far kept, marked as cut off. `written?`: its answer is read on a screen, not aloud (asked on a
   desktop). Returns the full answer; throws when there's none. Whoever
   watches sees the turn go (sauron.events), stopped when cancelled."
   [{:keys [store memory turns] :as ctx} {:keys [id message new? said later cut-off cancel written?]} on-text on-tool]
@@ -179,7 +183,7 @@
             started (System/nanoTime)
             elapsed-ms #(quot (- (System/nanoTime) started) 1000000)
             check-cancel! #(when (and cancel (realized? cancel))
-                             (throw (ex-info "The client went away." {:type ::cancelled})))]
+                             (throw (ex-info "The turn was cut off." {:type ::cancelled})))]
         (publish! (cond-> {:type :turn :question message} said (assoc :said said)))
         (try
           (let [config @(:config ctx)

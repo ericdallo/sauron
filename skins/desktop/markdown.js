@@ -14,21 +14,43 @@ export function escape(s) {
     .replaceAll("'", "&#39;");
 }
 
-/** One line's marks: code, links, bold, italics, on text escaped already. */
-function inline(text) {
-  const codes = [];
-  let s = text.replace(/`([^`]+)`/g, (_, code) => {
-    codes.push(`<code>${code}</code>`);
-    return `\u0000${codes.length - 1}\u0000`;
-  });
-  s = s
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
-    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, '$1<a href="$2">$2</a>')
+/** Bold, italics and strikethrough, on text escaped already. */
+function emphasis(s) {
+  return s
     .replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, a, b) => `<strong>${a ?? b}</strong>`)
     .replace(/(^|[^*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, "$1<em>$2</em>")
     .replace(/(^|[^_\w])_(?!\s)(.+?)(?<!\s)_(?![_\w])/g, "$1<em>$2</em>")
     .replace(/~~(.+?)~~/g, "<del>$1</del>");
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[Number(i)]);
+}
+
+// An address in a link: http or https, its parentheses (one level) balanced,
+// as Wikipedia's have them.
+const HREF = String.raw`https?:\/\/(?:[^\s()]|\([^\s()]*\))+`;
+const LINK = new RegExp(String.raw`\[([^\]]+)\]\((${HREF})\)`, "g");
+// One written out: not ending in what ends a sentence, nor in a parenthesis
+// it didn't open.
+const BARE = /(^|[\s(])(https?:\/\/(?:[^\s<()]|\([^\s<()]*\))*(?:[^\s<().,;:!?]|\([^\s<()]*\)))/g;
+
+/** A link to `href` saying `label`, both escaped already: where it goes shows on hover. */
+const link = (href, label) => `<a href="${href}" title="${href}">${label}</a>`;
+
+/**
+ * One line's marks: code, links, bold, italics, on text escaped already.
+ * Code and links are kept apart first, so that no other mark changes them.
+ */
+function inline(text) {
+  const kept = [];
+  const keep = (html) => {
+    kept.push(html);
+    return `\u0000${kept.length - 1}\u0000`;
+  };
+  let s = text.replace(/`([^`]+)`/g, (_, code) => keep(`<code>${code}</code>`));
+  s = s.replace(LINK, (_, label, href) => keep(link(href, emphasis(label))));
+  s = s.replace(BARE, (_, before, href) => before + keep(link(href, href)));
+  s = emphasis(s);
+  // A link's label may hold code kept before it.
+  while (/\u0000\d+\u0000/.test(s)) s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
+  return s;
 }
 
 /** A table's row: its cells, trimmed, without the outer pipes. */
@@ -59,7 +81,8 @@ export function markdown(md) {
   };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const fence = /^\s*```\s*([\w+-]*)\s*$/.exec(line);
+    // Its language, and whatever else its info string says (a title...).
+    const fence = /^\s*```\s*([\w+-]*)[^`]*$/.exec(line);
     if (fence) {
       flush();
       const code = [];

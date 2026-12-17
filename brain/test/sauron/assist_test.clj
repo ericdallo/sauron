@@ -170,7 +170,7 @@
         cancelled (deliver (promise) true)]
     (try
       (with-redefs [provider/stream-reply! (fn [& _] (is false "no provider on cancelled turns"))]
-        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"client went away"
+        (is (thrown-with-msg? clojure.lang.ExceptionInfo #"cut off"
                               (assistant/reply! ctx {:id "voice" :message "liga a luz" :cancel cancelled} identity identity))))
       (is (empty? (asked ha)))
       (finally ((:stop! ha))))))

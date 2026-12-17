@@ -40,25 +40,27 @@ export const TRY = [
   "Vai chover amanhã?",
 ];
 
-// What the bubble says sauron is doing, by what sauron-voice is doing.
+// What the bubble says sauron is doing, by what sauron-voice is doing. Its
+// hints speak of the eye: clicking the bubble opens the panel.
 const LISTENING = {
-  awake: { title: "Listening…", hint: "Talk now · Esc or a click cancels" },
-  asked: { title: "Your turn…", hint: "Talk now · Esc or a click cancels" },
-  following: { title: "Go on…", hint: "Talk now · Esc or a click cancels" },
-  hearing: { title: "Hearing you…", hint: "Click again, or pause, to send · Esc cancels" },
+  awake: { title: "Listening…", hint: "Talk now · Esc, or the eye, cancels" },
+  asked: { title: "Your turn…", hint: "Talk now · Esc, or the eye, cancels" },
+  following: { title: "Go on…", hint: "Talk now · Esc, or the eye, cancels" },
+  hearing: { title: "Hearing you…", hint: "Click the eye, or pause, to send · Esc cancels" },
 };
 
 /**
  * The bubble while sauron is talked to: {title, heard, live, steps, answer
  * (HTML), error, hint}: what it's doing, what it heard (with captions),
  * the steps of its turn (view.js pipeline()), what it answered so far.
+ * `asking`: sauron was just asked to listen, its voice not saying so yet.
  */
-export function bubbleView(state, now, offline = false) {
+export function bubbleView(state, now, offline = false, asking = false) {
   const voice = voiceState(state, now);
   const turn = state?.turn && state.turn.conversation === state.voice?.conversation ? state.turn : null;
   const captions = Boolean(state?.captions);
   const heard = state?.heard;
-  const listening = LISTENING[voice];
+  const listening = LISTENING[voice] ?? (asking ? LISTENING.awake : null);
   if (listening && !(turn && !turn.doneAt)) {
     const recent = captions && heard?.text && now - heard.at < CAPTIONS_MS && (!turn?.doneAt || heard.at > turn.doneAt);
     return { ...listening, heard: recent ? heard.text : "", live: Boolean(recent && !heard.final), steps: [], answer: "", error: "" };
@@ -80,7 +82,7 @@ export function bubbleView(state, now, offline = false) {
     steps: turn ? pipeline(turn, offline) : [],
     answer: captions && text ? markdown(text) : "",
     error: failed && captions ? (turn.error ?? "") : "",
-    hint: over && !saying ? "Details in the panel · Right-click" : "Click to stop · Right-click opens the panel",
+    hint: over && !saying ? "Click here for the details" : "Click the eye to stop · Here, the panel",
   };
 }
 

@@ -19,7 +19,6 @@
             [sauron.log :as log]
             [sauron.machine :as machine]
             [sauron.music :as music]
-            [sauron.player :as player]
             [sauron.timers :as timers]
             [sauron.update :as update]
             [sauron.voice :as voice]
@@ -109,8 +108,7 @@
                         "update" "it can't update itself here: no update service, or no hands to start it"
                         (str "there's no action called " name))
                       {:type ::unavailable})))
-    (when (and (or (#{"listen" "send" "speakers"} name)
-                   (and (= "stop" name) (not (player/there? config))))
+    (when (and (#{"listen" "send" "speakers"} name)
                (not (voice/there? (:voice ctx))))
       (throw (ex-info "its voice isn't there to ask" {:type ::unavailable})))
     (when-let [{:keys [can]} (power-verbs name)]
@@ -169,12 +167,13 @@
 
 (defn ^:private stop!
   "Asks sauron-voice to stop answering, the turn under way, if any, ending
-  then, stopped (sauron.events), stops the timers going off, and pauses
-  sauron's music."
-  [{:keys [voice events] :as ctx}]
+  then, stopped (sauron.events), stops the written turns under way (asked on
+  a screen: sauron.api), the timers going off, and pauses sauron's music."
+  [{:keys [voice events running] :as ctx}]
   (timers/silence! ctx)
   (music/pause! ctx)
   (events/publish! events {:type :stop})
+  (run! #(%) (some-> running deref vals))
   (voice/ask! voice :stop)
   {:ok true})
 

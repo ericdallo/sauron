@@ -424,6 +424,21 @@ details.steps ol {
   border-color: var(--purple);
 }
 
+/* sauron can't be reached: what was typed stays, and the box shakes. */
+.ask.refused {
+  border-color: var(--red);
+  animation: refused 0.3s ease-in-out;
+}
+
+@keyframes refused {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
 .ask textarea {
   flex: 1;
   max-height: 160px;
@@ -450,13 +465,19 @@ details.steps ol {
   font-size: 12px;
 }
 
-/* The bubble, while sauron is talked to: as high as what it says. */
+.hint.error {
+  color: var(--red);
+}
+
+/* The bubble, while sauron is talked to: as high as what it says, up to
+   the window's most (480 px), long words and addresses wrapped. */
 .bubble {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px 2px;
   cursor: pointer;
+  overflow-wrap: anywhere;
 }
 
 .bubble .top {
@@ -471,6 +492,15 @@ details.steps ol {
 
 .heard {
   color: var(--ink);
+}
+
+/* Before :empty's rule, as specific: that one wins. */
+.bubble .heard,
+.bubble .error {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 .heard:empty,
@@ -493,6 +523,12 @@ details.steps ol {
   color: var(--muted);
   font-size: 12px;
   list-style: none;
+}
+
+/* Three rows at most: the panel has them all. */
+.bubble .steps {
+  max-height: 58px;
+  overflow: hidden;
 }
 
 .steps li {
@@ -523,6 +559,11 @@ details.steps ol {
 
 .answer p {
   margin: 0 0 4px;
+}
+
+/* Its Markdown as the panel's (.text), its code wrapped: nobody scrolls a bubble. */
+.answer pre {
+  white-space: pre-wrap;
 }
 
 .error {

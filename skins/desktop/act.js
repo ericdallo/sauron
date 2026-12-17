@@ -4,7 +4,7 @@
 // desktop is over with its panel closed. Pure, tested with `node --test`;
 // app.js does it.
 
-import { tap, voiceState } from "../shared/view.js";
+import { activeTurn, tap, voiceState } from "../shared/view.js";
 
 // What sauron-voice says while someone talks to sauron, from when it's asked
 // to listen until its answer is said.
@@ -21,8 +21,10 @@ const can = (state, action) => (state?.actions ?? []).includes(action);
  * What clicking sauron's eye with `button` (left, middle or right) does:
  * {panel: true} (right: its panel opens or closes), {action, body} (one of
  * sauron's, POST /v1/actions/<action>), or null. Left talks to it (listen),
- * and again sends what was said so far (send) or stops it; middle switches
- * its mic. `offline`: sauron can't be reached.
+ * and again sends what was said so far (send) or stops it, a turn under way
+ * too (typed ones, their voice idle meanwhile); middle switches its mic.
+ * `offline`: sauron can't be reached. The panel's button does what left
+ * does.
  */
 export function click(button, state, now, offline = false) {
   if (button === "right") return { panel: true };
@@ -30,6 +32,7 @@ export function click(button, state, now, offline = false) {
   if (button === "middle") return can(state, "mic") ? { action: "mic", body: { on: state.mic === "off" } } : null;
   if (button !== "left") return null;
   if (voiceState(state, now) === "hearing" && can(state, "send")) return { action: "send" };
+  if (activeTurn(state) && can(state, "stop")) return { action: "stop" };
   const t = tap(state, now, offline);
   return t ? { action: t.action } : null;
 }
@@ -67,34 +70,38 @@ function short(s, max) {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
-/** A turn's answer, as plain text: its words, without markdown's marks. */
-export function plain(turn) {
-  const text = (turn?.parts ?? [])
-    .filter((p) => !p.tool)
-    .map((p) => p.text ?? "")
-    .join("");
-  return text
+/** An answer (Markdown) as plain text: its words, without markdown's marks, its addresses as they are. */
+export function plain(answer) {
+  const urls = [];
+  return String(answer ?? "")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/^\s*\|?\s*:?-{3,}.*$/gm, "")
-    .replace(/[*_`#>|]/g, "")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\[([^\]]+)\]\((?:[^\s()]|\([^\s()]*\))+\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, (url) => `\u0000${urls.push(url) - 1}\u0000`)
+    .replace(/^\s{0,3}(#{1,6}|>)\s?/gm, "")
+    .replace(/(\*\*|__|~~)(?=\S)(.+?)(?<=\S)\1/g, "$2")
+    .replace(/(^|[^\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])/g, "$1$2")
+    .replace(/(^|\W)_(?=\S)(.+?)(?<=\S)_(?!\w)/g, "$1$2")
+    .replace(/[`|]/g, " ")
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => urls[Number(i)])
     .replace(/\s+/g, " ")
     .trim();
 }
 
 /**
- * What to tell once `turn`, asked from the desktop, is over and its panel
- * closed: {summary, body, urgency} (plain text: the notification server may
- * not take markup), or null for a turn stopped. `captions`: whether sauron
- * tells what was said, and answered.
+ * What to tell once a question asked from the desktop is over, its panel
+ * closed, from what asking it got: {question, answer}, {question, error}
+ * or {question, stopped}. {summary, body, urgency} (plain text: the
+ * notification server may not take markup), or null once stopped.
+ * `captions`: whether sauron tells what was said, and answered.
  */
-export function notice(turn, name, captions) {
-  if (!turn?.doneAt || turn.stopped) return null;
+export function notice({ question, answer, error, stopped } = {}, name, captions) {
+  if (stopped) return null;
   const open = "Click to open it in the panel";
-  if (turn.ok === false) {
-    return { summary: `${name} couldn't answer`, body: [captions ? turn.error : "", open].filter(Boolean).join("\n"), urgency: "critical" };
+  if (error !== undefined) {
+    return { summary: `${name} couldn't answer`, body: [captions ? error : "", open].filter(Boolean).join("\n"), urgency: "critical" };
   }
-  const answer = captions ? short(plain(turn), 240) : "";
-  const asked = captions ? short(turn.question, 80) : "";
-  return { summary: asked || `${name} answered`, body: [answer, open].filter(Boolean).join("\n"), urgency: "normal" };
+  const said = captions ? short(plain(answer), 240) : "";
+  const asked = captions ? short(question, 80) : "";
+  return { summary: asked || `${name} answered`, body: [said, open].filter(Boolean).join("\n"), urgency: "normal" };
 }

@@ -12,21 +12,26 @@ notifications. Made for waybar, on any Wayland compositor with layer-shell
   how much of your subscription's limits is used.
 - **Clicking it** talks to sauron: its mic goes on, and what you say next
   needs no name. Click again to send it before you pause, or to stop sauron
-  while it answers. Esc stops it listening, what you said dropped.
-  Right-click opens the panel, middle-click switches its mic off or on.
+  while it answers, what you typed too. Esc stops it listening, what you
+  said dropped. Right-click opens the panel, middle-click switches its mic
+  off or on.
 - **The bubble**, under the eye while you talk to sauron, shows what it
   hears, its steps and its answer, which it also says out loud. It goes
   away a few seconds after. Clicking it opens the panel. While sauron
   listens, it takes the keyboard, for Esc, and gives it back once it's done
-  listening.
+  listening, or as soon as you press Esc.
 - **The panel**, with a key or a right-click: the conversation, the
   answers' Markdown (tables, code) shown, the tools sauron used folded, and a
   box to ask it something (Enter sends, Shift+Enter is a new line, Esc
-  closes, or first stops sauron listening). What's asked there is answered
-  for reading, not out loud. Empty, it suggests what to try, and what you
-  asked lately.
+  closes, or first stops sauron listening; its button talks, or stops the
+  answer under way). What's asked there is answered for reading, not out
+  loud; with sauron away, it stays in the box. Empty, it suggests what to
+  try, and what you asked lately. Its links open in your browser.
 - **Notifications**: what you asked with the panel closed (rofi, say) comes
-  back as one, with the answer; clicking it opens the panel.
+  back as one, with the answer; clicking it opens the panel. A question
+  under way ends if `sauron-desktop` restarts (a system switch does).
+- The popups go on the screen of the eye you clicked (the keys use the
+  last one).
 - Its voice listens only when asked (sauron-voice's `listen`: `"asked"`):
   nothing is recorded until you click or press its key, and no name wakes
   it, so another sauron in the room doesn't answer for it.
@@ -62,7 +67,7 @@ In waybar's config, wherever its eye goes:
 "modules-left": ["...", "cffi/sauron"],
 "cffi/sauron": {
   "module_path": "/run/current-system/sw/lib/waybar/sauron.so",
-  "size": 24  // how high its eye is, in px (a third wider)
+  "size": 24  // how high its drawing is, in px (a third wider; the eye takes two thirds of its height)
 }
 ```
 
@@ -88,9 +93,10 @@ bind = SUPER, S, exec, sauron-desktop panel
 bind = SUPER_SHIFT, S, exec, sauron-desktop talk
 ```
 
-`sauron-desktop` also takes `mic`, `stop`, `ask TEXT...` and `recent`.
-In rofi, `rofi -show sauron -modi sauron:sauron-rofi` asks what you type, or
-one of the last questions again. With dunst, a click on a notification
+`sauron-desktop` also takes `mic`, `stop`, `ask TEXT...`, `recent`, `name`
+and `quit`, which go to the one running (its service): without it, they say
+so. In rofi, `rofi -show sauron -modi sauron:sauron-rofi` asks what you
+type, or one of the last questions again. With dunst, a click on a notification
 opens the panel when its left click does the action:
 `mouse_left_click = do_action, close_current`.
 
@@ -102,23 +108,28 @@ opens the panel when its left click does the action:
   `$XDG_RUNTIME_DIR/sauron/desktop.sock` (`bar.js`). What a click, a key or
   Esc does, when the bubble shows and what a notification says are in
   `act.js`.
-- `eye.js` draws sauron's face as SVG frames, sent only while it moves (30
-  a second at most), in the color of whatever draws them: where its lids
-  are down are holes. `tooltip.js` writes its tooltip.
+- `eye.js` draws sauron's face as SVG frames, sent only while it moves and
+  a bar shows it (20 a second at most), in the color of whatever draws
+  them: where its lids are down are holes. `tooltip.js` writes its tooltip.
 - `waybar/sauron.c`, a cffi module (waybar's C ABI, GTK 3, librsvg), draws
   the last frame in its CSS color, and tells the app where it is and what
   was clicked. A line each way: from the app `frame <svg>`, `tooltip
-  <markup>` (newlines as `\n`) and `class <names>`; to it `at <x> <width>`
-  and `click <left|middle|right> <x> <width>`. Without the app, its eye is
-  closed.
+  <markup>` (newlines as `\n`, backslashes as `\\`) and `class <names>`; to
+  it `at <x> <width> <screen>` and `click <left|middle|right> <x> <width>
+  <screen>`, `<screen>` being its screen's logical geometry (`x y width
+  height`). Without the app, its eye is closed. The app never waits on a
+  plugin: one slow to read gets the latest of each line, and one that
+  doesn't read for a few seconds is dropped, and connects again.
 - The bubble and the panel are layer-shell windows under the eye showing
   `index.html` (`desktop.js`, drawing what `show.js` says; `markdown.js`
-  for answers), which sauron serves at `/desktop/`. The page tells the app
-  what it wants through WebKit's message handler; what's asked goes through
-  the app, so it goes on with the panel closed. Esc reaches the app before
-  the page (`popups.js`); for it, the bubble asks for the keyboard
-  exclusively while sauron listens (shown, a layer only on demand doesn't
-  get it).
+  for answers), which sauron serves at `/desktop/`, in one WebKit web
+  process. The page tells the app what it wants through WebKit's message
+  handler; what's asked goes through the app, so it goes on with the panel
+  closed. Esc reaches the app before the page (`popups.js`); for it, the
+  bubble asks for the keyboard exclusively while sauron listens (shown, a
+  layer only on demand doesn't get it). A link opens with your browser in
+  a systemd scope of its own, so that the service restarting leaves it
+  alone.
 
 The package must be built with the system's nixpkgs (the module does): its
 windows load the system's GPU drivers, and the plugin loads into the

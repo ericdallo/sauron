@@ -41,6 +41,13 @@ describe("clicking sauron's eye", () => {
     assert.equal(click("left", state(), now, true), null);
     assert.equal(click("left", state({ voice: undefined }), now), null);
   });
+
+  it("stops a turn under way, typed ones too: their voice is idle meanwhile", () => {
+    const turn = { conversation: "desktop", n: 4, question: "por que está lento?", steps: [{ step: "thinking", at: now - 500 }] };
+    assert.deepEqual(click("left", state({ turn }), now), { action: "stop" });
+    assert.deepEqual(click("left", state({ turn: { ...turn, doneAt: now - 100, ok: true } }), now), { action: "listen" }, "once over, it listens");
+    assert.deepEqual(click("left", state({ turn, voice: voice("hearing") }), now), { action: "send" }, "what's being said goes first");
+  });
 });
 
 describe("Esc", () => {
@@ -83,7 +90,7 @@ describe("the bubble", () => {
     const heard = { text: "por que meu", final: false, at: now - 200 };
     assert.deepEqual(bubbleView(state({ voice: voice("hearing"), heard }), now), {
       title: "Hearing you…",
-      hint: "Click again, or pause, to send · Esc cancels",
+      hint: "Click the eye, or pause, to send · Esc cancels",
       heard: "por que meu",
       live: true,
       steps: [],
@@ -107,11 +114,21 @@ describe("the bubble", () => {
     const done = { ...turn, parts: [...turn.parts, { text: "O **Chrome** usa 4 GB." }], doneAt: now - 100, ok: true };
     const saying = bubbleView(state({ voice: voice("speaking"), turn: done }), now);
     assert.equal(saying.title, "Speaking", "the answer's there, still said");
-    assert.equal(saying.hint, "Click to stop · Right-click opens the panel");
+    assert.equal(saying.hint, "Click the eye to stop · Here, the panel");
     const over = bubbleView(state({ turn: done }), now);
     assert.equal(over.title, "Done");
     assert.equal(over.answer, "<p>O <strong>Chrome</strong> usa 4 GB.</p>");
-    assert.equal(over.hint, "Details in the panel · Right-click");
+    assert.equal(over.hint, "Click here for the details");
+  });
+
+  it("says it listens as soon as it's asked to, rather than what it last answered", () => {
+    const done = { conversation: "desktop", n: 3, said: "oi", steps: [{ step: "heard", at: now - 9000 }], doneAt: now - 8000, ok: true };
+    assert.equal(bubbleView(state({ turn: done }), now).title, "Done");
+    const asking = bubbleView(state({ turn: done }), now, false, true);
+    assert.equal(asking.title, "Listening…");
+    assert.equal(asking.heard, "");
+    const working = { ...done, doneAt: undefined, ok: undefined };
+    assert.notEqual(bubbleView(state({ turn: working }), now, false, true).title, "Listening…", "not over a turn under way");
   });
 });
 
@@ -159,27 +176,31 @@ describe("the panel", () => {
 });
 
 describe("notifications", () => {
-  const turn = { conversation: "desktop", n: 1, question: "Vai chover amanhã?", doneAt: now, ok: true, parts: [{ text: "Não: **10%** de chance." }] };
+  const asked = { question: "Vai chover amanhã?", answer: "Não: **10%** de chance." };
 
   it("say the answer, and how to see it all", () => {
-    assert.deepEqual(notice(turn, "sauron", true), {
+    assert.deepEqual(notice(asked, "sauron", true), {
       summary: "Vai chover amanhã?",
       body: "Não: 10% de chance.\nClick to open it in the panel",
       urgency: "normal",
     });
-    assert.deepEqual(notice(turn, "sauron", false), { summary: "sauron answered", body: "Click to open it in the panel", urgency: "normal" });
+    assert.deepEqual(notice(asked, "sauron", false), { summary: "sauron answered", body: "Click to open it in the panel", urgency: "normal" });
   });
 
   it("say what went wrong, and nothing once stopped", () => {
-    assert.deepEqual(notice({ ...turn, ok: false, error: "No internet." }, "sauron", true), {
+    assert.deepEqual(notice({ question: asked.question, error: "No internet." }, "sauron", true), {
       summary: "sauron couldn't answer",
       body: "No internet.\nClick to open it in the panel",
       urgency: "critical",
     });
-    assert.equal(notice({ ...turn, ok: false, stopped: true }, "sauron", true), null);
+    assert.equal(notice({ question: asked.question, stopped: true }, "sauron", true), null);
   });
 
-  it("read the answer without markdown's marks", () => {
-    assert.equal(plain({ parts: [{ text: "# Title\n- **a** [link](https://x.y)\n```\ncode\n```" }] }), "Title - a link");
+  it("read the answer without markdown's marks, its addresses as they are", () => {
+    assert.equal(plain("# Title\n- **a** [my_link](https://x.y/a_b)\n```\ncode\n```"), "Title - a my_link");
+    assert.equal(
+      plain("See https://docs.python.org/3/x.html#object.__init__ and [wiki](https://en.wikipedia.org/wiki/Foo_(bar))."),
+      "See https://docs.python.org/3/x.html#object.__init__ and wiki.",
+    );
   });
 });

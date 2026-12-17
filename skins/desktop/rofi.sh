@@ -8,7 +8,9 @@ set -euo pipefail
 desktop=@desktop@
 
 if [ $# -eq 0 ]; then
-  printf '\0prompt\x1fsauron\n'
+  # Its prompt: what sauron is called (the `name` setting).
+  name=$("$desktop" name 2>/dev/null) || name=sauron
+  printf '\0prompt\x1f%s\n' "$name"
   "$desktop" recent 2>/dev/null || true
   exit 0
 fi
