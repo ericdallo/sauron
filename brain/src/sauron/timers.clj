@@ -250,7 +250,7 @@
                              :in_seconds {:type "integer" :minimum 1
                                           :description "For a timer: how long, in seconds (10 minutes: 600)."}
                              :at {:type "string"
-                                  :description (str "For an alarm or a reminder: when, in the home's time: a time "
+                                  :description (str "For an alarm or a reminder: when, in local time: a time "
                                                     "(\"07:30\": today, or tomorrow once past), or a date and "
                                                     "time (\"2026-10-27T07:30\").")}
                              :label {:type "string"

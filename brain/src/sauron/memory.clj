@@ -112,8 +112,8 @@
 
 (def tool
   {:name "memory"
-   :description (str "Remembers something for good when the user asks you to: facts (like who lives in the "
-                     "home, or that the trash goes out on Tuesdays) and how they want you to answer (like "
+   :description (str "Remembers something for good when the user asks you to: facts (like who they live "
+                     "with, or that the trash goes out on Tuesdays) and how they want you to answer (like "
                      "more briefly, or calling them by a nickname). Or forgets it. What you remember is "
                      "listed in your instructions.")
    :parameters {:type "object"

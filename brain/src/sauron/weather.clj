@@ -253,14 +253,14 @@
   [config]
   (when (get-in config [:weather :enable])
     {:name "weather"
-     :description (str "The weather now, the next hours and the forecast for the next days, at the home or "
-                       "at a place the user names (a city, a neighborhood, a park): temperature, rain, wind. "
+     :description (str "The weather now, the next hours and the forecast for the next days, where the user "
+                       "lives or at a place they name (a city, a neighborhood, a park): temperature, rain, wind. "
                        "Quicker than searching the web for it.")
      :parameters {:type "object"
                   :properties {:place {:type "string"
                                        :description (str "Where, as the user said it, with its city or country "
                                                          "after a comma when it helps (\"Pinheiros, São Paulo\"). "
-                                                         "Leave it out for the home.")}
+                                                         "Leave it out for where the user lives.")}
                                :days {:type "integer" :minimum 1 :maximum 7
                                       :description "How many days of forecast, today first (3 when left out)."}}
                   :additionalProperties false}

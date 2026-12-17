@@ -6,6 +6,7 @@
             [clojure.java.io :as io]
             [clojure.string :as str]
             [sauron.config :as config]
+            [sauron.place :as place]
             [sauron.update :as update])
   (:import (java.net URLEncoder)))
 
@@ -307,12 +308,14 @@
     nil))
 
 (defn status! [url]
-  (let [[ok? {:keys [provider model auth email error changed usage revision] assistant :name :as body}]
+  (let [[ok? {:keys [provider model auth email error changed usage revision place machine] assistant :name :as body}]
         (call :get url "/v1/status")]
     (if-not ok?
       (fail body)
       (do (println "Name:    " assistant)
           (println "Revision:" (or (update/short-revision revision) "unknown"))
+          (some->> (not-empty (str/join "; " (remove nil? [place (place/about machine) (place/at-screen machine)])))
+                   (println "Place:   "))
           (println "Provider:" provider)
           (println "Model:   " model)
           (println "Auth:    " (case auth

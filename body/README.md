@@ -153,7 +153,9 @@ sauron also runs on the computer you work on, a sauron of its own
 (`services.sauron.skins.desktop`): its eye on waybar, a panel to ask it
 something, and its voice listening only when you click the eye or press a
 key, so another sauron in the room doesn't answer for it. See
-[desktop](../skins/desktop/README.md). Its hands run as you: with
+[desktop](../skins/desktop/README.md). It knows it lives there, not in a
+home: its prompt is the desktop's (`settings.place`), with what the computer
+is and who's logged in. Its hands run as you: with
 `services.sauron.hands`, sauron can do on the machine whatever you can.
 
 ## Computers

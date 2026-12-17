@@ -7,7 +7,8 @@
   music going down while someone talks to it, and sauron-voice told whether
   it plays (sauron.music), what it learns from conversations once they go
   quiet (sauron.learning), forgetting them later, its screens cleared
-  (sauron.assistant/forget-quiet!), and the timers going off (sauron.timers)."
+  (sauron.assistant/forget-quiet!), the timers going off (sauron.timers), and
+  what it knows of its machine read again now and then (sauron.place)."
   (:require [babashka.nrepl.server :as nrepl]
             [sauron.api :as api]
             [sauron.assistant :as assistant]
@@ -18,6 +19,7 @@
             [sauron.learning :as learning]
             [sauron.log :as log]
             [sauron.music :as music]
+            [sauron.place :as place]
             [sauron.provider :as provider]
             [sauron.servers :as servers]
             [sauron.signin :as signin]
@@ -65,6 +67,10 @@
 ;; How often sauron sees whether its last turns ended a conversation's time
 ;; ago, to forget them (sauron.assistant/forget-quiet!): reading atoms.
 (def ^:private forget-check-ms (* 30 1000))
+
+;; How often sauron reads what it knows of its machine again (sauron.place):
+;; a few small files, and loginctl twice.
+(def ^:private machine-check-ms (* 10 60 1000))
 
 (defn ^:private every!
   "Runs `f` every `ms`, in the background, starting now or after `ms`
@@ -124,7 +130,8 @@
                   (let [learned (atom {})]
                     (every! learn-check-ms false #(learning/learn! ctx learned (System/currentTimeMillis))))
                   (every! timers-check-ms true #(timers/tick! ctx (System/currentTimeMillis)))
-                  (every! forget-check-ms false #(assistant/forget-quiet! ctx (System/currentTimeMillis)))]
+                  (every! forget-check-ms false #(assistant/forget-quiet! ctx (System/currentTimeMillis)))
+                  (every! machine-check-ms true #(place/refresh! ctx))]
      :nrepl (when (get-in config [:nrepl :enable])
               (nrepl/start-server! (select-keys (:nrepl config) [:host :port])))}))
 

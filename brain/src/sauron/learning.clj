@@ -1,7 +1,7 @@
 (ns sauron.learning
   "What sauron learns by itself (the `memory.learn` setting): once a
   conversation goes quiet, the model reads it with what sauron remembers
-  (resources/sauron/learning-prompt.md), and says what in it is worth
+  (resources/sauron/prompts/learning.md), and says what in it is worth
   remembering for good, and what turned out wrong, which sauron remembers or
   forgets (sauron.memory). From what the user said only: the answers that
   carried what others wrote (web searches, tools whose answers may, marked
@@ -54,7 +54,7 @@
   sauron remembers (`facts`)."
   [config now facts]
   (str/trim (selmer-util/without-escaping
-             (selmer/render (slurp (io/resource "sauron/learning-prompt.md"))
+             (selmer/render (slurp (io/resource "sauron/prompts/learning.md"))
                             (assoc (prompt/variables config now {:memory facts})
                                    :room (max 0 (- memory/max-facts (count facts)))
                                    :max_fact_chars memory/max-fact-chars

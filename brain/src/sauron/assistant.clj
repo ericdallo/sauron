@@ -28,8 +28,9 @@
   turn's number), what sauron is up to, for whoever watches (sauron.events),
   what it asks of sauron-voice (sauron.voice), what it consumed (sauron.usage),
   how connecting something goes (sauron.connect), the MCP servers running
-  (sauron.servers), the calls asked of the user first (sauron.asks) and the
-  timers set (sauron.timers)."
+  (sauron.servers), the calls asked of the user first (sauron.asks), the
+  timers set (sauron.timers) and what it knows of the machine it runs on
+  (sauron.place, nil until it read it)."
   [config]
   (let [overrides (settings/load-overrides config)
         live-config (atom (settings/apply-overrides config overrides))]
@@ -51,7 +52,8 @@
      :servers (atom {})
      :assist-auth (atom nil)
      :asks (atom {})
-     :timers (atom (timers/load-timers config))}))
+     :timers (atom (timers/load-timers config))
+     :machine (atom nil)}))
 
 (defn publish-status!
   "Tells whoever watches (sauron.events) who sauron is (its revision too), how
@@ -215,7 +217,8 @@
                   done)
               (let [_ (check-cancel!)
                     offered (tools/available config)
-                    request {:system (prompt/system-prompt config clock {:memory @memory :written written?})
+                    request {:system (prompt/system-prompt config clock {:memory @memory :written written?
+                                                                         :machine (some-> (:machine ctx) deref)})
                              ;; Said just before the question and not kept (sauron.prompt/time-note).
                              :messages (into heard [(prompt/time-note clock) (peek messages)])
                              :location (:location config)

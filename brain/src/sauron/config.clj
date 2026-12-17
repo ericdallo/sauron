@@ -11,6 +11,10 @@
 (def defaults
   {;; How the assistant calls itself.
    :name "sauron"
+   ;; Where it lives, which picks its prompt (resources/sauron/prompts/):
+   ;; "home", a home's assistant everyone there talks to (a station);
+   ;; "desktop", its user's own computer (the desktop's skin sets it).
+   :place "home"
    ;; The language answers are in, e.g. "English". nil: whatever language the
    ;; user speaks.
    :language nil
@@ -19,8 +23,8 @@
    ;; e.g. {:city "São Paulo" :region "São Paulo" :country "BR"}
    ;; (country as ISO 3166-1 alpha-2). Used in the prompt and for web search.
    :location nil
-   ;; Replace the built-in system prompt template
-   ;; (resources/sauron/system-prompt.md): the template itself, or its path.
+   ;; Replace the built-in system prompt template (its place's, in
+   ;; resources/sauron/prompts/): the template itself, or its path.
    :system-prompt nil
    :system-prompt-file nil
    ;; Extra instructions appended to the system prompt.
@@ -233,6 +237,7 @@
   (->> [(when-let [unknown (seq (remove (set (keys defaults)) (keys config)))]
           (str "unknown settings: " (str/join ", " (map #(setting-name [%]) unknown))))
         (check config [:name] non-blank-string? "a name")
+        (check config [:place] #{"home" "desktop"} "\"home\" or \"desktop\"")
         (check config [:language] (some-fn nil? non-blank-string?) "a language, like \"English\", or null")
         (check config [:timezone] (some-fn nil? zone?) "a time zone, like \"America/Sao_Paulo\", or null")
         (check config [:location] (some-fn nil? map?) "{city, region, country} or null")

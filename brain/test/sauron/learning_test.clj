@@ -69,7 +69,16 @@
       (is (str/includes? (learning/instructions (assoc config/defaults :language "English") now [])
                          "characters, in English,")))
     (testing "when nothing's remembered yet"
-      (is (str/includes? (learning/instructions config/defaults now []) "What you remember now: nothing yet.")))))
+      (is (str/includes? (learning/instructions config/defaults now []) "What you remember now: nothing yet.")))
+    (testing "what's worth it where it lives: a home, or its user's computer"
+      (is (str/starts-with? text "You are Jarvis, a personal voice assistant that lives in the user's home. Below"))
+      (is (str/includes? text "said:\n- who lives in the home, their names, how they're related, and their pets;\n"))
+      (let [desktop (learning/instructions (assoc config/defaults :name "Jarvis" :place "desktop") now [])]
+        (is (str/starts-with? desktop "You are Jarvis, a personal assistant that lives on the user's computer. Below"))
+        (is (str/includes? desktop (str "said:\n- who they are: their name, what they do, and the people close to them;\n"
+                                        "- their computer and how they like it: the tools, languages and setups they "
+                                        "use, and what they're working on;\n- their routines,")))
+        (is (not (str/includes? desktop "the home itself")))))))
 
 (deftest parse
   (testing "the JSON in the answer"

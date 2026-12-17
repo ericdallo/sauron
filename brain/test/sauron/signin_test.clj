@@ -271,9 +271,10 @@
             (is (not (str/includes? (pr-str (events/snapshot (:events (:ctx srv)))) (:state params)))))
 
           (testing "status shows the subscription"
-            (is (= {:name "sauron" :provider "openai" :auth "subscription" :model "gpt-6-luna"
+            (is (= {:name "sauron" :place "home" :provider "openai" :auth "subscription" :model "gpt-6-luna"
                     :email "sauron@example.com" :account-id "acct-1" :changed []}
-                   (dissoc (second (api :get (str base "/v1/status"))) :expires-at :usage :revision :busy :voice :update)))
+                   (dissoc (second (api :get (str base "/v1/status"))) :expires-at :usage :revision :busy :voice :update
+                           :machine)))
             (let [out (with-out-str (client/status! base))]
               (is (str/includes? out "Name:     sauron\n"))
               (is (str/includes? out "Auth:     subscription, signed in as sauron@example.com"))

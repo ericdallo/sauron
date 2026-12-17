@@ -1,12 +1,15 @@
 (ns sauron.prompt
-  "The system prompt: a Selmer template, the built-in one
-  (resources/sauron/system-prompt.md, which documents the variables) or the
-  `systemPrompt`/`systemPromptFile` setting, rendered with the settings and the
+  "The system prompt: a Selmer template, the built-in one of sauron's place
+  (the `place` setting: resources/sauron/prompts/home.md or desktop.md,
+  sharing parts of theirs through includes; brain/README.md lists the
+  variables) or the `systemPrompt`/`systemPromptFile` setting, rendered with
+  the settings, what sauron knows of its machine (sauron.place) and the
   current date and time. The `instructions` setting is appended. The date and
   time also come with each question (`time-note`)."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [sauron.config :as config]
+            [sauron.place :as place]
             [sauron.provider :as provider]
             [selmer.parser :as selmer]
             [selmer.util :as selmer-util])
@@ -28,12 +31,12 @@
   (.format date-time-format t))
 
 (defn template
-  "The template in use."
-  [{:keys [system-prompt system-prompt-file]}]
+  "The template in use: the setting's, else its place's."
+  [{:keys [system-prompt system-prompt-file place]}]
   (cond
     (not (str/blank? system-prompt)) system-prompt
     system-prompt-file (slurp system-prompt-file)
-    :else (slurp (io/resource "sauron/system-prompt.md"))))
+    :else (slurp (io/resource (str "sauron/prompts/" place ".md")))))
 
 (defn time-note
   "What sauron says just before each question: when it is, at instant `now`
@@ -51,10 +54,12 @@
 
 (defn variables
   "What templates can use, at instant `now` (a ZonedDateTime), knowing
-  `memory` (what sauron remembers, sauron.memory), and whether the answer is
-  `written` (read on a screen, not aloud)."
-  [config ^ZonedDateTime now {:keys [memory written]}]
+  `memory` (what sauron remembers, sauron.memory), whether the answer is
+  `written` (read on a screen, not aloud), and what it knows of its
+  `machine` (sauron.place/facts, with :about, the gist of it in a line)."
+  [config ^ZonedDateTime now {:keys [memory written machine]}]
   {:name (:name config)
+   :place (:place config)
    :language (:language config)
    :now (format-date-time now)
    :timezone (str (.getZone now))
@@ -62,17 +67,21 @@
    :model (provider/model config)
    :web_search (boolean (get-in (config/provider-config config) [:web-search :enable]))
    :weather (boolean (get-in config [:weather :enable]))
+   :hands (boolean (get-in config [:hands :socket]))
+   :machine (some-> (not-empty machine) (assoc :about (place/about machine)))
    :memory (not-empty (vec memory))
    :written (boolean written)})
 
 (defn system-prompt
   "The system prompt for `config` at instant `now` (a ZonedDateTime), with
-  what sauron knows besides (see `variables`)."
+  what sauron knows besides (see `variables`), without the blank lines what
+  the template left out leaves."
   ([config now]
    (system-prompt config now {}))
   ([{:keys [instructions] :as config} now known]
-   (let [prompt (str/trim (selmer-util/without-escaping
-                           (selmer/render (template config) (variables config now known))))]
+   (let [prompt (-> (selmer-util/without-escaping (selmer/render (template config) (variables config now known)))
+                    (str/replace #"\n{3,}" "\n\n")
+                    str/trim)]
      (cond-> prompt
        (not (str/blank? instructions)) (str "\n\n" (str/trim instructions))))))
 

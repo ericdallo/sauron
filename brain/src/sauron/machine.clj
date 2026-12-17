@@ -104,7 +104,7 @@
   {:name "system_status"
    :description (str "How the machine you run on is doing: how long it's been up, its load, memory, disk "
                      "and temperature, its network and Wi-Fi, the speaker and mic in use, the Bluetooth "
-                     "devices connected, your services, and its NixOS version and when it was last deployed.")
+                     "devices connected, your services, and on NixOS its version and when it was last deployed.")
    :parameters {:type "object" :properties {} :additionalProperties false}
    :run (fn [{:keys [config]} _ _]
           (str/trim (str (:output (on-machine! @config @status-script)))))})
@@ -119,13 +119,11 @@
 
 (def shell-tool
   {:name "shell"
-   :description (str "Runs a bash command right away on the machine you run on (NixOS), as its user, who can "
-                     "use sudo without a password: for what your other tools don't do. Do what the user asks; "
-                     "only when a command could lose data, or cut you off, and they didn't clearly ask for that, "
-                     "check with them first. Restarting you or the machine, or turning it off, goes through "
-                     "power, which waits for your answer to be said. Changes to the system's configuration don't "
-                     "last there (it lives elsewhere, in a NixOS configuration), so prefer reading to changing, "
-                     "and say so.")
+   :description (str "Runs a bash command right away on the machine you run on, as its user, who can use sudo "
+                     "without a password: for what your other tools don't do. Do what the user asks; only when a "
+                     "command could lose data, or cut you off, and they didn't clearly ask for that, check with "
+                     "them first. Restarting you or the machine, or turning it off, goes through power, which "
+                     "waits for your answer to be said.")
    :parameters {:type "object"
                 :properties {:command {:type "string" :description "The bash command."}}
                 :required ["command"]

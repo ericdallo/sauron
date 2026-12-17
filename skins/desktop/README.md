@@ -52,7 +52,9 @@ It runs `sauron-desktop` in your session (a systemd user service, with
 Hyprland on its own, starts it with `systemctl --user start
 sauron-desktop`), and sets sauron-voice to listen when asked, in the same
 conversation as the panel, and the skins to show what's said
-(`skin.captions`): a desktop has one user.
+(`skin.captions`): a desktop has one user. sauron then knows it lives on
+your computer (`place`: `"desktop"`), its prompt saying what it is and who's
+logged in (brain/README.md, "The prompt").
 
 In waybar's config, wherever its eye goes:
 

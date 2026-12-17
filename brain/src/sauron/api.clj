@@ -473,6 +473,8 @@
        (= [:get "/v1/status"] [request-method uri])
        (api-call #(assoc (provider/describe config)
                          :name (:name config)
+                         :place (:place config)
+                         :machine (some-> (:machine ctx) deref)
                          :revision (update/revision)
                          :changed (settings/changed ctx)
                          :usage (usage/summary ctx)

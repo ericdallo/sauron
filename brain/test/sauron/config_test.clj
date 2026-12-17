@@ -80,6 +80,12 @@
                               (assoc-in [:nrepl :host] "")
                               (assoc-in [:skin :screen-off-minutes] 0))))))
 
+(deftest place
+  (is (= "home" (:place config/defaults)) "a home's, unless the desktop's skin says otherwise")
+  (is (= [] (config/problems (assoc config/defaults :place "desktop"))))
+  (is (= ["place: expected \"home\" or \"desktop\", got \"car\""]
+         (config/problems (assoc config/defaults :place "car")))))
+
 (deftest screen-off
   (is (= "auto" (get-in config/defaults [:skin :screen-off])) "dark while sauron speaks through its speakers")
   (doseq [how ["auto" "dark" "dim" "off"]]

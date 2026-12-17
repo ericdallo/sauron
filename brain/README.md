@@ -22,7 +22,7 @@ its state in `/var/lib/sauron`, listening on `127.0.0.1:8484`.
 sauron chat                  # /new starts over, /quit leaves
 sauron ask "Will it rain tomorrow?"
 sauron ask --new "Hi"        # follow-ups continue the conversation for 10 min, unless --new
-sauron status                # model, account, usage, and settings changed by asking
+sauron status                # where it lives, model, account, usage, and settings changed by asking
 sauron settings reset        # puts those settings back
 sauron models                # the models on offer, * marks the one in use
 sauron mic off / sauron mic on # off, nothing is heard until it's on again
@@ -91,8 +91,9 @@ prompt. It forgets them when asked, too.
 
 And it learns by itself (`memory.learn`): once a conversation has been
 quiet for a couple of minutes, the model reads it again with what sauron
-remembers, and keeps what's worth knowing later (who lives in the home,
-routines, tastes, how you like answers), or forgets what turned out wrong.
+remembers, and keeps what's worth knowing later (who lives in the home, or
+on a desktop who you are and the tools you use; routines, tastes, how you
+like answers), or forgets what turned out wrong.
 Only what you said counts: answers with what it found on the web, or got
 from a tool that reads what others wrote, are left out. Nothing sensitive,
 like health, money or passwords, unless you asked. Each read is a request
@@ -547,13 +548,37 @@ client.
 ## The prompt
 
 The system prompt is a [Selmer](https://github.com/yogthos/Selmer) template,
-[`system-prompt.md`](resources/sauron/system-prompt.md), which can use `name`,
-`language`, `now`, `timezone`, `location`, `model`, `web_search`,
-`memory` and `written` (the answer is read on a screen, asked in the
-desktop's panel: Markdown then, not speech). It gives sauron a character of its own (warm, curious, with a dry
-humor, getting to the point), which `instructions` can add to. What it
-learns from conversations, it's asked with
-[`learning-prompt.md`](resources/sauron/learning-prompt.md).
+one for each place sauron can live in (the `place` setting):
+[`home.md`](resources/sauron/prompts/home.md), a home's voice assistant
+everyone there talks to (a station), or
+[`desktop.md`](resources/sauron/prompts/desktop.md), on its user's own
+computer, which it helps them with (the desktop's skin sets it). Both
+include how it answers, [`answers.md`](resources/sauron/prompts/answers.md)
+(read aloud, or written: asked in the desktop's panel, in Markdown), and
+what it remembers, [`memory.md`](resources/sauron/prompts/memory.md). They
+give sauron a character of its own (warm, curious, with a dry humor, getting
+to the point), which `instructions` can add to. What it learns from
+conversations, it's asked with
+[`learning.md`](resources/sauron/prompts/learning.md), which knows the place
+too.
+
+What it knows of the machine it runs on, it reads itself, sandboxed as it is
+([`place.clj`](src/sauron/place.clj)), at start and every 10 minutes: its
+name (`/etc/hostname`), its system (os-release), its kernel, what hardware
+it is (the firmware's DMI, or the device tree), and who's at its screen (the
+seat's active session, through `loginctl`). `sauron status` shows it. What
+the sandbox hides, like its memory and CPU, the `system_status` tool tells.
+
+| Variable | What it holds |
+| --- | --- |
+| `name`, `language`, `timezone`, `place` | As set (`timezone`: the system's when it isn't) |
+| `location` | `"São Paulo, SP, BR"`; null when it isn't set |
+| `now` | `"Thursday, October 15, 2026, 09:05"`: the built-in prompts leave it out, as sauron says it before each question, and a prompt that changes every minute can't be cached |
+| `model` | The AI model answering, like `"gpt-6-luna"` |
+| `web_search`, `weather`, `hands` | Whether it can search the web, has the weather tool, and has [hands](#hands) |
+| `memory` | What it remembers, a list of sentences; null when nothing |
+| `written` | Whether the answer is read on a screen (the desktop's panel) rather than aloud |
+| `machine` | What it knows of its machine: `hostname`, `os` (`"NixOS 26.11 (Zokor)"`), `distro` (os-release's `ID`, `"nixos"`), `kernel` (`"Linux 7.2.10"`), `arch`, `model` (`"ASUS Zenbook S14 UX5406AA"`), `chassis` (`"laptop"`, `"desktop"`...), who's at its screen (`user`, `desktop`, `display`: `"Wayland"` or `"X11"`), and `about`, it all in a line; what it can't tell left out |
 
 ```nix
 services.sauron.settings = {
@@ -575,6 +600,7 @@ says which one.
 | Setting | Default | Notes |
 | --- | --- | --- |
 | `name` | `"sauron"` | What it calls itself, and its wake word |
+| `place` | `"home"` | Where it lives, which picks its [prompt](#the-prompt): `"home"`, a home's assistant everyone there talks to; `"desktop"`, its user's own computer (the desktop's skin sets it) |
 | `language` | `null` | Like `"English"`. `null`: whatever you speak |
 | `timezone` | `null` | Like `"America/Sao_Paulo"`. `null`: the system's |
 | `location` | `null` | `{ city; region; country; }`, for the prompt and web search. `null`: it asks when it needs it |
@@ -629,7 +655,7 @@ JSON keys are lowerCamelCase.
 | Request | Does |
 | --- | --- |
 | `POST /v1/chat` `{"message", "conversationId", "new", "said", "cutOff", "written"}` | Answers as streamed text, or as server-sent events with `Accept: text/event-stream` (`text`, `tool`, then `done` or `error`). `new` starts over; `said` is the question as heard, shown with captions; `cutOff`, what of the last answer was said aloud before it was cut off: the conversation keeps only that of it; `written`: `true` when the answer is read on a screen (the desktop's panel), with Markdown and the details it needs, rather than read aloud. Hanging up stops the turn, as stopped rather than failed, keeping what was asked and answered so far |
-| `GET /v1/status` | `name`, its `revision`, `provider`, `model`, the account, `changed` settings, `usage`, whether someone is talking to it (`busy`), what sauron-voice is doing (`voice`, `null` when it isn't there), and how the last update goes (`update`) |
+| `GET /v1/status` | `name`, its `revision`, its `place`, what it knows of its `machine` (see [the prompt](#the-prompt)), `provider`, `model`, the account, `changed` settings, `usage`, whether someone is talking to it (`busy`), what sauron-voice is doing (`voice`, `null` when it isn't there), and how the last update goes (`update`) |
 | `DELETE /v1/settings` | Puts the settings changed by asking back |
 | `GET /v1/models` | `{"models": [{"id", "description", "current"...}]}` |
 | `GET /v1/integrations` | `{"integrations": [{"id", "title", "heading", "about", "icon", "ways", "multiple", "connections"}], "connect"}`: what it can [connect to](#connecting-things), [MCP servers](#mcp-servers) with `"mcp": true`, `added` (you added it) and `cloud`; what's connected (`{"id", "name", "detail", "status", "addedAt"}`, `status` being `connected` or `signed-out`, `detail` like `12 tools`); and the last session |

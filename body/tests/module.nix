@@ -343,6 +343,12 @@ pkgs.testers.runNixOSTest {
         sockets = machine.succeed("ss -ltnH 'sport = :8484'").strip().splitlines()
         assert sockets and all("127.0.0.1" in s for s in sockets), sockets
 
+    with subtest("sandboxed, it still knows where it lives: its machine's name, system and kernel"):
+        # "machine": this VM's host name.
+        machine.wait_until_succeeds("su - sauron -c 'sauron status' | grep -q '^Place:    home; machine: '")
+        place = next(l for l in sauron("status").splitlines() if l.startswith("Place:"))
+        assert "NixOS" in place and "Linux" in place, place
+
     def voice_journal():
         return machine.succeed("journalctl -o cat _SYSTEMD_USER_UNIT=sauron-voice.service")
 

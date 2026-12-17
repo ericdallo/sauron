@@ -12,6 +12,7 @@
             [sauron.events :as events]
             [sauron.hands :as hands]
             [sauron.log :as log]
+            [sauron.place :as place]
             [sauron.providers.http :as http]
             [sauron.qr :as qr]
             [sauron.registry]
@@ -141,6 +142,30 @@
               (is (= ["Friday" []] ((juxt :name :changed) (status url))))
               (finally
                 (server/stop! srv)))))))))
+
+(deftest where-it-lives
+  (let [machine {:hostname "gregnix-s14" :os "NixOS 26.11 (Zokor)" :distro "nixos" :kernel "Linux 7.2.10"
+                 :arch "x86_64" :model "ASUS Zenbook S14 UX5406AA" :chassis "laptop" :user "greg"
+                 :desktop "Hyprland" :display "Wayland"}]
+    (h/with-fake [fake [(answer "Num notebook.")]]
+      (with-redefs [http/api-key (constantly "k")
+                    place/facts (constantly machine)]
+        (let [srv (start-server-at (:url fake) (h/temp-dir) #(assoc % :place "desktop"))
+              url (str "http://127.0.0.1:" (:port srv))]
+          (try
+            (is (h/eventually 2000 #(= machine @(:machine (:ctx srv)))) "read as it starts")
+            (testing "its status says where it lives, and what it knows of its machine"
+              (is (= ["desktop" machine] ((juxt :place :machine) (status url))))
+              (is (str/includes? (with-out-str (client/status! url))
+                                 (str "Place:    desktop; gregnix-s14: ASUS Zenbook S14 UX5406AA (laptop), NixOS 26.11 "
+                                      "(Zokor), Linux 7.2.10 (x86_64); greg, in a Hyprland session (Wayland)\n"))))
+            (testing "and so does its prompt"
+              (ask url "c1" "onde você está?")
+              (let [instructions (get-in @(:requests fake) [0 :body :instructions])]
+                (is (str/starts-with? instructions "You are Friday, a personal assistant that lives on the user's computer."))
+                (is (str/includes? instructions "\n- gregnix-s14: ASUS Zenbook S14 UX5406AA (laptop), NixOS 26.11 (Zokor), Linux 7.2.10 (x86_64).\n- greg is logged in to it, in a Hyprland session (Wayland).\n"))))
+            (finally
+              (server/stop! srv))))))))
 
 (defn ^:private function-call [call-id name arguments]
   {:body (h/sse {:type "response.output_item.added"

@@ -578,8 +578,9 @@ in
           sauron is talked to, a panel to read the conversation and ask it
           something, notifications, and `sauron-desktop` and `sauron-rofi` for
           the desktop's keys. A desktop has one user: sauron-voice listens only
-          when asked (`voice.settings.listen`), and the skins show what's said
-          (`settings.skin.captions`), unless set otherwise'';
+          when asked (`voice.settings.listen`), the skins show what's said
+          (`settings.skin.captions`), and sauron knows it lives on its user's
+          computer (`settings.place`), unless set otherwise'';
 
         user = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
@@ -1049,6 +1050,8 @@ in
       environment.systemPackages = [ cfg.skins.package ];
       environment.pathsToLink = [ "/lib/waybar" ];
       services.sauron.settings.skin.captions = lib.mkDefault true;
+      # It lives on its user's computer, rather than in a home: its prompt.
+      services.sauron.settings.place = lib.mkDefault "desktop";
 
       systemd.user.services.sauron-desktop = {
         description = "sauron on the desktop: its eye on the bar, its bubble and its panel";

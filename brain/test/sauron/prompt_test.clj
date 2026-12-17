@@ -95,7 +95,78 @@
                            "- O lixo passa terça.")))
   (is (not (str/includes? (prompt/system-prompt config/defaults now {:memory []}) "remember"))))
 
+(def ^:private zenbook
+  {:hostname "gregnix-s14" :os "NixOS 26.11 (Zokor)" :distro "nixos" :kernel "Linux 7.2.10" :arch "x86_64"
+   :model "ASUS Zenbook S14 UX5406AA" :chassis "laptop" :user "greg" :desktop "Hyprland" :display "Wayland"})
+
+(def ^:private with-hands
+  (assoc-in config/defaults [:hands :socket] "/run/sauron-hands/hands.sock"))
+
+(deftest its-machine-at-home
+  (testing "what it runs on, and with hands on NixOS, that changes by hand don't last"
+    (is (str/includes? (prompt/system-prompt with-hands now {:machine zenbook})
+                       (str "settings tool.\n"
+                            "- Your machine is gregnix-s14: ASUS Zenbook S14 UX5406AA (laptop), NixOS 26.11 (Zokor), "
+                            "Linux 7.2.10 (x86_64).\n"
+                            "- It runs NixOS: what you change on it by hand is gone at the next rebuild (its system "
+                            "comes from a configuration kept elsewhere), so prefer reading to changing, and say so.\n"
+                            "- You run on the AI model gpt-6-luna."))))
+  (testing "without hands, nothing to change it with"
+    (let [p (prompt/system-prompt config/defaults now {:machine zenbook})]
+      (is (str/includes? p "\n- Your machine is gregnix-s14: "))
+      (is (not (str/includes? p "NixOS:")))))
+  (testing "elsewhere than NixOS, changes last"
+    (is (not (str/includes? (prompt/system-prompt with-hands now {:machine (assoc zenbook :distro "fedora")})
+                            "NixOS:")))))
+
+(deftest on-a-desktop
+  (let [desktop (assoc with-hands :place "desktop")
+        p (prompt/system-prompt desktop now {:machine zenbook})]
+    (testing "it lives on the user's computer, which it knows"
+      (is (str/starts-with? p "You are sauron, a personal assistant that lives on the user's computer. You know Linux"))
+      (is (str/includes? p "like a friend who's great with computers rather than a help desk.\n"))
+      (is (str/includes? p (str "\n\nThis computer, where you run:\n"
+                                "- gregnix-s14: ASUS Zenbook S14 UX5406AA (laptop), NixOS 26.11 (Zokor), Linux 7.2.10 (x86_64).\n"
+                                "- greg is logged in to it, in a Hyprland session (Wayland).\n"
+                                "- When something on it is wrong, look before you answer, with your tools (its logs, "
+                                "processes, settings), rather than guessing.\n"
+                                "- It runs NixOS: what you change on it by hand is gone at the next rebuild (its system "
+                                "comes from a configuration kept elsewhere), so prefer reading to changing, and say what "
+                                "would have to change in its configuration.\n"
+                                "\nContext:\n"
+                                "- The date and time come just before each question (the computer's time zone is "
+                                "America/Sao_Paulo).\n"
+                                "- You don't know where the user lives. When an answer depends on it, like the weather, "
+                                "ask them which city they live in, saying you'll save it."))))
+    (testing "how it answers, read aloud or on its screen, as at home"
+      (is (str/includes? p "\n\nYour answers are read aloud, so:\n- Answer in the language the user speaks to you.\n"))
+      (is (str/includes? (prompt/system-prompt desktop now {:machine zenbook :written true})
+                         "\n\nYour answers are read on a screen, so:\n")))
+    (testing "where the user lives"
+      (is (str/includes? (prompt/system-prompt (assoc desktop :location {:city "Campinas" :region "SP" :country "BR"}) now)
+                         "\n- The user lives in Campinas, SP, BR.\n- You run on the AI model")))
+    (testing "what it knows of the computer only"
+      (let [p (prompt/system-prompt (assoc desktop :hands {:socket nil}) now {:machine (dissoc zenbook :user)})]
+        (is (str/includes? p "- gregnix-s14: ASUS Zenbook S14 UX5406AA (laptop), NixOS 26.11 (Zokor), Linux 7.2.10 (x86_64).\n\nContext:"))))
+    (testing "nothing known of it yet"
+      (is (str/includes? (prompt/system-prompt desktop now) "an honest opinion when asked.\n\nContext:\n")))
+    (testing "and what it remembers, last"
+      (is (str/ends-with? (prompt/system-prompt desktop now {:memory ["Eu uso o Emacs."]})
+                          "\n\nWhat you remember, asked to or learned from earlier conversations (follow what it says about how to answer):\n- Eu uso o Emacs.")))))
+
+(deftest no-blank-lines-left
+  (doseq [config [config/defaults with-hands (assoc config/defaults :place "desktop") (assoc with-hands :place "desktop")]
+          known [{} {:machine zenbook} {:machine zenbook :written true :memory ["x"]}]]
+    (is (not (str/includes? (prompt/system-prompt config now known) "\n\n\n")) (pr-str (:place config) known))))
+
 (deftest custom-prompt
+  (testing "with where sauron lives, and what it knows of its machine"
+    (is (= "desktop: gregnix-s14: ASUS Zenbook S14 UX5406AA (laptop), NixOS 26.11 (Zokor), Linux 7.2.10 (x86_64); greg, hands"
+           (prompt/system-prompt (assoc with-hands
+                                        :place "desktop"
+                                        :system-prompt "{{place}}: {{machine.about}}; {{machine.user}}{% if hands %}, hands{% endif %}")
+                                 now {:machine zenbook}))))
+
   (testing "systemPrompt replaces the whole template, variables included"
     (is (= "Be sauron, in America/Sao_Paulo. It's Thursday, October 15, 2026, 09:05.\n\nAlways in rhymes."
            (prompt/system-prompt (assoc config/defaults
@@ -113,5 +184,6 @@
 
 (deftest problems
   (is (nil? (prompt/problems config/defaults)))
+  (is (nil? (prompt/problems (assoc config/defaults :place "desktop"))))
   (is (= ["systemPrompt: the template doesn't render: No closing tag found for :if"]
          (prompt/problems (assoc config/defaults :system-prompt "{% if name %}Hi")))))
