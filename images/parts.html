@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- The diagram of sudox's parts, images/parts.png: 2080x1240, in the
+     station's palette (skins/station/station.css). To redraw it, put the
+     skins' fonts in fonts/ next to this (Inter.ttf, JetBrainsMono-Regular.ttf:
+     share/sudox-skins/shared/fonts of `nix build .#sudox-skins`), then:
+       google-chrome-stable --headless=new --hide-scrollbars --window-size=2080,1240 \
+         --default-background-color=00000000 --screenshot=parts.png parts.html -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Inter";
+        src: url("fonts/Inter.ttf") format("truetype");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("fonts/JetBrainsMono-Regular.ttf") format("truetype");
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      svg {
+        display: block;
+        font-family: "Inter", sans-serif;
+      }
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+      }
+      .icon {
+        fill: none;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .arrow {
+        stroke: #8a93a3;
+        stroke-width: 4;
+        fill: none;
+        marker-end: url(#head);
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="2080" height="1240" viewBox="0 0 2080 1240" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="#8a93a3" />
+        </marker>
+      </defs>
+      <rect width="2080" height="1240" rx="70" fill="#2f3542" />
+
+      <!-- body -->
+      <rect x="220" y="72" width="1484" height="1104" rx="48" fill="#353b48" stroke="#4a4f5b" stroke-width="3" />
+      <text x="272" y="144" font-size="34" fill="#ffffff" font-weight="700">body</text>
+      <text x="376" y="144" font-size="34" fill="#a4b0be">NixOS on sudonix, a PC at home, or on your desktop</text>
+
+      <!-- voice -->
+      <rect x="272" y="192" width="516" height="688" rx="40" fill="#3b414d" stroke="#4a4f5b" stroke-width="3" />
+      <text x="316" y="256" font-size="32" fill="#ffffff" font-weight="700">voice</text>
+
+      <rect x="312" y="292" width="436" height="260" rx="28" fill="#7bed9f" />
+      <g class="icon" stroke="#111621" transform="translate(352 326) scale(2.2)">
+        <path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 3.2-3 4.3-3 7.2a3.2 3.2 0 0 1-6.2 1.2M9.5 9.5a2.5 2.5 0 0 1 5 0" />
+      </g>
+      <text x="424" y="382" font-size="52" fill="#111621" font-weight="700">ears</text>
+      <text x="348" y="452" font-size="34" fill="#111621">hear you</text>
+      <text x="348" y="504" font-size="28" fill="#111621" class="mono">Silero VAD, Parakeet</text>
+
+      <rect x="312" y="588" width="436" height="260" rx="28" fill="#ff7f50" />
+      <g class="icon" stroke="#111621" transform="translate(352 626) scale(2.2)">
+        <path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2" />
+      </g>
+      <text x="424" y="678" font-size="52" fill="#111621" font-weight="700">mouth</text>
+      <text x="348" y="748" font-size="34" fill="#111621">speaks</text>
+      <text x="348" y="800" font-size="28" fill="#111621" class="mono">Pocket TTS, Supertonic</text>
+
+      <!-- brain -->
+      <rect x="940" y="440" width="480" height="260" rx="28" fill="#5352ed" />
+      <g class="icon" stroke="#ffffff" transform="translate(976 476) scale(2.2)">
+        <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" />
+      </g>
+      <text x="1052" y="530" font-size="52" fill="#ffffff" font-weight="700">brain</text>
+      <text x="976" y="600" font-size="34" fill="#ffffff">thinks and answers</text>
+      <text x="976" y="652" font-size="28" fill="#c9ccff" class="mono">Babashka</text>
+
+      <!-- OpenAI -->
+      <rect x="1768" y="470" width="272" height="200" rx="28" fill="none" stroke="#8a93a3" stroke-width="3" stroke-dasharray="14 10" />
+      <text x="1804" y="540" font-size="34" fill="#ffffff" font-weight="700">OpenAI</text>
+      <text x="1804" y="592" font-size="30" fill="#a4b0be">Responses API</text>
+      <text x="1804" y="634" font-size="30" fill="#a4b0be">web search</text>
+
+      <!-- hands -->
+      <rect x="840" y="868" width="420" height="260" rx="28" fill="#eccc68" />
+      <g class="icon" stroke="#111621" transform="translate(876 906) scale(2.2)">
+        <path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" />
+      </g>
+      <text x="952" y="958" font-size="52" fill="#111621" font-weight="700">hands</text>
+      <text x="876" y="1028" font-size="34" fill="#111621">act on the machine</text>
+      <text x="876" y="1080" font-size="28" fill="#111621" class="mono">volume, shell</text>
+
+      <!-- skins -->
+      <rect x="1300" y="868" width="360" height="260" rx="28" fill="#1e90ff" />
+      <g transform="translate(1366 940) scale(0.36)">
+        <circle r="56" fill="none" stroke="#111621" stroke-width="13" />
+        <circle r="23" fill="#111621" />
+        <circle cx="9" cy="-9" r="7" fill="#1e90ff" />
+      </g>
+      <text x="1412" y="958" font-size="52" fill="#111621" font-weight="700">skins</text>
+      <text x="1336" y="1028" font-size="34" fill="#111621">what it's up to</text>
+      <text x="1336" y="1080" font-size="28" fill="#111621" class="mono">a page, a bar</text>
+
+      <!-- outside -->
+      <g class="icon" stroke="#e6e8ec" transform="translate(80 386) scale(2.6)">
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+      </g>
+      <text x="112" y="508" font-size="30" fill="#a4b0be" text-anchor="middle">mic</text>
+      <g class="icon" stroke="#e6e8ec" transform="translate(80 686) scale(2.6)">
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+        <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+      </g>
+      <text x="112" y="804" font-size="30" fill="#a4b0be" text-anchor="middle">speaker</text>
+      <g class="icon" stroke="#e6e8ec" transform="translate(1859 962) scale(2.6)">
+        <rect x="3" y="4.5" width="18" height="12" rx="1.5" />
+        <path d="M8.5 20h7M12 16.5V20" />
+      </g>
+      <text x="1892" y="1084" font-size="30" fill="#a4b0be" text-anchor="middle">screen, bar</text>
+
+      <!-- what goes where -->
+      <path class="arrow" d="M168 422H296" />
+      <path class="arrow" d="M748 480H926" />
+      <path class="arrow" d="M940 660H764" />
+      <path class="arrow" d="M308 718H180" />
+      <path class="arrow" d="M1436 570H1752" style="marker-start: url(#head)" />
+      <path class="arrow" d="M1080 700V852" />
+      <text x="1056" y="792" font-size="28" fill="#a4b0be" class="mono" text-anchor="end">tools</text>
+      <path class="arrow" d="M1360 700V852" />
+      <text x="1384" y="792" font-size="28" fill="#a4b0be" class="mono">events</text>
+      <path class="arrow" d="M1660 998H1828" />
+    </svg>
+  </body>
+</html>
