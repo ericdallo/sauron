@@ -43,7 +43,9 @@
           services.sudox.package = lib.mkDefault packages.sudox;
           services.sudox.voice.package = lib.mkDefault packages.sudox-voice;
           services.sudox.music.package = lib.mkDefault packages.sudox-music;
-          services.sudox.skins.package = lib.mkDefault packages.sudox-skins;
+          # The skins' windows load the system's GPU drivers and the waybar
+          # plugin loads into the system's waybar: built with the system's
+          # nixpkgs, the module's default.
         };
 
       # A computer sudox acts on, once paired with it: see body/README.md.

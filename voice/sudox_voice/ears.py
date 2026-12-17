@@ -249,7 +249,9 @@ class Ears:
             self._release()
         partial = main = pause = utterance = window = None
         discard = False
-        self.tell(self._idle())
+        if until is None or not until():
+            # Unless sudox's answer is over already: the voice says what's next.
+            self.tell(self._idle())
         while True:
             if until is not None and utterance is None and until():
                 return None

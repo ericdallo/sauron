@@ -14,6 +14,7 @@
 , wrapGAppsHook4
 , makeWrapper
 , nodejs-slim
+, shellcheck
 , inter
 , jetbrains-mono
 , wlr-randr
@@ -49,12 +50,13 @@ stdenv.mkDerivation {
     runHook postBuild
   '';
 
-  # What the pages show (view.js), without a browser.
-  nativeCheckInputs = [ nodejs-slim ];
+  # What the pages show (view.js), without a browser; and rofi's script.
+  nativeCheckInputs = [ nodejs-slim shellcheck ];
   doCheck = true;
   checkPhase = ''
     runHook preCheck
     node --test
+    shellcheck desktop/rofi.sh
     runHook postCheck
   '';
 
@@ -73,6 +75,9 @@ stdenv.mkDerivation {
     cp station/kiosk.js $apps/station/
     cp desktop/{app,act,bar,eye,notify,popups,sudox,tooltip}.js $apps/desktop/
     install -Dm755 sudox-waybar.so $out/lib/waybar/sudox.so
+    mkdir -p $out/bin
+    substitute desktop/rofi.sh $out/bin/sudox-rofi --replace-fail @desktop@ $out/bin/sudox-desktop
+    chmod +x $out/bin/sudox-rofi
     fonts=$web/shared/fonts
     mkdir -p $fonts
     cp ${inter}/share/fonts/truetype/InterVariable.ttf $fonts/Inter.ttf

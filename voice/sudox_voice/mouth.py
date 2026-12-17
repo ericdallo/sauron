@@ -199,9 +199,11 @@ def where(e):
 
 class Answering:
     """An answer under way, on a thread of its own running `answer()`:
-    `done` once it's over, and its Turn (`turn()`, which waits for it)."""
+    `done` once it's over, and its Turn (`turn()`, which waits for it).
+    `over()` runs once it's done: whatever waits on `done` sees it over
+    first, never something in between."""
 
-    def __init__(self, answer):
+    def __init__(self, answer, over=lambda: None):
         self.done = threading.Event()
         self._turn = self._error = None
 
@@ -212,6 +214,7 @@ class Answering:
                 self._error = e
             finally:
                 self.done.set()
+                over()
 
         threading.Thread(target=run, daemon=True, name="answer").start()
 
@@ -304,7 +307,9 @@ class Mouth:
                 log.warning("an announcement didn't stop: answering anyway")
                 late = True
         self.tell("answering")
-        return Answering(lambda: self._answer(heard, command, cut_off))
+        # It answers until its answer is done: the voice, waiting on that,
+        # never sees it neither answering nor done.
+        return Answering(lambda: self._answering(heard, command, cut_off), over=self._answered)
 
     def announce(self, text, sound=None):
         """Says `text` though no one asked (a timer going off, say), after
@@ -341,11 +346,8 @@ class Mouth:
                 announced.set()
         return True
 
-    def _answer(self, heard, command, cut_off):
-        try:
-            return self._answering(heard, command, cut_off)
-        finally:
-            self.state = None
+    def _answered(self):
+        self.state = None
 
     def _answering(self, heard, command, cut_off):
         turn = Turn(heard.speech_end, heard.seconds, heard.peak_db, heard.speculated)

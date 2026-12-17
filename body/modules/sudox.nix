@@ -129,6 +129,11 @@ let
       };
     } // lib.optionalAttrs voiceEchoCancel {
       mic = echoMic;
+    } // lib.optionalAttrs cfg.skins.desktop.enable {
+      # A desktop's: listening only when clicked (or a key), in the same
+      # conversation as what's typed in its panel.
+      listen = "asked";
+      conversationId = "desktop";
     })
     cfg.voice.settings);
 in
@@ -533,10 +538,13 @@ in
       package = lib.mkOption {
         type = lib.types.package;
         default = packages.sudox-skins;
-        defaultText = lib.literalMD "sudox-skins, built from this repo (`body/packages`)";
+        defaultText = lib.literalMD "sudox-skins, built from this repo (`body/packages`) with the system's nixpkgs";
         description = ''
           The sudox-skins package: the skins' pages, which sudox serves
-          (`settings.skin.dir`) once one is enabled, and their windows.
+          (`settings.skin.dir`) once one is enabled, their windows, and the
+          waybar plugin. Built with the system's nixpkgs: its windows load
+          the system's GPU drivers, and the plugin the system's GTK, in
+          waybar.
         '';
       };
 
@@ -561,6 +569,41 @@ in
           '';
         };
       };
+
+      desktop = {
+        enable = lib.mkEnableOption ''
+          the desktop's skin (skins/desktop/ in the repo): sudox's eye on the
+          bar (waybar's `cffi/sudox` module, from
+          /run/current-system/sw/lib/waybar/sudox.so), a bubble under it while
+          sudox is talked to, a panel to read the conversation and ask it
+          something, notifications, and `sudox-desktop` and `sudox-rofi` for
+          the desktop's keys. A desktop has one user: sudox-voice listens only
+          when asked (`voice.settings.listen`), and the skins show what's said
+          (`settings.skin.captions`), unless set otherwise'';
+
+        user = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = cfg.user;
+          defaultText = lib.literalExpression "config.services.sudox.user";
+          example = "alice";
+          description = ''
+            Whose graphical session runs it: a systemd user service of theirs,
+            `sudox-desktop`, started with `graphical-session.target` (or by the
+            compositor: `systemctl --user start sudox-desktop`).
+          '';
+        };
+
+        keys = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "Super+S to type · Super+Shift+S to talk";
+          description = ''
+            What the desktop's keys do, as its compositor binds them
+            (`sudox-desktop panel`, `sudox-desktop talk`), for the eye's
+            tooltip. null: it doesn't say.
+          '';
+        };
+      };
     };
   };
 
@@ -568,8 +611,12 @@ in
     {
       assertions = [
         {
-          assertion = cfg.voice.enable || cfg.hands.enable || cfg.skins.station.enable || cfg.update.enable -> cfg.enable;
+          assertion = cfg.voice.enable || cfg.hands.enable || cfg.skins.station.enable || cfg.skins.desktop.enable || cfg.update.enable -> cfg.enable;
           message = "services.sudox.voice, .hands, .skins and .update go with sudox: enable services.sudox.";
+        }
+        {
+          assertion = cfg.skins.desktop.enable -> cfg.skins.desktop.user != null;
+          message = "services.sudox.skins.desktop runs in a user's session: set services.sudox.user.";
         }
         {
           assertion = cfg.voice.enable -> cfg.voice.user != null;
@@ -993,8 +1040,31 @@ in
       };
     })
 
-    (lib.mkIf cfg.skins.station.enable {
+    (lib.mkIf (cfg.skins.station.enable || cfg.skins.desktop.enable) {
       services.sudox.settings.skin.dir = lib.mkDefault "${cfg.skins.package}/share/sudox-skins";
+    })
+
+    (lib.mkIf cfg.skins.desktop.enable {
+      # sudox-desktop, sudox-rofi, and the waybar plugin at a path that stays.
+      environment.systemPackages = [ cfg.skins.package ];
+      environment.pathsToLink = [ "/lib/waybar" ];
+      services.sudox.settings.skin.captions = lib.mkDefault true;
+
+      systemd.user.services.sudox-desktop = {
+        description = "sudox on the desktop: its eye on the bar, its bubble and its panel";
+        wantedBy = [ "graphical-session.target" ];
+        partOf = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        unitConfig.ConditionUser = cfg.skins.desktop.user;
+        serviceConfig = {
+          ExecStart = "${cfg.skins.package}/bin/sudox-desktop --url ${sudoxUrl}"
+            + lib.optionalString (cfg.skins.desktop.keys != null) " --keys ${lib.escapeShellArg cfg.skins.desktop.keys}";
+          Restart = "on-failure";
+          RestartSec = 2;
+          LockPersonality = true;
+          NoNewPrivileges = true;
+        };
+      };
     })
 
     (lib.mkIf (cfg.skins.station.enable && cfg.skins.station.user != null) {

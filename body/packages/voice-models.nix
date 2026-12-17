@@ -1,5 +1,5 @@
 # The speech models sudox-voice uses by default, pinned (services.sudox.voice).
-{ lib, fetchurl, fetchzip, runCommand }:
+{ lib, fetchurl, runCommand }:
 
 let
   # Files, each fetched from `url path`, laid out as their paths say.
@@ -49,11 +49,19 @@ let
 in
 {
   # Speech to text: Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0), int8, exported
-  # for sherpa-onnx. 25 European languages, told apart from the audio.
-  parakeet = fetchzip {
+  # for sherpa-onnx. 25 European languages, told apart from the audio. Its
+  # export of August 2025, the one sudox was measured with (plans/voice.md):
+  # the release's tarball was replaced since, with newer exports.
+  parakeet = huggingFaceFiles {
     name = "parakeet-tdt-0.6b-v3-int8";
-    url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2";
-    hash = "sha256-3zMIAaTYBJZB8rXgaxHZdgBqBbrrLLN7USLH+JNTaDY=";
+    repo = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
+    rev = "2bda32ec70b097a55adaa07d9a7173915b43cc78";
+    files = {
+      "encoder.int8.onnx" = "sha256-rPwrRFY3fhXQTwJDr1QLf+fJkvjYmNdRzxNMOlX9Ikc=";
+      "decoder.int8.onnx" = "sha256-F55QxD0aneeciiQUmi+brG61mBgj8qLtiNZVskJI204=";
+      "joiner.int8.onnx" = "sha256-MWTBP8KCEAlEDSD8tf3Hi/8otNsvjQ8LMpEBcZwJSLM=";
+      "tokens.txt" = "sha256-1YVEZ56kvGrFY9H1Ret9R0vWz6Rn8KbiwdwcfTfjw10=";
+    };
   };
 
   # The same in fp32, ~2.5 GB: it hears more, for twice the memory
