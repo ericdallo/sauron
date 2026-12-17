@@ -19,7 +19,7 @@ You connect it to your AI provider and install it in a separated machine with op
 |--------------------------------|--------------------------------------------------------------------------------------------|------------------------------------------|
 | [brain](brain/README.md)       | The core, the server that answers, and the `sudox` CLI                                      | Babashka                                 |
 | [voice](voice/README.md)       | Its ears and mouth: hears its name, turns speech into text and the answer back into speech | Python, Parakeet, Pocket TTS, Supertonic |
-| [skins](skins/README.md)       | A page, fullscreen on its screen, showing what it's up to                                  | HTML, CSS, JS                            |
+| [skins](skins/README.md)       | What shows what it's up to: a page fullscreen on its screen, its eye on a desktop's bar    | HTML, CSS, JS, GJS, C                    |
 | [hands](brain/README.md#hands) | Runs things on the machine for the brain, which is sandboxed                               | Babashka                                 |
 | [music](music/README.md)       | Its player: plays music on its speaker, from YouTube Music                                 | Python, mpv, yt-dlp                      |
 | [body](body/README.md)         | What it runs on: a NixOS module, a PC set up just for sudox                                 | Nix                                      |

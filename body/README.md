@@ -147,6 +147,15 @@ there, once someone asks for an update.
 By hand, on sudonix: `sudo nix flake update --flake /etc/nixos`, then
 `sudo nixos-rebuild switch`.
 
+## On a desktop
+
+sudox also runs on the computer you work on, a sudox of its own
+(`services.sudox.skins.desktop`): its eye on waybar, a panel to ask it
+something, and its voice listening only when you click the eye or press a
+key, so another sudox in the room doesn't answer for it. See
+[desktop](../skins/desktop/README.md). Its hands run as you: with
+`services.sudox.hands`, sudox can do on the machine whatever you can.
+
 ## Computers
 
 sudox can act on your other computers ([Computers](../brain/README.md#computers)),
