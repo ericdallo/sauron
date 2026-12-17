@@ -4,15 +4,21 @@
 // showing the desktop's page as sauron serves it (index.html), through
 // WebKit, transparent around it. The page tells the app what it wants
 // (window.webkit.messageHandlers.sauron.postMessage); the app calls it back
-// (window.desktop, desktop.js).
+// (window.desktop, desktop.js). While sauron can't serve it (not up yet,
+// restarting), they try again every few seconds, showing nothing meanwhile.
 
 import Gdk from "gi://Gdk?version=4.0";
+import GLib from "gi://GLib";
 import Gtk from "gi://Gtk?version=4.0";
 import LayerShell from "gi://Gtk4LayerShell";
 import WebKit from "gi://WebKit?version=6.0";
 
 // Between the bar and a popup, and between a popup and the screen's edges (px).
 const GAP = 6;
+// How long until a popup asks sauron for its page again, once it couldn't
+// have it (s); longer when sauron answered, but not with the page.
+const RETRY_S = 2;
+const RETRY_ANSWERED_S = 6;
 
 let styled = false;
 
@@ -65,9 +71,38 @@ export class Popup {
       new Gtk.UriLauncher({ uri }).launch(null, null, null);
       return true;
     });
+    // sauron isn't up, or restarts (a system switch restarts this app first):
+    // its page again in a moment, rather than WebKit's error page, which
+    // would stay. Not when a load was only cut short by another, or by its
+    // policy (a link opened in the browser).
+    this.view.connect("load-failed", (_view, _event, _uri, error) => {
+      const interrupted =
+        error.matches(WebKit.NetworkError, WebKit.NetworkError.CANCELLED) ||
+        GLib.quark_to_string(error.domain) === "WebKitPolicyError";
+      if (interrupted) return false;
+      this.retry(RETRY_S);
+      return true;
+    });
+    this.view.connect("load-changed", (_view, event) => {
+      if (event !== WebKit.LoadEvent.FINISHED) return;
+      const status = this.view.get_main_resource()?.get_response()?.get_status_code();
+      if (status && status !== 200) this.retry(RETRY_ANSWERED_S);
+    });
+    this.view.connect("web-process-terminated", () => this.retry(RETRY_S));
     this.window.set_child(this.view);
     this.url = url;
+    this.retrying = 0;
     this.view.load_uri(url);
+  }
+
+  /** Its page again in `seconds`, once (the last call wins). */
+  retry(seconds) {
+    if (this.retrying) GLib.source_remove(this.retrying);
+    this.retrying = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
+      this.retrying = 0;
+      this.view.load_uri(this.url);
+      return GLib.SOURCE_REMOVE;
+    });
   }
 
   get shown() {
