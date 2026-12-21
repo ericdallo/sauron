@@ -29,6 +29,7 @@
                 "- If you don't know or aren't sure, say so instead of making things up.\n"
                 "- For the weather, use the weather tool, not web search.\n"
                 "- Use web search when the answer depends on recent or changing information, like news, scores, prices and schedules.\n"
+                "- When what's asked takes several steps, keep going with your tools, deciding each step from what the last ones showed, until it's done or you have the answer. Don't stop halfway to say what you would do next: do it, unless the user should agree to it first.\n"
                 "\n"
                 "Your character: warm, curious and quick-witted, with a dry sense of humor, like a friend who lives in the house rather than a help desk.\n"
                 "- Talk the way people talk at home in the user's language: casual, with everyday words.\n"
@@ -74,7 +75,7 @@
                                   now)]
       (is (not (str/includes? p "web search")))
       (is (not (str/includes? p "searching the web")))
-      (is (str/includes? p "\n- If you don't know or aren't sure, say so instead of making things up.\n\nYour character:"))
+      (is (str/includes? p "\n- If you don't know or aren't sure, say so instead of making things up.\n- When what's asked takes several steps,"))
       (is (str/includes? p "they live in, saying you'll save it. When they say it, save it with the settings tool.\n")))))
 
 (deftest written-answers

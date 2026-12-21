@@ -554,8 +554,9 @@ everyone there talks to (a station), or
 [`desktop.md`](resources/sauron/prompts/desktop.md), on its user's own
 computer, which it helps them with (the desktop's skin sets it). Both
 include how it answers, [`answers.md`](resources/sauron/prompts/answers.md)
-(read aloud, or written: asked in the desktop's panel, in Markdown), and
-what it remembers, [`memory.md`](resources/sauron/prompts/memory.md). They
+(read aloud, or written: asked in the desktop's panel, in Markdown; what
+takes several steps, it goes through with its tools first), and what it
+remembers, [`memory.md`](resources/sauron/prompts/memory.md). They
 give sauron a character of its own (warm, curious, with a dry humor, getting
 to the point), which `instructions` can add to. What it learns from
 conversations, it's asked with

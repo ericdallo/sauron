@@ -236,14 +236,18 @@
 
 (defn ^:private replayed
   "How an output item goes back to the model along with the results of its
-  tool calls (nothing is stored between requests), or nil."
-  [{:keys [type id summary encrypted_content] :as item}]
+  tool calls (nothing is stored between requests), or nil. A message keeps
+  its phase, when it has one: what newer models say before calling a tool is
+  commentary, which without it they may take for their answer, ending the
+  turn after that tool."
+  [{:keys [type id summary encrypted_content phase] :as item}]
   (case type
     "reasoning" (when encrypted_content
                   {:type "reasoning" :id id :summary (or summary []) :encrypted_content encrypted_content})
     "function_call" (select-keys item [:type :call_id :name :arguments])
     "message" (when-let [text (not-empty (message-text item))]
-                {:role "assistant" :content text})
+                (cond-> {:role "assistant" :content text}
+                  phase (assoc :phase phase)))
     nil))
 
 (defn ^:private tool-result

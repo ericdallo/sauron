@@ -171,6 +171,28 @@
                  (:input second-request)))
           (is (nil? (:tool_choice second-request))))))))
 
+(deftest sends-back-the-phase-of-what-the-model-said
+  ;; Newer models mark what they say before calling a tool as commentary:
+  ;; sent back without it, it may be taken for their answer.
+  (h/with-fake [fake [{:body (apply h/sse (concat [{:type "response.output_item.added" :item {:type "message"}}
+                                                   {:type "response.output_text.delta" :delta "Vou ver."}
+                                                   {:type "response.output_item.done"
+                                                    :item {:type "message" :role "assistant" :phase "commentary"
+                                                           :content [{:type "output_text" :text "Vou ver."}]}}]
+                                                  (function-call "call_1" "memory" "{}")
+                                                  [(completed 10 5)]))}
+                      (text-answer "Pronto.")]]
+    (with-redefs [http/api-key (constantly "k")]
+      (let [result (openai/stream-reply! (cfg (:url fake))
+                                         (assoc request :tools [memory-tool] :call-tool (constantly "ok"))
+                                         identity identity)
+            [_ second-request] (map :body @(:requests fake))]
+        (is (= "Vou ver. Pronto." (:text result)))
+        (is (= [{:role "assistant" :content "Vou ver." :phase "commentary"}
+                {:type "function_call" :call_id "call_1" :name "memory" :arguments "{}"}
+                {:type "function_call_output" :call_id "call_1" :output "ok"}]
+               (drop (count (:messages request)) (:input second-request))))))))
+
 (deftest asks-for-an-answer-after-too-many-tool-calls
   (let [n (dec openai/max-requests)]
     (is (<= 20 n) "plenty for a turn")
