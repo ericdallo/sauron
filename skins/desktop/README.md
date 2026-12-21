@@ -20,7 +20,8 @@ notifications. Made for waybar, on any Wayland compositor with layer-shell
   away a few seconds after. Clicking it opens the panel. While sauron
   listens, it takes the keyboard, for Esc, and gives it back once it's done
   listening, or as soon as you press Esc.
-- **The panel**, with a key or a right-click: the conversation, the
+- **The panel**, with a key or a right-click: what sauron is doing and the
+  AI model it runs on, the conversation, the
   answers' Markdown (tables, code) shown, the tools sauron used folded, and a
   box to ask it something (Enter sends, Shift+Enter is a new line, Esc
   closes, or first stops sauron listening; its button talks, or stops the

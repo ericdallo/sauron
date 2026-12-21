@@ -166,6 +166,11 @@ button {
   color: var(--soft);
 }
 
+/* The AI model it runs on, after what it's doing: dimmer still. */
+.title .model {
+  color: var(--muted);
+}
+
 .chat {
   flex: 1;
   margin: 0;

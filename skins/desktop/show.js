@@ -6,9 +6,13 @@ import { CAPTIONS_MS, chat, mode, pipeline, voiceState } from "../shared/view.js
 import { markdown } from "./markdown.js";
 import { says } from "./tooltip.js";
 
-/** The panel's header: {name, says}: sauron · ready. */
+/**
+ * The panel's header: {name, says, model}: sauron · ready · gpt-6-luna, the
+ * AI model it runs on ("" when it doesn't say, or can't be reached).
+ */
 export function header(state, now, offline = false) {
-  return { name: state?.name || "sauron", says: says(mode(state, now, offline)) };
+  const model = !offline && typeof state?.model === "string" ? state.model.trim() : "";
+  return { name: state?.name || "sauron", says: says(mode(state, now, offline)), model };
 }
 
 const step = (item) => ({ icon: item.icon, label: item.label, detail: item.detail, running: item.running });

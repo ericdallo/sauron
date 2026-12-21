@@ -102,6 +102,8 @@ function drawPanel(s, t) {
   $("name").textContent = h.name;
   $("panel").setAttribute("aria-label", h.name);
   $("says").textContent = h.says;
+  $("model").textContent = h.model;
+  $("model-part").hidden = !h.model;
   $("input").placeholder = `Ask ${h.name}, or tell it to do something…`;
   $("input").setAttribute("aria-label", $("input").placeholder);
   drawMic(s, t);

@@ -133,9 +133,12 @@ describe("the bubble", () => {
 });
 
 describe("the panel", () => {
-  it("says what sauron is doing", () => {
-    assert.deepEqual(header(state(), now), { name: "sauron", says: "ready" });
-    assert.deepEqual(header(null, now, true), { name: "sauron", says: "offline" });
+  it("says what sauron is doing, and the model it runs on", () => {
+    assert.deepEqual(header(state(), now), { name: "sauron", says: "ready", model: "" });
+    assert.deepEqual(header(state({ model: "gpt-6-luna" }), now), { name: "sauron", says: "ready", model: "gpt-6-luna" });
+    assert.deepEqual(header(state({ model: null }), now), { name: "sauron", says: "ready", model: "" });
+    assert.deepEqual(header(null, now, true), { name: "sauron", says: "offline", model: "" });
+    assert.deepEqual(header(state({ model: "gpt-6-luna" }), now, true), { name: "sauron", says: "offline", model: "" }, "unknown while away");
   });
 
   it("shows the conversation, the tools used in a row together, the answer as HTML", () => {
