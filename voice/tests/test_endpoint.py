@@ -21,12 +21,12 @@ def endpointer(**kw):
     return Endpointer(1, 0.1, **options)
 
 
-def feed(ep, probs, start=0):
+def feed(ep, probs, start=0, for_sauron=True):
     """Pushes a frame per probability (frame i is the byte i + start, mod 256)
     and returns the events with the index of the frame that caused them."""
     events = []
     for i, p in enumerate(probs):
-        if (event := ep.push(bytes([(start + i) % 256]), p)) is not None:
+        if (event := ep.push(bytes([(start + i) % 256]), p, for_sauron)) is not None:
             events.append((start + i, event))
     return events
 
@@ -93,6 +93,20 @@ class EndpointerTest(unittest.TestCase):
         # Longer ones end after the usual pause.
         ep.reset()
         self.assertEqual(End, type(feed(ep, [SPEECH] * 9 + [SILENCE] * 6)[-1][1]))
+
+    def test_what_others_say_ends_sooner(self):
+        probs = [SPEECH] * 9 + [SILENCE] * 12
+
+        def ends(for_sauron):
+            ep = endpointer(end_silence_s=1.2, others_end_silence_s=0.6, speculate_s=0)
+            return [(i, type(e)) for i, e in feed(ep, probs, for_sauron=for_sauron)]
+
+        self.assertEqual([(14, End)], ends(False), "after 6 silent frames (0.6 s)")
+        self.assertEqual([(20, End)], ends(True), "said to sauron: after 12 (1.2 s)")
+        # Just a wake word waits as long either way.
+        ep = endpointer(others_end_silence_s=0.3, short_speech_s=0.8, short_end_silence_s=1.2, speculate_s=0)
+        events = feed(ep, [SPEECH] * 4 + [SILENCE] * 14, for_sauron=False)
+        self.assertEqual([(15, End)], [(i, type(e)) for i, e in events])
 
     def test_needs_consecutive_voiced_frames_to_start(self):
         self.assertEqual([], feed(endpointer(), [SPEECH, SILENCE] * 20))

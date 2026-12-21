@@ -5,6 +5,23 @@ what was tried in October 2026, what it measured, what the user liked, and
 why sauron speaks the way it does. The numbers come from sauronix itself unless
 said otherwise.
 
+## December 21, 2026: time to think
+
+Talking to sauron from the desktop's bar, the user found it answered while
+they were still thinking of the next word: 600 ms of silence ended what
+they said (listening when asked, its mic then went off, what came next
+lost), and that day's log had a turn cut at 15 s, the most an utterance
+lasted. The same on every skin, as the user asked: what's said to sauron
+now ends after 1.2 s of silence (`endSilenceMs`), as long as after a name
+alone (`short_end_silence_s`), and lasts 60 s at most
+(`maxUtteranceSeconds`). What isn't known to be for sauron still ends
+after 600 ms (`ears.OTHERS_END_SILENCE_S`): people talk on after short
+pauses, and sauron's name, which has to come first, would otherwise be
+lost at the end of what someone said just before calling it. To check on
+the station: answers come 0.6 s later after speech; and with the TV on,
+the VAD taking its speech for more of what's said, a request may now run
+on until a 1.2 s pause in it, or a minute.
+
 ## December 17, 2026: Sauron
 
 Its first name, one syllable, wasn't heard often enough: from afar or said

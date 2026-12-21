@@ -78,8 +78,10 @@ DEFAULTS = {
         # (see echo.py).
         "threads": 4,
     },
-    # Silence after speech that ends an utterance.
-    "endSilenceMs": 600,
+    # Silence after speech that ends what's said to sauron: time to think of
+    # the next word. What isn't known to be for it ends sooner (see
+    # ears.OTHERS_END_SILENCE_S).
+    "endSilenceMs": 1200,
     # A pause this long starts transcribing in the background, in case it
     # turns out to be the end. 0: wait for the end.
     "speculateMs": 250,
@@ -89,7 +91,7 @@ DEFAULTS = {
     # 0: only at pauses.
     "partialMs": 300,
     # Longer utterances are cut.
-    "maxUtteranceSeconds": 15,
+    "maxUtteranceSeconds": 60,
     # After an answer, for this long, what's said from where whoever sauron
     # answered talked from needs no wake word (see loop.Voice.follow), as far
     # as a ReSpeaker XVF3800 tells where speech comes from. 0: never.

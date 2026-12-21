@@ -8,7 +8,10 @@ up to it.
 ## A turn
 
 1. [Silero VAD](https://github.com/snakers4/silero-vad) tells speech from
-   silence. 600 ms of silence ends what you said.
+   silence. 1.2 s of silence ends what you say to sauron, time to think of
+   the next word, and it lasts a minute at most. What isn't known to be for
+   it yet ends after 600 ms: its name comes first (see 3), and would be lost
+   at the end of what someone said just before calling it.
 2. [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3),
    through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), turns it into
    text, in any of 25 European languages. While you're still talking, a
@@ -28,7 +31,7 @@ up to it.
    Someone elsewhere in the room still has to say it, and nobody while
    music plays. What isn't known to be for sauron is only transcribed as
    far as its name could be, its first 3 s: a TV, or people talking, can go
-   on for the 15 s an utterance lasts at most, many times an hour.
+   on for the minute an utterance lasts at most, many times an hour.
 4. A short tick says it got it, and the brain answers, streamed. When sauron
    looks something up before saying anything (the web, the weather, the
    home's state), it says so meanwhile, "Buscando." or "Checando.", phrases
@@ -228,10 +231,10 @@ or `$SAURON_VOICE_CONFIG`), merged over the defaults in
 | `tts.language` | `"pt"` | What Supertonic reads, the language sauron answers in: `en`, `es`, `fr` and 28 more. Pocket's model reads one, Portuguese |
 | `tts.steps` | `5` | Supertonic: fewer are faster, and worse (with 3 it drops words) |
 | `tts.threads` | `4` | Pocket and Supertonic: Supertonic's fastest on sauronix's 4 cores, as nothing is transcribed while it talks, unless heard over it. On a Core Ultra 7 155H, 6, its performance cores: Supertonic's fastest there, and Pocket's faster than 2 or 4 |
-| `endSilenceMs` | `600` | Silence that ends what you said |
+| `endSilenceMs` | `1200` | Silence that ends what you say to sauron. What isn't known to be for it (its name not heard yet) ends after 600 ms, or this when shorter |
 | `speculateMs` | `250` | A pause this long starts transcribing, in case it's the end. `0`: wait for the end |
 | `partialMs` | `300` | How much more you have to say before what you've said so far is transcribed again. `0`: only at pauses, without the second model |
-| `maxUtteranceSeconds` | `15` | Longer is cut |
+| `maxUtteranceSeconds` | `60` | Longer is cut |
 | `followUpSeconds` | `8` | After an answer, how long what's said from within 30° of where whoever asked was needs no name, as a ReSpeaker XVF3800 tells (without one, only after its name alone or a question). `0`: never |
 | `fillers` | `true` | What it says while sauron looks something up before saying anything, taking turns: "Buscando." or "Procurando." for the web, "Checando." or "Tô vendo." for the weather, its machine or Home Assistant's state (in English with an English voice; nothing in other languages). `false`: nothing. Or its own: `{"search": [...], "check": [...]}`, a kind left out getting none |
 | `musicUtteranceSeconds` | `4` | While sauron plays music, until it hears its name: how long each window it looks for the name in is. They overlap by 1 s. From 2 to `maxUtteranceSeconds` |

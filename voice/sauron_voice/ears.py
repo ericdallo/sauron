@@ -33,6 +33,12 @@ HEAD_S = 3.0
 # Over music, how much each window overlaps the one before: a name said
 # across a cut is whole in one of them.
 MUSIC_OVERLAP_S = 1.0
+# While what's said isn't known to be for sauron, this much silence ends it
+# (or endSilenceMs, when shorter), unlike what's said to sauron: people talk
+# on after short pauses, and sauron's name, which has to come first (see
+# wake.MAX_LEADING_WORDS), would be lost at the end of what someone said just
+# before calling it.
+OTHERS_END_SILENCE_S = 0.6
 # While sauron answers, how long it waits for a frame at most before seeing
 # whether it's done.
 UNTIL_S = 0.1
@@ -202,10 +208,12 @@ class Ears:
         self.forgetting = False  # what was being said is to be forgotten (see forget)
         self.finishing = False  # what's being said is over, as whoever said it says (see finish)
         self.heard_at = time.monotonic()  # when it last took a frame from the mic, or found none
+        end_silence_s = settings["endSilenceMs"] / 1000
         self.endpointer = Endpointer(
             frame_bytes,
             frame_s,
-            end_silence_s=settings["endSilenceMs"] / 1000,
+            end_silence_s=end_silence_s,
+            others_end_silence_s=min(end_silence_s, OTHERS_END_SILENCE_S),
             speculate_s=settings["speculateMs"] / 1000,
             max_s=settings["maxUtteranceSeconds"],
         )
@@ -274,7 +282,7 @@ class Ears:
             prob = self.vad(frame)
             if self.echo is not None and not self.endpointer.started:
                 prob = self.echo.gate(t, frame, prob)
-            event = self.endpointer.push(frame, prob)
+            event = self.endpointer.push(frame, prob, utterance is not None and utterance.for_sauron())
             if self.finishing and not isinstance(event, End):
                 self.finishing = False
                 event = self.endpointer.finish()

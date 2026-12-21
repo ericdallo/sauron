@@ -140,6 +140,22 @@ class ListenTest(unittest.TestCase):
         self.assertIsNone(heard.acked)
         self.assertEqual([], e.chimes)
 
+    def test_what_is_said_to_sauron_leaves_time_to_think(self):
+        # A second to think of the next word, in what needs no name (asked
+        # to listen, say), after its name alone, or once a guess heard it...
+        parts = (("S", 1.0), (".", 1.0), ("S", 1.0), (".", 1.5))
+        settings = {**SETTINGS, "endSilenceMs": 1200}
+        whole = SPEECH * 31 + SILENCE * 31 + SPEECH * 31 + SILENCE * 6
+        self.assertEqual(whole, ears(frames(*parts), settings=settings).listen().pcm)
+        awake = ears(frames(*parts), wake=KRUG, awake="awake", settings=settings)
+        self.assertEqual(whole, awake.listen().pcm)
+        named = ears(mic=slow_mic(*parts), wake=KRUG, stt=FakeStt("Krug, que horas são?"), settings=settings)
+        self.assertEqual(whole, named.listen().pcm)
+        # ...but what isn't known to be for sauron ends after 0.6 s: its
+        # name, first in what's said to it, isn't lost at the end of it.
+        others = ears(frames(*parts), wake=KRUG, settings=settings).listen()
+        self.assertEqual(SPEECH * 31 + SILENCE * 6, others.pcm)
+
     def test_a_click_is_heard_then_dropped(self):
         # Speech too short to be anything, then silence: back to listening.
         e = ears(frames(("S", 0.1), (".", 1.5)))

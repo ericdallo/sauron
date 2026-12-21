@@ -35,10 +35,12 @@ class Endpointer:
     utterance pauses, resumes and ends. An utterance starts after a few voiced
     frames in a row, keeping `preroll_s` of audio from before them; it ends
     after `end_silence_s` of silence, keeping `tail_s` of it, or at `max_s`.
-    Utterances with less than `min_speech_s` of speech, like a cough or a
-    click, are dropped. Ones with less than `short_speech_s` of speech so far,
-    like just a wake word, end after `short_end_silence_s` instead: people
-    pause after it ("Sauron... what time is it?")."""
+    While what's said isn't known to be for sauron (see push), it ends after
+    `others_end_silence_s` instead. Utterances with less than `min_speech_s`
+    of speech, like a cough or a click, are dropped. Ones with less than
+    `short_speech_s` of speech so far, like just a wake word, end after
+    `short_end_silence_s` at least: people pause after it ("Sauron... what
+    time is it?")."""
 
     def __init__(
         self,
@@ -48,6 +50,7 @@ class Endpointer:
         end_silence_s,
         speculate_s,
         max_s,
+        others_end_silence_s=None,
         min_speech_s=0.2,
         short_speech_s=0.8,
         short_end_silence_s=1.2,
@@ -59,8 +62,8 @@ class Endpointer:
     ):
         self.frame_bytes, self.frame_s = frame_bytes, frame_s
         self.end_silence_s, self.speculate_s, self.min_speech_s = end_silence_s, speculate_s, min_speech_s
-        self.short_speech_s = short_speech_s
-        self.short_end_silence_s = max(end_silence_s, short_end_silence_s)
+        self.others_end_silence_s = end_silence_s if others_end_silence_s is None else others_end_silence_s
+        self.short_speech_s, self.short_end_silence_s = short_speech_s, short_end_silence_s
         self.start_prob, self.end_prob, self.start_frames = start_prob, end_prob, start_frames
         self.max_bytes = round(max_s / frame_s) * frame_bytes
         self.tail_bytes = round(tail_s / frame_s) * frame_bytes
@@ -118,8 +121,10 @@ class Endpointer:
         self.reset()
         return End(audio, silence_s, speech_s) if speech_s >= self.min_speech_s else None
 
-    def push(self, frame, prob):
-        """Pause, Resume, End or None."""
+    def push(self, frame, prob, for_sauron=True):
+        """Pause, Resume, End or None. `for_sauron`: whether what's said is
+        known to be for sauron, ending after end_silence_s rather than
+        others_end_silence_s."""
         if self.speech is None:
             self.preroll.append(frame)
             self.voiced = self.voiced + 1 if prob >= self.start_prob else 0
@@ -138,7 +143,9 @@ class Endpointer:
                 return Resume()
         silence_s, speech_s = self.silent * self.frame_s, self.voiced * self.frame_s
         cut = len(self.speech) - self.silent * self.frame_bytes + self.tail_bytes
-        end_s = self.end_silence_s if speech_s >= self.short_speech_s else self.short_end_silence_s
+        end_s = self.end_silence_s if for_sauron else self.others_end_silence_s
+        if speech_s < self.short_speech_s:
+            end_s = max(end_s, self.short_end_silence_s)
         if silence_s >= end_s or len(self.speech) >= self.max_bytes:
             audio = bytes(self.speech[:cut])
             self.reset()

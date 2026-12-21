@@ -248,10 +248,10 @@ class ConfigTest(unittest.TestCase):
         for ok in (2, 2.5, 4, 15):
             self.assertEqual([], problems(musicUtteranceSeconds=ok), ok)
         self.assertEqual([], problems(musicUtteranceSeconds=20, maxUtteranceSeconds=20))
-        for bad in (0, 1.5, 16, "4", True, None):
+        for bad in (0, 1.5, 61, "4", True, None):
             self.assertEqual(
                 [
-                    "musicUtteranceSeconds: expected a number from 2 to maxUtteranceSeconds (15), "
+                    "musicUtteranceSeconds: expected a number from 2 to maxUtteranceSeconds (60), "
                     f"got {'nothing' if bad is None else json.dumps(bad)}"
                 ],
                 problems(musicUtteranceSeconds=bad),
@@ -264,6 +264,13 @@ class ConfigTest(unittest.TestCase):
             ],
             problems(musicUtteranceSeconds=1, maxUtteranceSeconds=0),
         )
+
+    def test_what_is_said_to_sauron_is_the_same_everywhere(self):
+        # Listening always or when asked (a desktop): time to think of the
+        # next word, and a minute to say it.
+        for listen in ("always", "asked"):
+            settings = config.deep_merge(config.DEFAULTS, {"listen": listen})
+            self.assertEqual((1200, 60), (settings["endSilenceMs"], settings["maxUtteranceSeconds"]), listen)
 
     def test_the_respeakers_front(self):
         def problems(front):
