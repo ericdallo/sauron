@@ -88,8 +88,6 @@ class Piper:
         self.voice = PiperVoice.load(voice)
         self.sample_rate = self.voice.config.sample_rate
         self.config = SynthesisConfig(length_scale=self.voice.config.length_scale / speed)
-        # What it reads, like "pt": its espeak-ng voice's ("pt-br").
-        self.language = self.voice.config.espeak_voice.split("-")[0] or None
 
     def __call__(self, text):
         """Yields the 16-bit mono audio of `text`, a sentence at a time."""

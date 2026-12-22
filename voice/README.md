@@ -32,11 +32,7 @@ up to it.
    music plays. What isn't known to be for sauron is only transcribed as
    far as its name could be, its first 3 s: a TV, or people talking, can go
    on for the minute an utterance lasts at most, many times an hour.
-4. A short tick says it got it, and the brain answers, streamed. When sauron
-   looks something up before saying anything (the web, the weather, the
-   home's state), it says so meanwhile, "Buscando." or "Checando.", phrases
-   made with its voice as it starts (`fillers`,
-   [`fillers.py`](sauron_voice/fillers.py)).
+4. A short tick says it got it, and the brain answers, streamed.
 5. [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) speaks the
    answer, a sentence at a time while the rest is still coming, in a voice
    cloned from a recording: deep-calm, a deep, calm Brazilian voice designed
@@ -247,7 +243,6 @@ or `$SAURON_VOICE_CONFIG`), merged over the defaults in
 | `partialMs` | `300` | How much more you have to say before what you've said so far is transcribed again. `0`: only at pauses, without the second model |
 | `maxUtteranceSeconds` | `60` | Longer is cut |
 | `followUpSeconds` | `8` | After an answer, how long what's said from within 30° of where whoever asked was needs no name, as a ReSpeaker XVF3800 tells (without one, only after its name alone or a question). `0`: never |
-| `fillers` | `true` | What it says while sauron looks something up before saying anything, taking turns: "Buscando." or "Procurando." for the web, "Checando." or "Tô vendo." for the weather, its machine or Home Assistant's state (in English with an English voice; nothing in other languages). `false`: nothing. Or its own: `{"search": [...], "check": [...]}`, a kind left out getting none |
 | `musicUtteranceSeconds` | `4` | While sauron plays music, until it hears its name: how long each window it looks for the name in is. They overlap by 1 s. From 2 to `maxUtteranceSeconds` |
 | `ring.front` | `null` | A ReSpeaker XVF3800's angle for whoever faces sauron's screen, from 0 to 359: seen from above, clockwise from its USB port (180 with the port toward the screen's back). sauron's face looks at who talks to it as they're to the side of it. `null`: where people talked to sauron from lately |
 

@@ -5,7 +5,7 @@ import json
 import os
 import re
 
-from . import fillers, pocket, supertonic
+from . import pocket, supertonic
 from .speech import parakeet_files
 
 # The text to speech engines (tts.engine).
@@ -96,11 +96,6 @@ DEFAULTS = {
     # answered talked from needs no wake word (see loop.Voice.follow), as far
     # as a ReSpeaker XVF3800 tells where speech comes from. 0: never.
     "followUpSeconds": 8,
-    # What it says while sauron looks something up before saying anything (see
-    # fillers.py): true, the built-in phrases in the language its voice
-    # reads; false, nothing; or its own, by kind ({"search": [...], "check":
-    # [...]}, a kind left out getting none).
-    "fillers": True,
     # While sauron plays music, the VAD takes it for speech: what it hears then,
     # until it hears its name, is cut into windows this long, each starting a
     # second before the one before ends, and its name looked for in each.
@@ -166,16 +161,6 @@ def _number(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
 
 
-def _fillers(v):
-    return isinstance(v, bool) or (
-        isinstance(v, dict)
-        and all(
-            kind in fillers.KINDS and isinstance(said, list) and all(_non_blank(s) for s in said)
-            for kind, said in v.items()
-        )
-    )
-
-
 CHECKS = [
     (
         "sauronUrl",
@@ -217,11 +202,6 @@ CHECKS = [
         "followUpSeconds",
         lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0,
         "a number, 0 or more",
-    ),
-    (
-        "fillers",
-        _fillers,
-        'true, false, or phrases by kind, like {"search": ["Buscando."], "check": ["Checando."]}',
     ),
     (
         "ring.front",

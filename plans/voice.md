@@ -1313,23 +1313,25 @@ same answers, said by the station's sauron-voice that way:
 
 ## While sauron looks something up
 
-On October 27, 2026, the station's turns took ~2.9 s from the end of
-speech to sauron's first sound without a tool (0.6 s of silence ending it,
-~0.2 s in sauron, ~1.4 s to the model's first words, ~0.7 s to their sound),
-and ~5.4 s with one, silent after the tick unless sauron said something
-first. So when sauron starts using a tool that looks something up before it
-said anything, sauron-voice says so, as the user asked: "Buscando." or
-"Procurando." for a web search, "Checando." or "Tô vendo." for the
-weather, its machine's state or Home Assistant's (GetLiveContext), taking
-turns (`fillers.py`). Once a turn, and none for tools that act (the
-lights, music, timers): their answer says what was done. They're made
-with its voice when it starts, leveled like the rest, so they play at
-once, their echo known like its speech (`echo.py`); its turn line says
-when one played (`filler`). On the station that takes 4.8 s, after the
-models (12.4 s). Each is a short piece, so made again while it comes out
-flawed (see "Breathy short answers"): "Checando." does every time, its
-"ch" being noise-like (0.049 to 0.067 over its first 800 ms), so the
-least flawed try is kept; the others pass by their first or third try.
+sauron-voice says nothing then: sauron just calls its tools. On October 27,
+2026, the station's turns took ~2.9 s from the end of speech to sauron's
+first sound without a tool (0.6 s of silence ending it, ~0.2 s in sauron,
+~1.4 s to the model's first words, ~0.7 s to their sound), and ~5.4 s with
+one, silent after the tick unless sauron said something first. So it said a
+short phrase meanwhile, as the user asked ("Buscando." for a web search,
+"Checando." for the weather...), until December 21, 2026, when the user
+wanted it gone.
+
+The phrase played as the model called the tool, and held neither the tool
+nor the answer up: answers come no sooner without it. In the 12 turns that
+had one on the station from December 17 to 21, it came 2.9 s after the end
+of speech, and the answer 2.8 s after it (medians). To answer sooner there,
+the model's two rounds are what to cut, one to call the tool, one to answer
+with what it found: the weather itself takes ~0.8 s to come.
+
+What it showed of the check for flawed short pieces (see "Breathy short
+answers"): "Checando." never passed it, its "ch" being noise-like (0.049 to
+0.067 over its first 800 ms).
 
 ## Follow-ups
 

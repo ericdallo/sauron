@@ -77,9 +77,7 @@ class Voice:
     it hears for sauron reported, and are its partials made to its end.
     `partial_stt` transcribes partials (None: none, see Ears). `echo` (an
     Echo) keeps sauron's own sound from being taken for someone talking (None:
-    nothing does); `filler(tool)`, what to say while sauron uses a tool before
-    saying anything (see fillers.py); `clock` tells the time, as the mic
-    stamps its frames.
+    nothing does); `clock` tells the time, as the mic stamps its frames.
     `ring` (a Ring, or None) is shown what it does and told whether sauron's
     mic is on: a ReSpeaker's ring and mute button (see ring.py), which also
     says where speech comes from (see follow)."""
@@ -100,7 +98,6 @@ class Voice:
         captions=lambda: False,
         partial_stt=None,
         echo=None,
-        filler=lambda tool: None,
         clock=time.monotonic,
         ring=None,
         frame_bytes=FRAME_BYTES,
@@ -140,7 +137,6 @@ class Voice:
             tell=self.tell,
             captions=captions,
             played=echo.played if echo is not None else lambda seconds, speech=False: None,
-            filler=filler,
             clock=clock,
         )
         self.ears = Ears(
