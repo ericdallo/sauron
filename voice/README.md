@@ -189,6 +189,17 @@ A voice only works with the model it was made for: for the 6-layer one,
 its weights (`model tools/pocket_portuguese_24l.yaml pt DIR`), as for the
 release. Only clone the voice of someone who agrees to it.
 
+[Phonon](https://huggingface.co/gradium/phonon-40m-pt) (Gradium), smaller and
+built the same way, runs in Pocket TTS's place: 3 times as fast, in a quarter
+of the RAM, with twelve Brazilian voices of its own (it clones none). Its
+model isn't for commercial use, so sauron doesn't come with it. Make it for
+your own machine, where the above runs, then point `ttsModel` at its
+directory and `ttsVoice` at one of its voices:
+
+```sh
+python tools/export_phonon.py phonon-pt-40m davi
+```
+
 ## Privacy
 
 It keeps no recordings and logs no words, only timings and levels. What's

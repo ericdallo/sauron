@@ -5,6 +5,74 @@ what was tried in October 2026, what it measured, what the user liked, and
 why sauron speaks the way it does. The numbers come from sauronix itself unless
 said otherwise.
 
+## December 21, 2026: Davi
+
+The user wanted a better voice in pt-BR, still a man's: how it sounds
+first, and how soon it answers. Models with Portuguese that came out since
+round 3 were compared on the same 53 texts (7 answers like sauron's, 30
+sentences, 16 short answers), as sauron-voice hands them over. Words wrong
+are what Parakeet (int8) heard otherwise. UTMOS predicts how natural people
+find speech, from 1 to 5, but wasn't made for Portuguese (Microsoft's
+Antonio got 3.52): it finds flaws, the ear picks the voice. The times are
+the station's, its service on, 6 threads at 2.4 GHz: from the text to
+speech being heard, the quiet a voice starts with included.
+
+| Voice | UTMOS | Words wrong | First word misheard | Heard after | In a short answer | s per s of speech | RAM |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| deep-calm, until then | 3.45 | 3.5% | 12 of 53 | 0.31 s | 0.44 s | 0.54 | 3.0 GB |
+| Phonon, Davi | 4.02 | 1.9% | 1 | 0.25 s | 0.32 s | 0.17 | 0.7 GB |
+| Phonon, Marcelo | 3.85 | 0.7% | 0 | 0.24 s | 0.34 s | 0.17 | 0.7 GB |
+| Phonon, Otávio | 3.75 | 0.7% | 1 | 0.24 s | 0.33 s | 0.17 | 0.7 GB |
+| Phonon, Vitor | 3.95 | 0.7% | 0 | 0.22 s | 0.33 s | 0.17 | 0.7 GB |
+| deep-calm, on Kyutai's new 6 layers | 3.89 | 1.9% | 1 | 0.50 s | 0.33 s | 0.20 | 1.1 GB |
+| ZONOS3-Mini, Thiago | 3.98 | 0.6% | 0 | 0.61 s | 0.58 s | 0.39 | 1.5 GB |
+
+The user listened to them and picked **Davi**, then, having heard it live on
+the station, kept it there and took it to the desktop too, that same day. In
+its first live answer, the sound was ready 0.04 s after its first piece of
+text, 5.8 s after the question ended: what's left of the wait isn't the
+voice's. Gradium calls it upbeat: should it come to sound too cheerful,
+Marcelo, Otávio, Vitor, Igor and Kauã are on both machines too, a `ttsVoice`
+away.
+
+- **Phonon** (Gradium, October 2026, 40M parameters) has Pocket TTS's
+  architecture, smaller (9 layers of 512), so `speech.Pocket` runs it once
+  converted (`voice/tools/export_phonon.py`). What it has of its own is as
+  in llama.cpp's `conversion/phonon.py`, through which Davi scored about the
+  same (4.02, 1.3% of the words wrong). It has twelve Brazilian voices
+  (Apache-2.0), and clones none.
+- **Its weights are CC-BY-NC-4.0**, not for commercial use: never in
+  sauron's repository or releases, only put by hand on the user's machines
+  (`~/.local/share/sauron-voice/phonon-pt-40m`, for the user running
+  sauron-voice), named in their own configs (`ttsModel`, `ttsVoice`).
+  sauron's default stays deep-calm.
+- **The 8 spaces before short texts** (see "Breathy short answers") made
+  Phonon say them twice ("Buscando, buscando."): 15 of 72 renderings of 24
+  very short texts, none without them. So its tokenizer drops extra spaces:
+  the 53 texts then had 1.7% of the words wrong, and nothing said twice. A
+  word or two alone may still be misheard: 8 of those 72 were ("Checando"
+  once as "Chicken").
+- **deep-calm loses the start of its sentences**: "feito" was heard as
+  "eito", "coloquei" as "toquei". It's the model, not sauron-voice: speech
+  is within 20 dB of its loudest in the first 20 ms of 70% of its clips, and
+  of 63% of those pocket_tts itself made in round 3. Kyutai retrained its
+  Portuguese models in September 2026 (pocket_tts 3.3), and those don't, but
+  they say short answers worse with the 8 spaces: in the five clones tried
+  both ways, 11 to 17% of the words wrong, and 0 to 6% without them (as the
+  table's was measured).
+- **Cloning with the retrained models**: their public copy
+  (`kyutai/pocket-tts-without-voice-cloning`) has no voice encoder, but the
+  one in `stephvax/pocket-tts-onnx` (CC-BY-4.0) works for both sizes, with
+  each one's own `speaker_proj_weight`.
+- **Out**: ZONOS3-Mini (Zyphra, Apache-2.0) sounds as good, but is heard
+  later, and is a C++ server of its own. On a Core Ultra 9 386H, Kitten TTS 2
+  Mini (3.93) only speaks once a sentence is all made, 2.9 s for a 6 s one;
+  the first sound of VoXtream3 (3.94, non-commercial) came after 1.4 s, and
+  Sopro PT-BR's (3.78) after 1.8 s; Libra TTS takes 1.4 s per second of
+  speech. Reverb-TTS (3.23) and Pokka Mini (3.50 to 3.65) scored lower.
+
+The samples' page is the lab's `r4/pagina/index.html`.
+
 ## December 21, 2026: time to think
 
 Talking to sauron from the desktop's bar, the user found it answered while
@@ -138,20 +206,23 @@ speaker were not used for either test.
 - It runs on an asus oled now, a Core Ultra 7 155H, rather than sauronix's
   Celeron: see "Round 3" below. The rest of this file is about sauronix
   unless said otherwise.
-- sauron speaks with **Pocket TTS** (Kyutai, CC-BY-4.0), its 24-layer
+- The station and the user's desktop speak as **Davi**, a Brazilian voice of
+  **Phonon** (Gradium, CC-BY-NC-4.0), since December 21, 2026: see "Davi"
+  above. It runs as Pocket TTS does, on 6 threads on the station
+  (`tts.threads`).
+- sauron's default is **Pocket TTS** (Kyutai, CC-BY-4.0), its 24-layer
   Portuguese model, in the voice **deep-calm**: a voice designed with
   Qwen3-TTS, cloned by Pocket TTS. The user picked the voice, then, having
   heard it live, the 24 layers (see "Live, and an A/B" below). It runs on
   **OpenVINO's CPU plugin**, from ONNX graphs sauron makes of the model
   (`voice/tools/export_pocket.py`), its speech playing 80 ms at a time as
-  it's made, without torch: see "Pocket TTS on OpenVINO" below. On the
-  station, 6 threads (`tts.threads`).
-- The station spoke for a while in a carioca friend's voice, cloned with his
-  OK from his recordings, then went back to deep-calm, the user not happy
-  with it: see "Accents" below. Its answers kept their carioca words (the
-  `instructions` setting, in its own config) until October 27, 2026: nearly
-  every one opened or closed with one, which sounded canned, so sauron's
-  built-in prompt gives it a character of its own instead.
+  it's made, without torch: see "Pocket TTS on OpenVINO" below.
+- Until Davi, the station spoke as deep-calm, but for a while in a carioca
+  friend's voice, cloned with his OK from his recordings, which the user
+  wasn't happy with: see "Accents" below. Its answers kept their carioca
+  words (the `instructions` setting, in its own config) until October 27,
+  2026: nearly every one opened or closed with one, which sounded canned, so
+  sauron's built-in prompt gives it a character of its own instead.
 - sauronix speaks with **Supertonic 3** (Supertone, May 2026), voice **M1**,
   in Portuguese (`pt`), on OpenVINO too: the official fp32 ONNX graphs from
   `Supertone/supertonic-3`, pinned at revision
@@ -192,8 +263,9 @@ speaker were not used for either test.
   `voice/sauron_voice/speech.py`, the `tts.*` settings in
   `voice/sauron_voice/config.py`, the models in
   `body/packages/voice-models.nix`, the NixOS options (`ttsEngine`,
-  `ttsModel`, `ttsVoice`) in `body/modules/sauron.nix`, and Pocket TTS's
-  export in `voice/tools/` (`export_pocket.py`, `pocket_portuguese.yaml`).
+  `ttsModel`, `ttsVoice`) in `body/modules/sauron.nix`, and the exports of
+  Pocket TTS and Phonon in `voice/tools/` (`export_pocket.py`,
+  `pocket_portuguese.yaml`, `export_phonon.py`).
 - What Supertonic costs over Piper on sauronix: answers start 1 to 3 s
   later, ~1 GB more RAM (the text to speech alone peaked at 1.19 GB on the
   laptop), ~400 MB of model files, ~235 MB more in sauron-voice's closure

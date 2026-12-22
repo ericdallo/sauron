@@ -315,8 +315,12 @@ def export_model(model, language, out):
 
 
 def export_voice(model, recording, out):
+    save_voice(model, model.get_state_for_audio_prompt(Path(recording)), out)
+
+
+def save_voice(model, state, out):
+    """Writes to `out` the voice of a model `state`, one that heard it."""
     out.parent.mkdir(parents=True, exist_ok=True)
-    state = model.get_state_for_audio_prompt(Path(recording))
     cache, gain = voice_cache(model, state), gain_db(model, state)
     with out.open("wb") as f:
         np.savez(f, cache=cache.numpy().astype(np.float32), gain_db=np.float32(gain))
