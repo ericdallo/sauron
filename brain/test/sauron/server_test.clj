@@ -26,6 +26,20 @@
       (server/stop! srv)
       (is (nil? @server/current)))))
 
+(deftest looks-up-the-homes-weather
+  (let [asked (promise)
+        fake (h/start-handler! (fn [{:keys [uri]}] (deliver asked uri) {:status 503}))
+        srv (start (assoc config/defaults
+                          :location {:city "Campinas"}
+                          :weather {:enable true
+                                    :geocoding-url (str (:url fake) "/search")
+                                    :forecast-url (str (:url fake) "/forecast")}))]
+    (try
+      (is (= "/search" (deref asked 5000 nil)) "for questions to come with it")
+      (finally
+        (server/stop! srv)
+        ((:stop! fake))))))
+
 (deftest says-the-model-as-changed-by-asking
   (let [dir (h/temp-dir)
         _ (spit (str (fs/path dir "settings.json")) "{\"providers\": {\"openai\": {\"model\": \"gpt-6-astra\"}}}")

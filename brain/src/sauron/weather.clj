@@ -6,11 +6,17 @@
   else the place by that name the rest of what was said names (\"Pinheiros,
   Espírito Santo\"), nearest home when one is within `near-km` (a
   neighborhood, a park), or the first Open-Meteo finds (Paris). Forecasts
-  are kept a while (`kept-ms`). Never logged: what was asked."
+  are kept a while (`kept-ms`).
+
+  The home's is looked up again as it gets old (`refresh-home!`), and goes
+  with each question (`note`): asked about it, the model answers at once,
+  rather than calling the tool first, which takes it a request more. Never
+  logged: what was asked."
   (:require [babashka.http-client :as http]
             [cheshire.core :as json]
             [clojure.string :as str]
-            [sauron.events :as events])
+            [sauron.events :as events]
+            [sauron.log :as log])
   (:import (java.text Normalizer Normalizer$Form)
            (java.time LocalDate)
            (java.time.format TextStyle)
@@ -35,7 +41,14 @@
 (def near-km 150)
 
 ;; How long a place's forecast is kept, to answer again without asking.
-(def ^:private kept-ms (* 10 60 1000))
+(def kept-ms (* 10 60 1000))
+
+;; How old the home's weather may get and still go with questions, while
+;; Open-Meteo can't be reached for more.
+(def fresh-ms (* 30 60 1000))
+
+;; How many days a forecast has, today first: as many as can be asked for.
+(def ^:private max-days 7)
 
 ;; How long Open-Meteo has to answer.
 (def ^:private timeout-ms 8000)
@@ -43,14 +56,18 @@
 ;; The home's place, found once for each `location` setting: {location place}.
 (defonce ^:private homes (atom {}))
 
-;; Forecasts kept: {[latitude longitude days] {:at ms :forecast forecast}}.
+;; Forecasts kept, of max-days: {[latitude longitude] {:at ms :forecast forecast}}.
 (defonce ^:private forecasts (atom {}))
+
+;; Whether the home's weather couldn't be looked up, last time.
+(defonce ^:private failing? (atom false))
 
 (defn forget!
   "Forgets the places and forecasts kept (tests)."
   []
   (reset! homes {})
-  (reset! forecasts {}))
+  (reset! forecasts {})
+  (reset! failing? false))
 
 (defn ^:private fold
   "`s` in lower case, without accents or spaces around: to compare names."
@@ -172,9 +189,10 @@
 
 (defn summary
   "What there is to say of Open-Meteo's `forecast` at the place called
-  `place`: {:place :now :next-hours :days :units}, each with its condition
-  in words and the icon whoever watches shows for it (:icon)."
-  [place {:keys [current hourly daily]}]
+  `place`, for `days` days: {:place :now :next-hours :days :units}, each
+  with its condition in words and the icon whoever watches shows for it
+  (:icon)."
+  [place {:keys [current hourly daily]} days]
   (let [[now-words now-icon] (condition (:weather_code current))
         day? (not= 0 (:is_day current))]
     {:place place
@@ -193,7 +211,7 @@
                          :rain-chance (get-in hourly [:precipitation_probability i])
                          :condition words
                          :icon icon}))
-     :days (vec (for [i (range (count (:time daily)))
+     :days (vec (for [i (range (min days (count (:time daily))))
                       :let [date (get-in daily [:time i])
                             [words icon] (condition (get-in daily [:weather_code i]))]]
                   {:date date
@@ -206,31 +224,62 @@
                    :icon icon}))
      :units {:temperature "°C" :wind "km/h" :precipitation "mm"}}))
 
+(defn ^:private kept
+  "The forecast kept of a place ({:latitude :longitude}), when it was looked
+  up less than `max-age-ms` before `now`."
+  [{:keys [latitude longitude]} max-age-ms now]
+  (let [{:keys [at forecast]} (get @forecasts [latitude longitude])]
+    (when (and at (< (- now at) max-age-ms))
+      forecast)))
+
 (defn forecast!
   "The weather at `asked` (see place!), now and for `days` days (1 to 7,
-  today first): its summary. A place's forecast is kept kept-ms."
+  today first): its summary. A place's forecast is kept kept-ms, whatever
+  the days."
   [config asked days]
-  (let [days (max 1 (min 7 (long (or days 3))))
-        {:keys [label latitude longitude]} (place! config asked)
-        k [latitude longitude days]
+  (let [days (max 1 (min max-days (long (or days 3))))
+        {:keys [label latitude longitude] :as place} (place! config asked)
         now (System/currentTimeMillis)
-        kept (get @forecasts k)
-        forecast (if (and kept (< (- now (:at kept)) kept-ms))
-                   (:forecast kept)
-                   (let [f (get-json! (get-in config [:weather :forecast-url])
-                                      {"latitude" (str latitude)
-                                       "longitude" (str longitude)
-                                       "current" (str "temperature_2m,apparent_temperature,relative_humidity_2m,"
-                                                      "precipitation,weather_code,wind_speed_10m,is_day")
-                                       "hourly" "temperature_2m,precipitation_probability,weather_code"
-                                       "daily" (str "weather_code,temperature_2m_max,temperature_2m_min,"
-                                                    "precipitation_probability_max,precipitation_sum")
-                                       "timezone" "auto"
-                                       "forecast_days" (str days)
-                                       "forecast_hours" "12"})]
-                     (swap! forecasts assoc k {:at now :forecast f})
-                     f))]
-    (summary label forecast)))
+        forecast (or (kept place kept-ms now)
+                     (let [f (get-json! (get-in config [:weather :forecast-url])
+                                        {"latitude" (str latitude)
+                                         "longitude" (str longitude)
+                                         "current" (str "temperature_2m,apparent_temperature,relative_humidity_2m,"
+                                                        "precipitation,weather_code,wind_speed_10m,is_day")
+                                         "hourly" "temperature_2m,precipitation_probability,weather_code"
+                                         "daily" (str "weather_code,temperature_2m_max,temperature_2m_min,"
+                                                      "precipitation_probability_max,precipitation_sum")
+                                         "timezone" "auto"
+                                         "forecast_days" (str max-days)
+                                         "forecast_hours" "12"})]
+                       (swap! forecasts assoc [latitude longitude] {:at now :forecast f})
+                       f))]
+    (summary label forecast days)))
+
+(defn refresh-home!
+  "Looks up the home's weather again once it's kept-ms old, for questions to
+  come with it (`note`): sauron's server does, every minute. Nothing without
+  a home (the `location` setting), or with the weather off. A failure is
+  logged once, not every time it fails again."
+  [config]
+  (when (and (get-in config [:weather :enable])
+             (not (str/blank? (get-in config [:location :city]))))
+    (try
+      (forecast! config nil nil)
+      (reset! failing? false)
+      (catch Exception e
+        (when-not (first (reset-vals! failing? true))
+          (log/info "couldn't look up the home's weather:" (or (ex-message e) (.getSimpleName (class e)))))))))
+
+(defn at-home
+  "The home's weather as last looked up (`refresh-home!`), for max-days: its
+  summary. nil once that was fresh-ms before `now`, before it ever was, or
+  with the weather off. It never asks Open-Meteo: no question waits for it."
+  [{:keys [location] :as config} now]
+  (when (get-in config [:weather :enable])
+    (let [home (get @homes location)]
+      (when-let [forecast (some-> home (kept fresh-ms now))]
+        (summary (label home (:country_code home)) forecast max-days)))))
 
 (defn ^:private for-the-model
   "What the model reads of a summary: its icons are the screen's."
@@ -247,6 +296,40 @@
       (update :now select-keys [:temperature :condition :icon])
       (update :days #(mapv (fn [d] (select-keys d [:date :weekday :min :max :rain-chance :icon])) %))
       (assoc :at at)))
+
+(defn show!
+  "Shows a summary to whoever watches sauron: its card."
+  [ctx summary]
+  (events/publish! (:events ctx) {:type :weather :weather (card summary (events/now-ms))}))
+
+(def mark
+  "What the model ends an answer telling of the home's weather with, as its
+  prompt asks (resources/sauron/prompts/answers.md): whoever watches sees the
+  weather then (`show!`), as when it uses the tool, and it's taken out of
+  the answer (`unmark`). At its end, as the model knows by then what it told;
+  and a sign, as it would translate a word."
+  "☁")
+
+(defn marked?
+  "Whether `text`, a piece of an answer, has the mark."
+  [text]
+  (str/includes? text mark))
+
+(defn unmark
+  "`text`, a piece of an answer, without the mark and the space before it,
+  nor what makes an emoji of it, which may be the next piece."
+  [text]
+  (str/replace text #"\s*☁\uFE0F?|^\uFE0F$" ""))
+
+(defn note
+  "What sauron says of the home's weather (a summary, see `at-home`) before
+  each question: nil without it. What to do with it is in the prompt: next to
+  the question, it made the model think twice of what isn't about it."
+  [weather]
+  (when weather
+    {:role "developer"
+     :content (str "The weather where the user lives, now and in the next days: "
+                   (json/generate-string (for-the-model weather)))}))
 
 (defn tool
   "The `weather` tool, unless the `weather.enable` setting is false."
@@ -266,5 +349,5 @@
                   :additionalProperties false}
      :run (fn [ctx {:keys [place days]} _turn]
             (let [summary (forecast! @(:config ctx) (when (string? place) place) (when (number? days) days))]
-              (events/publish! (:events ctx) {:type :weather :weather (card summary (events/now-ms))})
+              (show! ctx summary)
               (for-the-model summary)))}))

@@ -19,7 +19,8 @@
             [sauron.tools :as tools]
             [sauron.update :as update]
             [sauron.usage :as usage]
-            [sauron.voice :as voice]))
+            [sauron.voice :as voice]
+            [sauron.weather :as weather]))
 
 (defn new-context
   "What turns need: the settings (an atom, so they can change live) with
@@ -194,6 +195,7 @@
                 history (conversation/history store id now-ms (:ttl-ms opts))
                 heard (cond-> history (some? cut-off) (cut cut-off))
                 messages (conj heard {:role "user" :content message})
+                outside (weather/at-home config now-ms)
                 on-tool (fn [{:keys [name detail] :as tool}]
                           (if (contains? tool :detail)
                             (when-let [detail (tools/short-detail detail)]
@@ -202,11 +204,18 @@
                                 (publish! {:type :tool :name name})
                                 (on-tool tool))))
                 on-text (fn [text]
-                          (when (nil? @first-text-ms)
-                            (vreset! first-text-ms (elapsed-ms)))
-                          (.append answered ^String text)
-                          (publish! {:type :text :text text})
-                          (on-text text))
+                          ;; The model marks what it tells of the home's weather
+                          ;; (sauron.weather/mark), unlike what its tool showed.
+                          (when (and outside (weather/marked? text) (not-any? #{"weather"} @used))
+                            (weather/show! ctx outside))
+                          (let [text (cond-> (weather/unmark text)
+                                       (zero? (.length answered)) str/triml)]
+                            (when (seq text)
+                              (when (nil? @first-text-ms)
+                                (vreset! first-text-ms (elapsed-ms)))
+                              (.append answered ^String text)
+                              (publish! {:type :text :text text})
+                              (on-text text))))
                 turn {:id id :n n :later later :detail! #(on-tool {:name %1 :detail %2})}]
             (when (not= history heard)
               (conversation/save! store id heard now-ms opts))
@@ -223,8 +232,10 @@
                     offered (tools/available config)
                     request {:system (prompt/system-prompt config clock {:memory @memory :written written?
                                                                          :machine (some-> (:machine ctx) deref)})
-                             ;; Said just before the question and not kept (sauron.prompt/time-note).
-                             :messages (into heard [(prompt/time-note clock) (peek messages)])
+                             ;; Said just before the question and not kept: the home's weather,
+                             ;; when known, then when it is (sauron.prompt/time-note), last, or
+                             ;; the hours of the forecast make the model unsure of the time.
+                             :messages (into heard (remove nil?) [(weather/note outside) (prompt/time-note clock) (peek messages)])
                              :location (:location config)
                              :timezone (config/timezone config)
                              :tools (tools/definitions offered)
@@ -232,7 +243,8 @@
                              :cancel cancel}
                     _ (vreset! asked [messages now-ms opts offered])
                     provider-start-ms (elapsed-ms)
-                    {:keys [text stop-reason usage quota]} (provider/stream-reply! config request on-text on-tool)]
+                    {:keys [stop-reason usage quota]} (provider/stream-reply! config request on-text on-tool)
+                    text (str answered)]
                 (log/info (format "chat conversation=%s provider=%s ms=%d provider_start_ms=%d first_text_ms=%s usage=%s%s"
                                   id (:provider config) (elapsed-ms) provider-start-ms (or @first-text-ms "-") (pr-str usage)
                                   (if (seq @used) (str " tools=" (str/join "," @used)) "")))

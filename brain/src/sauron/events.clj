@@ -65,7 +65,7 @@
                saying what to do now ({:kind ...}: a device-code's :code and
                :url, a script's :command, a code-compare's :code...), its
                :link the page on the network, with its token; nil before any
-    :weather   the weather the model last looked up (sauron.weather/card):
+    :weather   the weather sauron last told of (sauron.weather/card):
                {:place :now :days :at}; nil before
     :timers    the timers, alarms and reminders set (sauron.timers/view):
                [{:id :kind :label :at :ringing}], soonest first, :label only

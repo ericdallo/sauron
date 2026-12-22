@@ -31,7 +31,7 @@ The station's skin: a page showing what sauron is up to, for a screen next to it
   Google: the page lets in pictures from https), the song and its artist,
   its time (counted on by the skin between sauron's updates) with a line
   filling up, and its buttons. Hidden while a card shows, under the sheets.
-- When the model looked up the weather, a card for a minute and a half,
+- When sauron tells of the weather, a card for a minute and a half,
   in place of the steps of the last turn: where, now (big, with its icon),
   and today, tomorrow and the day after (highs, lows, the chance of rain).
 - The timers, alarms and reminders set, on a line under the time: a timer

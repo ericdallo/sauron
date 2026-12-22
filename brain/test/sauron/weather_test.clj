@@ -108,12 +108,13 @@
         (is (= "Pinheiros, Espírito Santo" (:place (weather/forecast! config "Pinheiros, Espírito Santo" 2)))))
       (testing "far away"
         (is (= "Paris, Île-de-France, France" (:place (weather/forecast! config "Paris" 1)))))
-      (testing "what Open-Meteo was asked: the place, then its forecast, kept a while"
+      (testing "what Open-Meteo was asked: the place, then its forecast, kept a while, whatever the days"
         (let [n (count @(:asked fake))]
-          (weather/forecast! config "Pinheiros" 2)
-          (is (= [["/v1/search" "Pinheiros"]] (map (fn [[uri params]] [uri (params "name")]) (drop n @(:asked fake)))))
+          (is (= [1 2] (map #(count (:days (weather/forecast! config "Pinheiros" %))) [1 2])))
+          (is (= [["/v1/search" "Pinheiros"] ["/v1/search" "Pinheiros"]]
+                 (map (fn [[uri params]] [uri (params "name")]) (drop n @(:asked fake)))))
           (let [[_ params] (last (filter #(= "/v1/forecast" (first %)) @(:asked fake)))]
-            (is (= {"latitude" "48.853" "longitude" "2.349" "forecast_days" "1" "timezone" "auto"}
+            (is (= {"latitude" "48.853" "longitude" "2.349" "forecast_days" "7" "timezone" "auto"}
                    (select-keys params ["latitude" "longitude" "forecast_days" "timezone"]))))))
       (testing "a place it can't find, saying so"
         (is (thrown-with-msg? clojure.lang.ExceptionInfo #"no place called Nowhereville was found"
@@ -127,6 +128,64 @@
   (let [config (settings "http://127.0.0.1:1")]
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"didn't answer: is the internet up\?"
                           (weather/forecast! config "Paris" 1)))))
+
+(deftest the-homes-weather-kept-for-questions
+  (let [fake (open-meteo!)
+        config (settings (:url fake))
+        now (System/currentTimeMillis)
+        looked-up #(count (filter (comp #{"/v1/forecast"} first) @(:asked fake)))]
+    (try
+      (testing "none before it was looked up, without asking for it: no question waits"
+        (is (nil? (weather/at-home config now)))
+        (is (= [] @(:asked fake))))
+      (testing "then as it was, for all its days"
+        (weather/refresh-home! config)
+        (let [{:keys [place now days]} (weather/at-home config now)]
+          (is (= ["São Paulo" 13.9 2] [place (:temperature now) (count days)]))))
+      (testing "looked up again once it's old"
+        (weather/refresh-home! config)
+        (is (= 1 (looked-up)))
+        (with-redefs [weather/kept-ms 0]
+          (weather/refresh-home! config))
+        (is (= 2 (looked-up))))
+      (testing "for a while longer when it can't be, then no more"
+        (is (some? (weather/at-home config (+ now weather/kept-ms))))
+        (is (nil? (weather/at-home config (+ (System/currentTimeMillis) weather/fresh-ms)))))
+      (testing "not another home's, nor with the weather off"
+        (is (nil? (weather/at-home (assoc config :location {:city "Campinas"}) now)))
+        (is (nil? (weather/at-home (assoc-in config [:weather :enable] false) now))))
+      (testing "nor looked up then, or without a home"
+        (weather/forget!)
+        (let [n (count @(:asked fake))]
+          (weather/refresh-home! (assoc-in config [:weather :enable] false))
+          (weather/refresh-home! (dissoc config :location))
+          (is (= n (count @(:asked fake))))))
+      (finally ((:stop! fake))))))
+
+(deftest the-homes-weather-unreachable
+  (let [config (settings "http://127.0.0.1:1")
+        said (with-out-str (dotimes [_ 3] (weather/refresh-home! config)))]
+    (is (= 1 (count (re-seq #"couldn't look up the home's weather" said))) "said once, not every minute")
+    (is (nil? (weather/at-home config (System/currentTimeMillis))))))
+
+(deftest what-the-model-is-told-of-it
+  (let [{:keys [role content]} (weather/note (weather/summary "São Paulo" forecast 7))]
+    (is (= "developer" role))
+    (is (str/includes? content "\"place\":\"São Paulo\",\"now\":{\"temperature\":13.9,"))
+    (is (not (str/includes? content "\"icon\"")) "its icons are the screen's"))
+  (is (nil? (weather/note nil))))
+
+(deftest the-mark-of-an-answer-telling-of-it
+  (is (weather/marked? "Faz treze graus. ☁"))
+  (is (not (weather/marked? "Faz treze graus.")))
+  (testing "is taken out, with the space before it"
+    (is (= "Faz treze graus." (weather/unmark "Faz treze graus. ☁")))
+    (is (= "" (weather/unmark " ☁"))))
+  (testing "as an emoji too, whose end may come by itself"
+    (is (= ["" ""] (map weather/unmark [" ☁\uFE0F" "\uFE0F"]))))
+  (testing "the rest stays, other emojis too"
+    (is (= " Leva um casaco. " (weather/unmark " Leva um casaco. ")))
+    (is (= "Sol \u2600\uFE0F amanhã." (weather/unmark "Sol \u2600\uFE0F amanhã.")))))
 
 (deftest the-tool
   (let [fake (open-meteo!)

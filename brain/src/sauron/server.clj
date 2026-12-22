@@ -7,8 +7,9 @@
   music going down while someone talks to it, and sauron-voice told whether
   it plays (sauron.music), what it learns from conversations once they go
   quiet (sauron.learning), forgetting them later, its screens cleared
-  (sauron.assistant/forget-quiet!), the timers going off (sauron.timers), and
-  what it knows of its machine read again now and then (sauron.place)."
+  (sauron.assistant/forget-quiet!), the timers going off (sauron.timers), what
+  it knows of its machine read again now and then (sauron.place), and the
+  home's weather looked up again, to go with questions (sauron.weather)."
   (:require [babashka.nrepl.server :as nrepl]
             [sauron.api :as api]
             [sauron.assistant :as assistant]
@@ -27,6 +28,7 @@
             [sauron.update :as update]
             [sauron.usage :as usage]
             [sauron.voice :as voice]
+            [sauron.weather :as weather]
             [org.httpkit.server :as http]))
 
 ;; Context of the running server, handy from the nREPL, e.g.
@@ -71,6 +73,10 @@
 ;; How often sauron reads what it knows of its machine again (sauron.place):
 ;; a few small files, and loginctl twice.
 (def ^:private machine-check-ms (* 10 60 1000))
+
+;; How often sauron sees whether the home's weather is due to be looked up
+;; again (sauron.weather/refresh-home!): reading atoms, mostly.
+(def ^:private weather-check-ms (* 60 1000))
 
 (defn ^:private every!
   "Runs `f` every `ms`, in the background, starting now or after `ms`
@@ -131,7 +137,8 @@
                     (every! learn-check-ms false #(learning/learn! ctx learned (System/currentTimeMillis))))
                   (every! timers-check-ms true #(timers/tick! ctx (System/currentTimeMillis)))
                   (every! forget-check-ms false #(assistant/forget-quiet! ctx (System/currentTimeMillis)))
-                  (every! machine-check-ms true #(place/refresh! ctx))]
+                  (every! machine-check-ms true #(place/refresh! ctx))
+                  (every! weather-check-ms true #(weather/refresh-home! @(:config ctx)))]
      :nrepl (when (get-in config [:nrepl :enable])
               (nrepl/start-server! (select-keys (:nrepl config) [:host :port])))}))
 

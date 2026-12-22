@@ -568,7 +568,7 @@ function drawPlayer(t) {
 }
 
 /**
- * The weather the model looked up (view.js weatherCard), as a card under
+ * The weather sauron told of (view.js weatherCard), as a card under
  * what was said, in place of the steps of the last turn, for a while: drawn
  * again only when it changes.
  */

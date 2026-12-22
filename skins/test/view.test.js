@@ -321,7 +321,7 @@ describe("the weather", () => {
     at: NOW - 1000,
   };
 
-  it("shows what the model looked up, a while, in words and icons", () => {
+  it("shows what sauron told of, a while, in words and icons", () => {
     assert.deepEqual(weatherCard(state({ weather }), NOW), {
       place: "Pinheiros, São Paulo",
       temperature: "14°",

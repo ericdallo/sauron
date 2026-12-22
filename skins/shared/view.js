@@ -895,8 +895,8 @@ export function nowPlaying(state, now, offline = false) {
   };
 }
 
-// How long the weather the model looked up shows, and the icons it comes
-// with (brain/src/sauron/weather.clj).
+// How long the weather sauron told of shows, and the icons it comes with
+// (brain/src/sauron/weather.clj).
 export const WEATHER_MS = 90_000;
 const WEATHER_ICONS = ["sun", "moon", "cloud", "cloud-sun", "rain", "snow", "storm", "fog"];
 
@@ -906,7 +906,7 @@ function degrees(t) {
 }
 
 /**
- * The weather the model last looked up (state.weather, see
+ * The weather sauron last told of (state.weather, see
  * brain/src/sauron/events.clj), for a card under what was said, while it's
  * fresh (WEATHER_MS) and no other card shows: {place, temperature,
  * condition, icon, days: [{label, max, min, rain, icon}]} (today, tomorrow

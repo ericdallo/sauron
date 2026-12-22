@@ -1329,9 +1329,30 @@ of speech, and the answer 2.8 s after it (medians). To answer sooner there,
 the model's two rounds are what to cut, one to call the tool, one to answer
 with what it found: the weather itself takes ~0.8 s to come.
 
-What it showed of the check for flawed short pieces (see "Breathy short
-answers"): "Checando." never passed it, its "ch" being noise-like (0.049 to
-0.067 over its first 800 ms).
+So since December 22, 2026 the home's weather comes with each question
+(brain/README.md, "Weather"), and the model answers about it in one round.
+Asked 8 things like "Temperatura" or "Vai chover no fim de semana?", 4
+times each, by the station's model (gpt-6-sol) in a sauron of its own,
+without the station's other tools: its first words came 1.0 s after the
+question rather than 2.5 (medians), never with the tool. What isn't about
+the weather took as long as before. What it took, measured on the way:
+
+- Next to the question goes only the data. With what to do with it there
+  too, and the time before it, "Que horas são?" took 2.3 s rather than 1.0,
+  the model at times searching the web for it. So the rules are in the
+  prompt, and the time comes last.
+- The model marks an answer telling of the weather with ☁, for the
+  station's card, at its end: it knows by then what it told. Asked for at
+  its start, it marked others too after a few about the weather (4 of 15),
+  or, told not to, missed some ("Preciso de casaco?"). At its end, it marked
+  none of 92 others, and every one telling of it.
+
+Mind the subscription's limits when measuring so: it took some 2,700
+questions, over 90% of a ChatGPT Plus's 5 hours, and 15% of its week.
+
+The phrases also showed something of the check for flawed short pieces (see
+"Breathy short answers"): "Checando." never passed it, its "ch" being
+noise-like (0.049 to 0.067 over its first 800 ms).
 
 ## Follow-ups
 

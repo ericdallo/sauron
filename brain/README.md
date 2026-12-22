@@ -401,6 +401,13 @@ nearest home within 150 km (a neighborhood, a park, a town nearby), or else
 the first (Paris). A forecast is kept 10 minutes. The skin shows a card of
 it for a while.
 
+The home's also comes with every question, for sauron to answer about it at
+once: calling the tool takes the model a request more. sauron looks it up in
+the background, every 10 minutes, so no question waits for it, and leaves it
+out once it's half an hour old (Open-Meteo out of reach): then there's the
+tool. The built-in prompts have the model end an answer telling of it with
+`☁`, which sauron takes out, to show the card.
+
 ## Timers
 
 The model has a `timers` tool ([`timers.clj`](src/sauron/timers.clj)): a
@@ -622,7 +629,7 @@ says which one.
 | `skin.screenOff` | `"auto"` | How it turns off: `"auto"`, dark (a dim clock, its signal and its own speakers kept) while sauron's voice plays through them (HDMI, DisplayPort), else off; `"dark"`; `"dim"` (sauron as ever, dimmed, its signal kept); or `"off"` |
 | `update.status` | `null` | Where the update service says how an update goes: with it and hands, sauron can [update itself](#updating) |
 | `music.socket` | `null` | Unix socket of sauron-music, the player it plays [music](#music) with. `null`: it plays nothing itself |
-| `weather.enable` | `true` | Whether the model has the [weather](#weather) tool |
+| `weather.enable` | `true` | Whether the model has the [weather](#weather): its tool, and the home's with each question |
 | `weather.geocodingUrl`, `weather.forecastUrl` | Open-Meteo's | Where it finds places, and their forecasts |
 | `assist.enable` | `true` | Whether a connected Home Assistant does what it understands by itself, before the model ([Home Assistant](#home-assistant)) |
 | `music.provider` | `null` | What plays music, by its id: `youtube-music`, or a connected integration's. `null`: the first connected, else the first there. Also changed by asking |

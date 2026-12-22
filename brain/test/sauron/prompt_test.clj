@@ -4,7 +4,8 @@
             [clojure.test :refer [deftest is testing]]
             [sauron.config :as config]
             [sauron.prompt :as prompt]
-            [sauron.test-helpers :as h])
+            [sauron.test-helpers :as h]
+            [sauron.weather :as weather])
   (:import (java.time ZoneId ZonedDateTime)))
 
 (def ^:private now
@@ -27,7 +28,7 @@
                 "- Don't use markdown, lists, tables, emojis, links or URLs.\n"
                 "- Write numbers, dates, times and units the way they are spoken.\n"
                 "- If you don't know or aren't sure, say so instead of making things up.\n"
-                "- For the weather, use the weather tool, not web search.\n"
+                "- For the weather where the user lives, answer right away from what comes with the question, when it does. End an answer telling any of it with ☁: it's taken out, and shows the weather on their screen. For another place, or without it, use the weather tool, not web search.\n"
                 "- Use web search when the answer depends on recent or changing information, like news, scores, prices and schedules.\n"
                 "- When what's asked takes several steps, keep going with your tools, deciding each step from what the last ones showed, until it's done or you have the answer. Don't stop halfway to say what you would do next: do it, unless the user should agree to it first.\n"
                 "\n"
@@ -62,6 +63,9 @@
                      (assoc :state-dir (h/temp-dir))
                      (assoc-in [:providers :openai :model] "gpt-6-astra"))]
       (is (str/includes? (prompt/system-prompt config now) "\n- You run on the AI model gpt-6-astra."))))
+
+  (testing "the mark of an answer telling of the home's weather is the one sauron takes out"
+    (is (str/includes? (prompt/system-prompt config/defaults now) (str "telling any of it with " weather/mark ":"))))
 
   (testing "without the weather tool, web search is for the weather too"
     (let [p (prompt/system-prompt (assoc-in config/defaults [:weather :enable] false) now)]
